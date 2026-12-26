@@ -744,6 +744,15 @@
         },
         "source": {
           "type": "string"
+        },
+        "tcm_axi_shared": {
+          "description": "Board declaration for H72x/73x. Never reads or writes option bytes.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint8",
+          "minimum": 0.0
         }
       },
       "additionalProperties": false

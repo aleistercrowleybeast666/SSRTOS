@@ -86,7 +86,7 @@ pub(crate) fn cubemx_hardware(
         board: board.to_owned(),
         cpu_hz: target.reset_clock_hz,
         flash_bytes: target.flash_max_bytes.min(128 * 1024),
-        ram_bytes: target.ram_max_bytes,
+        ram_bytes: target.ram_window(mcu)?,
         target: Some(target),
         platform: None,
         clock: None,

@@ -142,7 +142,7 @@ def smoke(archive, desktop, extension, records_only=False, *, local_preview=Fals
             bound, _ = preview.windows(archive, current=False)
             ensure(bound == info, "local preview changed after unpack")
             for check, args in (("scripts/alpha_rights.py", ()),
-                                ("scripts/stm32_support.py", ("--check",)),
+                                ("scripts/stm32_support.py", ("--check", "--cli", tools / "ss.exe")),
                                 ("tests/engineering/support_table.py", ())):
                 invoke(sys.executable, sdk / check, *args)
             print("PASS local preview source, rights and STM32 evidence. "

@@ -12,6 +12,7 @@
 | 历史真实硬件验证型号 | 3 个参考板型号 | 仅 `STM32F407VET6`、`STM32G474RET6`（原记录按 `STM32G474RCT6` 限容构建）、`STM32H743ZIT6` 留存历史烧录、读回与台架观察记录，严格绑定原始固件与修订 | 不迁移至当前新增驱动、新封装或 Tier B 型号；本轮新增料号实板结论均为 `UNKNOWN` / `NOT RUN` |
 
 - CubeMX DB.6.0.150 [原始目录](../tests/engineering/port-inventory.json)共 2,674 条引用。按 Family 字段汇总，排除 232 条 Cortex-A，余下 2,442 条 Cortex-M 已包含 215 条原生引用。厂商数据库和固件包不随 SDK 分发。
+- [启动复核](../tests/engineering/reset-profiles.json)检查 3 个最小工程的配置及启动代码中写入的 SysTick 重装值。[板级假设和迁移说明](STM32_CLOCKS.md#通用-standard-的复位时钟与内存)。
 - [离线测试](../tests/engineering/cubemx_universal.py)逐条核对原生 IOC 身份或通用最小模板配置。对 29 个交叉构建样本逐项检查 Protected 拒绝，其中 4 个还验证了更改配置摘要后的 ELF 会被拒绝。通用工程首次建项及适配限制见[交接复核](HANDOFF.md)。
 - SDK 内置 215 个已审阅 Tier A 原生 STM32 料号，215 个可选 Standard minimal。165 个具备 Protected 适配条件，158 个可用当前通用或小容量 Protected 起步模板。模板预检不保证任意应用链接成功。
 - [按料号明细](stm32-support.json)记录 215 个 Standard 和 158 个 Protected 料号的既有 ARM 构建。每格定位到一个实际制品记录，跨修订计数。新增代码、其他封装和项目均不继承这些制品结论。

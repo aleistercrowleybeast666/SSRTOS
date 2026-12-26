@@ -278,6 +278,15 @@ impl Project {
                 "DTCM requires H743 and at most 128 KiB of RAM",
             ));
         }
+        if chip.cubemx_standard()
+            && (h.mcu.starts_with("STM32H72") || h.mcu.starts_with("STM32H73"))
+            && h.ram_bytes > chip.ram_bytes
+        {
+            return Err(error(
+                "SS203", "ram_bytes",
+                "exceeds the H72x/73x AXI window. Use 128 KiB or declare the board's verified target.tcm_axi_shared value (RM0468 Table 8)",
+            ));
+        }
         for (key, ok) in [
             ("package", h.package == chip.package),
             ("cpu_hz", h.cpu_hz == rates.cpu_hz),

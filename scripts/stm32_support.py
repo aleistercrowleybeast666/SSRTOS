@@ -80,12 +80,13 @@ def hardware():
 
 def extension_records():
     return [json.loads((LAB / (name + ".json")).read_bytes())
-            for name in ("cubemx-universal", "vendor-cubemx-hal-ll")]
+            for name in ("cubemx-universal", "vendor-cubemx-hal-ll", "reset-profiles")]
 
 
-def extension_summary(db, native, universal, vendor):
+def extension_summary(db, native, universal, vendor, startup):
     """Only include recorded catalog and build results from a matching test run."""
-    for batch, script in [(universal, "cubemx_universal.py"), (vendor, "vendor_cubemx_hal_ll.py")]:
+    for batch, script in [(universal, "cubemx_universal.py"), (vendor, "vendor_cubemx_hal_ll.py"),
+                          (startup, "reset_profiles.py")]:
         require(batch["schema"] == 1 and batch["physical"] == "NOT RUN" and
                 batch["db"] == {k: db[k] for k in ("version", "sha256", "count")} and
                 batch["test"] == sha((LAB / script).read_bytes()) and
@@ -104,7 +105,7 @@ def extension_summary(db, native, universal, vendor):
                 for k in groups.keys()-families), "invalid MPU group")
     rows = universal["results"]
     packs = vendor["results"]
-    for row in [*rows, universal["ioc"], *packs]:
+    for row in [*rows, universal["ioc"], *packs, *startup["results"]]:
         mcu = row.get("mcu")
         family = row.get("family")
         require(isinstance(mcu, str) and re.fullmatch("STM32[A-Z0-9]+", mcu) and mcu not in native and
@@ -116,6 +117,23 @@ def extension_summary(db, native, universal, vendor):
     require({r["family"] for r in rows}==families and len(rows)==len({r["mcu"] for r in rows}) and
             all(r.get("protected_rejected") is True and type(r.get("mutation_rejected")) is bool
                 for r in rows), "missing family, repeated part or unverified mode boundary")
+    # Separately built starters have different names and may embed a different
+    # config digest. Compare the target identity, then check the inspected operand.
+    by_part = {r["mcu"]:r for r in rows}
+    expected = {"STM32H563ZIT6":(64_000_000,640), "STM32U375CET6":(12_000_000,256),
+                "STM32H723ZGT6":(64_000_000,128)}
+    require(startup.get("phase")=="fixed" and len(startup["results"])==len(expected)
+            and {r["mcu"] for r in startup["results"]}==expected.keys() <= by_part.keys(),
+            "missing startup profile check")
+    for row in startup["results"]:
+        mcu = row["mcu"]
+        hz, kib = expected[mcu]
+        require(row.get("verdict")=="PASS" and row.get("tick_hz")==1000 and
+                row.get("reload")==row.get("expected_reload")==hz//1000-1 and
+                row.get("expected_hz")==row["reset_hz"]==by_part[mcu]["reset_hz"]==hz and
+                row["profile"]==by_part[mcu]["profile"] and
+                row.get("expected_startup_ram")==row.get("startup_ram")==kib*1024 and
+                row["ram"]<=kib*1024<=row["ram_limit"], "incorrect startup or tick evidence")
     require(packs and all(r.get("source")=="cubemx+cmsis" and digest(r.get("header"))
                           and digest(r.get("snapshot")) and r.get("controllers") and
                           set(r["controllers"].values()) <= {"HAL","LL"} for r in packs) and
@@ -124,6 +142,7 @@ def extension_summary(db, native, universal, vendor):
             "generic":counts["standard_config"]+counts["below_minimum"],
             "cross_builds":len(rows), "catalog_digest":index["digest"],
             "vendor_builds":len(packs), "vendor_parts":len({r["mcu"] for r in packs}),
+            "startup_checks":len(startup["results"]),
             "mutation_checks":sum(r["mutation_rejected"] for r in rows),
             "ioc_part": universal["ioc"]["mcu"], "physical": "NOT RUN"}
 
@@ -188,6 +207,7 @@ def render(table):
            f"| 历史真实硬件验证型号 | {t['boards']} 个参考板型号 | 仅 `STM32F407VET6`、`STM32G474RET6`（原记录按 `STM32G474RCT6` 限容构建）、`STM32H743ZIT6` 留存历史烧录、读回与台架观察记录，严格绑定原始固件与修订 | 不迁移至当前新增驱动、新封装或 Tier B 型号；本轮新增料号实板结论均为 `UNKNOWN` / `NOT RUN` |",
            "",
            f"- CubeMX {mx['version']} [原始目录](../tests/engineering/port-inventory.json)共 {mx['count']:,} 条引用。按 Family 字段汇总，排除 {x['non_mcu']} 条 Cortex-A，余下 {x['all_mcu']:,} 条 Cortex-M 已包含 {x['native']} 条原生引用。厂商数据库和固件包不随 SDK 分发。",
+           f"- [启动复核](../tests/engineering/reset-profiles.json)检查 {x['startup_checks']} 个最小工程的配置及启动代码中写入的 SysTick 重装值。[板级假设和迁移说明](STM32_CLOCKS.md#通用-standard-的复位时钟与内存)。",
            f"- [离线测试](../tests/engineering/cubemx_universal.py)逐条核对原生 IOC 身份或通用最小模板配置。对 {x['cross_builds']} 个交叉构建样本逐项检查 Protected 拒绝，其中 {x['mutation_checks']} 个还验证了更改配置摘要后的 ELF 会被拒绝。通用工程首次建项及适配限制见[交接复核](HANDOFF.md)。",
            f"- SDK 内置 {t['parts']} 个已审阅 Tier A 原生 STM32 料号，{t['standard_starter']} 个可选 Standard minimal。{t['protected_adapter']} 个具备 Protected 适配条件，{t['protected_starter']} 个可用当前通用或小容量 Protected 起步模板。模板预检不保证任意应用链接成功。",
            f"- [按料号明细](stm32-support.json)记录 {t['standard_image']} 个 Standard 和 {t['protected_image']} 个 Protected 料号的既有 ARM 构建。每格定位到一个实际制品记录，跨修订计数。新增代码、其他封装和项目均不继承这些制品结论。",
@@ -223,7 +243,8 @@ def render(table):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__,allow_abbrev=False)
-    parser.add_argument("--cli",type=Path,default=ROOT/"target/debug/ss")
+    default = ROOT/"dist/ss.exe" if (ROOT/"manifest.json").is_file() else ROOT/"target/debug/ss"
+    parser.add_argument("--cli",type=Path,default=default)
     action=parser.add_mutually_exclusive_group(required=True)
     action.add_argument("--check",action="store_true")
     action.add_argument("--write",action="store_true")

@@ -22,6 +22,9 @@ pub struct TargetProfile {
     pub ram_max_bytes: u32,
     pub irq_count: u16,
     pub reset_clock_hz: u32,
+    /// Board declaration for H72x/73x. Never reads or writes option bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tcm_axi_shared: Option<u8>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub db_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -33,6 +36,31 @@ pub struct TargetProfile {
 }
 
 impl TargetProfile {
+    /// The physical split belongs to the board. Its TOML is an input to each
+    /// build, independent of the generated CubeMX descriptor fingerprint.
+    pub fn ram_window(&self, mcu: &str) -> Result<u32, Diagnostic> {
+        let field = "target.tcm_axi_shared";
+        if !mcu.starts_with("STM32H72") && !mcu.starts_with("STM32H73") {
+            return if self.tcm_axi_shared.is_some() {
+                Err(error("SS203", field, "TCM_AXI_SHARED applies only to STM32H72x/73x"))
+            } else {
+                Ok(self.ram_max_bytes)
+            };
+        }
+        if self.ram_base != 0x2400_0000 || self.ram_max_bytes > 320 * 1024 {
+            return Err(error("SS203", "target.ram_base", "review STM32H72x/73x AXI SRAM geometry"));
+        }
+        // RM0468 Table 8. Only the first 128 KiB is independent of option bytes.
+        let kib = match self.tcm_axi_shared {
+            None | Some(3) => 128,
+            Some(2) => 192,
+            Some(1) => 256,
+            Some(0) => 320,
+            _ => return Err(error("SS203", field, "expected a verified two-bit value (0..3)")),
+        };
+        Ok(self.ram_max_bytes.min(kib * 1024))
+    }
+
     /// Content identity of a generated descriptor, independent of the board's
     /// smaller usable RAM/Flash limits. Keep the ordered tuple in sync with
     /// tools/stm32/target.py. This detects stale inputs, it is not a signature.
@@ -72,6 +100,14 @@ impl TargetProfile {
         };
         if self.cpu != expected || (expected.starts_with("cortex-m0") && self.irq_count > 32) {
             return Err(stale());
+        }
+        // A pre-fix descriptor may still have a matching digest for the old
+        // generator. These families boot at HSI64 and MSI12 respectively.
+        if (family == "STM32H5" && self.reset_clock_hz != 64_000_000)
+            || (family == "STM32U3" && self.reset_clock_hz != 12_000_000)
+        {
+            return Err(error("SS203", "target.reset_clock_hz",
+                "stale reset clock. Regenerate this H5 or U3 profile and review hardware.toml"));
         }
         // Old generators counted non-contiguous banks in these windows.
         // Do not keep an unsafe RAM ceiling when reopening such a project.
@@ -222,7 +258,7 @@ impl TargetProfile {
             flash: self.flash_base,
             flash_bytes: self.flash_max_bytes,
             ram: self.ram_base,
-            ram_bytes: self.ram_max_bytes,
+            ram_bytes: self.ram_window(mcu)?,
             irq_count: self.irq_count,
             fpu,
             mpu: false,
@@ -867,6 +903,7 @@ mod tests {
             ram_max_bytes: 96 * 1024,
             irq_count: 82,
             reset_clock_hz: 4_000_000,
+            tcm_axi_shared: None,
             db_version: Some("DB.6.0.150".into()),
             db_sha256: None,
             profile_sha256: None,

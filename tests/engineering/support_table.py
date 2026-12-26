@@ -33,6 +33,12 @@ def current_evidence(table, native):
         ((1,"results",0,"header"), ""),
         ((1,"results",0,"controllers"), {"GPIOA":"Native"}),
         ((1,"results",0,"snapshot"), ""),
+        ((2,"phase"), "inherited"),
+        ((2,"results",0,"profile"), "0"*64),
+        ((2,"results",0,"reload"), 31999),
+        ((2,"results",1,"reset_hz"), 4000000),
+        ((2,"results",1,"verdict"), "FAIL"),
+        ((2,"results",2,"startup_ram"), 320*1024),
     ]
     for keys, value in cases:
         data = deepcopy(records)

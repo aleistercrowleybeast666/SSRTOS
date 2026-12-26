@@ -54,12 +54,16 @@ def test_full_catalog_sweep(tmp):
             return family, "non_mcu", ref
         assert res["family"] == family and res["part"] == ref
         t = res["target"]
+        if family in ("STM32H5", "STM32U3"):
+            assert t["reset_clock_hz"] == {"STM32H5":64_000_000, "STM32U3":12_000_000}[family]
+        if ref.startswith(("STM32H72", "STM32H73")):
+            assert res["starter_ram_bytes"] == 128*1024
         project = tmp / ("meta_" + ref)
         project.mkdir()
         for leaf in ("system.toml", "blink.c"):
             (project/leaf).write_bytes((ROOT/"examples/minimal"/leaf).read_bytes())
         base = dict(version=1, mcu=ref, board="Metadata", package=r["package"], cpu_hz=t["reset_clock_hz"],
-                    flash_bytes=min(128*1024, t["flash_max_bytes"]), ram_bytes=t["ram_max_bytes"])
+                    flash_bytes=min(128*1024, t["flash_max_bytes"]), ram_bytes=res["starter_ram_bytes"])
         def fields(xs):
             return "".join(k+" = "+json.dumps(v)+"\n" for k, v in xs.items())
         (project/"hardware.toml").write_text(fields(base)+"\n[target]\n"+fields(t), encoding="utf8")

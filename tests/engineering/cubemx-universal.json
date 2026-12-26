@@ -6,7 +6,7 @@
       "non_mcu": 232,
       "standard_config": 2205
     },
-    "digest": "df11bd312321910bba83cc3810c1f470e4259367e3f203feecf8dcbec2eda4c3",
+    "digest": "117218993c181922233d4184a20dbd24082470d318985801b6512087d6c61fff",
     "groups": {
       "STM32C0": {
         "native": 26,
@@ -99,7 +99,7 @@
     },
     "scope": "RefName catalog; native IOC identity or generic minimal ss validate, no per-row link"
   },
-  "cli": "5543dd4f007b0e29c1198418f0b727150079d68e4ce3a4f74f3dffe0302552e2",
+  "cli": "1900d67a52de0eadf21a6a938b8743a724704af02991374b58caef4f81574d61",
   "db": {
     "count": 2674,
     "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
@@ -567,9 +567,9 @@
       "template": "minimal"
     },
     {
-      "binary": "c3b8c1004663723b808af02de810f05713eca88e6e03702f8007ed578ef8c0ad",
+      "binary": "2949901b97e8b549c7ec2142ce14b53878fc8e7f6aaefa636594fe058fa7e810",
       "cpu": "cortex-m7",
-      "elf": "82534a1b4fc3a248bc48e05e512432f071efce3044705bfff442143b3adec701",
+      "elf": "a1ccec0a08d4914ddfe6c31be72cfd7c186c91790282390f036fc2594d3923f7",
       "family": "STM32H7",
       "flash": 3016,
       "fpu": "fpv5-d16",
@@ -609,9 +609,9 @@
       "template": "minimal"
     },
     {
-      "binary": "24d8c866285d98cb70b39c021f595d1e394aa724b171dd35277e62f75c03588a",
+      "binary": "13948b3311f1d44daba4f7dd9cb28c7a9aa6b0bb959578f3e080f380f8a428b4",
       "cpu": "cortex-m33",
-      "elf": "86557a70f04288169c5c1b0e125ac3066ad5734334bbfba21399c1add790cda8",
+      "elf": "24405dee3b09e9932612e96a63934b3eb105c2d09e5924cfe51d3038b16ef88b",
       "family": "STM32H5",
       "flash": 2924,
       "fpu": "fpv5-sp-d16",
@@ -619,12 +619,12 @@
       "mcu": "STM32H563ZIT6",
       "mode": "Standard",
       "mutation_rejected": true,
-      "profile": "1580b767ae0edbb8e2dce98d9860bc8f33d26da6f706ff594b9d45a799239eb0",
+      "profile": "145e5363751ebc9b3baeb795a344c2fafe812c8a289d672af6e9e923738ce0c2",
       "protected_rejected": true,
       "ram": 5264,
       "ram_base": 536870912,
       "ram_limit": 655360,
-      "reset_hz": 32000000,
+      "reset_hz": 64000000,
       "source": "cubemx",
       "status": "PASS",
       "template": "minimal"
@@ -651,9 +651,9 @@
       "template": "minimal"
     },
     {
-      "binary": "fd3173bac5fbf3daafa5a72eae271fdf6f8b49058ec482e98327eb34ce95cbf1",
+      "binary": "5693096ac37d97029744dbcbf92a2cc9efe7d541cc9d846de4026ad89426e2c3",
       "cpu": "cortex-m33",
-      "elf": "10509cf7a8a13c6369082e989cc76d47b70d444c44e5e0cbe9e53432730526de",
+      "elf": "c3546a348b3dd0419d59a13006dadb09eac4beba641bb852028e81d831116014",
       "family": "STM32U3",
       "flash": 2900,
       "fpu": "fpv5-sp-d16",
@@ -661,12 +661,12 @@
       "mcu": "STM32U375CET6",
       "mode": "Standard",
       "mutation_rejected": false,
-      "profile": "3e38f9e43f8360f5c6299d126ee1a160b261d926c55c8e4f8f40615addd03674",
+      "profile": "fd9524bc33e9de4b834ed151192b387d85200383c6e6dfd99651625e71d6b8fa",
       "protected_rejected": true,
       "ram": 5264,
       "ram_base": 536870912,
       "ram_limit": 262144,
-      "reset_hz": 4000000,
+      "reset_hz": 12000000,
       "source": "cubemx",
       "status": "PASS",
       "template": "minimal"
@@ -737,6 +737,6 @@
   ],
   "schema": 1,
   "scope": "host metadata, ARM cross-build and ELF checks only",
-  "test": "0259e6c22666e5109815455e20d9cf7602c7a2238e3ec86359f732502873d066",
-  "verifier": "02a76779b82e7e2db4494208bb79a1c0b25bfb533c17a3b26eb39d86ed131dc8"
+  "test": "60945adbbdcc3c0be02304f0d139b55cd59746326242498b2ee18c935924eb47",
+  "verifier": "5dbac20584403d4cb1c80dfb24222c89a817f8561ccc8d370d821f327bd9677a"
 }

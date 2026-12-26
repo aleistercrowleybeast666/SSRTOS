@@ -111,7 +111,7 @@
       "verdict": "PASS"
     }
   },
-  "cli": "5543dd4f007b0e29c1198418f0b727150079d68e4ce3a4f74f3dffe0302552e2",
+  "cli": "1900d67a52de0eadf21a6a938b8743a724704af02991374b58caef4f81574d61",
   "phase": "fixed",
   "schema": 1,
   "scope": "host preview and validation only"

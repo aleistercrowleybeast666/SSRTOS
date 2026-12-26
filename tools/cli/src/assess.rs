@@ -145,6 +145,11 @@ fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
     let mut result = describe(&chip, Some(&project), &[]);
     result["source"] = json!("project");
     if let Some(t) = &project.hardware.target {
+        if chip.mcu.starts_with("STM32H72") || chip.mcu.starts_with("STM32H73") {
+            result["axi_sram"] = json!({"limit_bytes":chip.ram_bytes,
+                "tcm_axi_shared":t.tcm_axi_shared,"hardware_readback":"NOT_RUN",
+                "source": if t.tcm_axi_shared.is_some() { "board declaration" } else { "fixed window" }});
+        }
         result["target_identity"] = if t.profile_sha256.is_some() {
             json!({"status":"MATCH", "scope":"generated descriptor only", "hash":t.profile_sha256})
         } else {

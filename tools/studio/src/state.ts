@@ -129,7 +129,9 @@ export const profile = (): Json => {
     flash: t.flash_base,
     flash_bytes: t.flash_max_bytes,
     ram: t.ram_base,
-    ram_bytes: t.ram_max_bytes,
+    ram_bytes: /^STM32H7[23]/.test(hw.mcu)
+      ? Math.min(t.ram_max_bytes, (320 - 64 * (t.tcm_axi_shared ?? 3)) * 1024)
+      : t.ram_max_bytes,
     irq_count: t.irq_count,
     fpu: t.fpu ?? null,
     mpu: false,

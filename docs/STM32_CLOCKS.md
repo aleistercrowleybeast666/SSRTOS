@@ -1,6 +1,25 @@
 # STM32 静态时钟
 
-时钟在构建时确定。硬件计数器和外设驱动使用同一份频率表。上电时先验证初始状态，设置稳压与 Flash 等待周期，启动请求的源并确认锁定，切换总线和系统时钟，最后核查读回值。启动等待有次数限制。启动失败不套用另一个频率继续运行。Protected 的预算计时器继续检查稳定字段。
+以下启动检查针对原生时钟适配。时钟在构建时确定。硬件计数器和外设驱动使用同一份频率表。上电时先验证初始状态，设置稳压与 Flash 等待周期，启动请求的源并确认锁定，切换总线和系统时钟，最后核查读回值。启动等待有次数限制。启动失败不套用另一个频率继续运行。Protected 的预算计时器继续检查稳定字段。
+
+## 通用 Standard 的复位时钟与内存
+
+通用目标不接管板级 PLL，要求启动时钟、总线和加载地址满足显式假设。以下是配置所用的标称值，未测量晶振精度。在引导程序改变时钟的板卡上，应先恢复约定状态或按实际情况移植启动代码。
+
+- 按 ST 的 [H5 启动文件](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-h5/master/Source/Templates/system_stm32h5xx.c)、[U3 启动文件](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-u3/master/Source/Templates/system_stm32u3xx.c)，H5 取 HSI 64 MHz，U3 取 MSI 12 MHz。旧配置的 32 MHz 和 4 MHz 分别会导致 1 kHz 示例使用错误的重装值。遇到 `SS203` 需重新生成目标描述并比较两份 TOML。
+- [L0 的 CMSIS 值](https://raw.githubusercontent.com/STMicroelectronics/cmsis-device-l0/master/Source/Templates/system_stm32l0xx.c)为 2,097,152 Hz。1 kHz 模板以名义 2,097,000 Hz 和 2,097 周期建模，整数分频带来约 72.5 ppm 差异，另有源时钟偏差。需要更高精度时须按产品时钟方案核算。[N6 的 Boot ROM](https://www.st.com/resource/en/user_manual/um3234-how-to-proceed-with-boot-rom-on-stm32n6-mcus-stmicroelectronics.pdf#page=32)有多种启动时钟情形。这里只接受交接时 CPU 为 64 MHz 的 RAM 加载假设，不能推断任意冷启动都满足。
+- [RM0468 表 8](https://www.st.com/resource/en/reference_manual/dm00603761-stm32h723733-stm32h725735-and-stm32h730-value-line-advanced-armbased-32bit-mcus-stmicroelectronics.pdf#page=141)给出 H72x/H73x 的 TCM 与 AXI 划分。未指定时，通用工程按 `0x24000000` 起的固定 128 KiB 生成。原工程如果用了更大的窗口，先核对板级选项，再决定是否扩大。配置编译器不会读写硬件选项字节。
+
+| 在已有 `[target]` 内声明的 `tcm_axi_shared` | 可用 AXI 上限 | 顶层 `ram_bytes` 上限 |
+|---|---:|---:|
+| 不填或 3 | 128 KiB | 131072 |
+| 2 | 192 KiB | 196608 |
+| 1 | 256 KiB | 262144 |
+| 0 | 320 KiB | 327680 |
+
+字段值为板上已核对的两位选项编码。仅适用于通用 H72x/H73x。上限还受设备描述限制。`ss assess . --json` 的 `axi_sram` 区分固定窗口和板方声明。该声明随 `hardware.toml` 进入构建证据，独立于 CubeMX 自动生成字段的摘要。改动后必须重建并复核。
+
+[原始重装值](../tests/engineering/reset-profiles-before.json)和[复验结果](../tests/engineering/reset-profiles.json)来自三个 Standard 最小工程。检查读取 `ss_arch_first` 的指令，追踪写入 `0xE000E014` 的常量，仅对记录的 ELF 有效。
 
 ## 从目标频率生成配置
 

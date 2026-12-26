@@ -25,7 +25,7 @@ FAMILY_DEFAULTS = {
     "STM32F7":  dict(series="stm32f7xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=16_000_000, irq_count=112),
     "STM32G0":  dict(series="stm32g0xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=16_000_000, irq_count=32),
     "STM32G4":  dict(series="stm32g4xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=16_000_000, irq_count=102),
-    "STM32H5":  dict(series="stm32h5xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=32_000_000, irq_count=134),
+    "STM32H5":  dict(series="stm32h5xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=64_000_000, irq_count=134),
     "STM32H7":  dict(series="stm32h7xx",  flash_base=0x0800_0000, ram_base=0x2400_0000, reset_hz=64_000_000, irq_count=164),
     "STM32L0":  dict(series="stm32l0xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=2_097_000,  irq_count=32),
     "STM32L1":  dict(series="stm32l1xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=2_097_000,  irq_count=58),
@@ -35,7 +35,7 @@ FAMILY_DEFAULTS = {
     # STM32N6 has no internal Flash; FSBL/debugger loads code into internal AXISRAM1.
     "STM32N6":  dict(series="stm32n6xx",  flash_base=0x3400_0000, ram_base=0x3408_0000, reset_hz=64_000_000, irq_count=180, code_in_ram=True),
     "STM32U0":  dict(series="stm32u0xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=4_000_000,  irq_count=32),
-    "STM32U3":  dict(series="stm32u3xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=4_000_000,  irq_count=128),
+    "STM32U3":  dict(series="stm32u3xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=12_000_000, irq_count=128),
     "STM32U5":  dict(series="stm32u5xx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=4_000_000,  irq_count=138),
     "STM32WB":  dict(series="stm32wbxx",  flash_base=0x0800_0000, ram_base=0x2000_0000, reset_hz=4_000_000,  irq_count=63),
     "STM32WB0": dict(series="stm32wb0x",  flash_base=0x1004_0000, ram_base=0x2000_0000, reset_hz=16_000_000, irq_count=32),
@@ -80,7 +80,8 @@ def _contiguous_ram_bytes(family, part, total_ram_kib):
         if part.startswith(("STM32H7R", "STM32H7S")):
             return min(total, 128 * 1024), "STM32H7R/S fixed AXI SRAM2 only, excludes configurable TCM windows"
         if part.startswith(("STM32H72", "STM32H73")):
-            return min(total, 320 * 1024), "STM32H72x/73x AXI SRAM (0x2400_0000) conservative contiguous bound"
+            return min(total, 320 * 1024), ("STM32H72x/73x starts with 128 KiB fixed AXI SRAM. "
+                                             "A larger window requires the board's TCM_AXI_SHARED option (RM0468 Table 8).")
         if part.startswith(("STM32H7A", "STM32H7B")):
             return min(total, 1024 * 1024), "STM32H7A/B AXI SRAM (0x2400_0000) contiguous bound"
         if part.startswith("STM32H742"):
@@ -304,6 +305,12 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
     require(ram_kib > 0, f"missing RAM size in CubeMX database for {part}")
 
     warnings = []
+    if family == "STM32L0":
+        warnings.append("The 1 kHz starter uses a nominal 2097000 Hz model for MSI "
+                        "(CMSIS 2097152 Hz, 2097 cycles/tick). Review rate tolerance before use.")
+    if family == "STM32N6":
+        warnings.append("Assumes a 64 MHz CPU at loader handoff. Verify Boot ROM and FSBL clock setup "
+                        "before use (UM3234). SSRTOS does not set up the PLL or change fuses.")
     if len(cores) > 1:
         warnings.append(
             f"Dual-core STM32 ({' + '.join(cores)}): SSRTOS builds a single-core Standard image for primary core {primary} only"
@@ -375,6 +382,7 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
         primary_core=primary,
         multicore=len(cores) > 1,
         code_in_ram=code_in_ram,
+        starter_ram_bytes=min(ram_max_bytes, 128*1024) if part.startswith(("STM32H72", "STM32H73")) else ram_max_bytes,
         supported_mcu=True,
         reason=reason,
         tier="cubemx_standard",
