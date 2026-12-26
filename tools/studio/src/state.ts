@@ -45,7 +45,7 @@ export const state = {
   diagnostic: null as Json | null,
   busy: '',
   toast: '',
-  notice: '',
+  notice: '' as '' | Parameters<typeof tr>[0],
   selectedApp: 0,
   appTab: 'threads',
   driverManifest: 'driver.toml',

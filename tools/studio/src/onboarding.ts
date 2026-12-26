@@ -481,6 +481,7 @@ function query(op: string) {
     if (op === 'assess-chip') {
       chosen = details = generated = null
       chosen = await studio(op, { mcu })
+      if (localDb.mcu === mcu && chosen?.recognized && chosen.part) localDb.mcu = chosen.part
       return
     }
     if (op === 'chip-inspect') {

@@ -1,5 +1,16 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  生成配置摘要: 'Generated profile digest',
+  '此旧配置没有目标摘要。请对照本地 CubeMX 核对料号、封装和链接区域。':
+    'This legacy profile has no target digest. Check the part, package and linker regions against local CubeMX data.',
+  '请输入一个未添加的控制器名称。每个工程最多选择 32 个。':
+    'Enter one new controller name. Select up to 32 controllers per project.',
+  '通用 Standard 由一个应用直接调用厂商驱动。填写控制器并添加，预览时用本地 CMSIS 设备头核对实例。引脚和初始化由应用负责。':
+    'One application calls vendor drivers directly in generic Standard. Add a controller by name. Preview checks the local CMSIS device header. The application must configure pins and initialization.',
+  物理控制器: 'Physical controller',
+  添加控制器: 'Add controller',
+  '尚未选择控制器。每次添加一个。': 'No controllers selected. Add one at a time.',
+  '请先添加控制器或清空输入框。': 'Add the controller or clear the input first.',
   见移植检查: 'See port check',
   '通用 Standard 工程只保留参考引脚，按复位时钟启动。外设尚未启用，可在建项后显式添加本地 HAL 或 LL。不支持 Protected。':
     'Generic Standard projects keep reference pins and use the reset clock. No peripherals are active. Add local HAL or LL drivers explicitly after creation. Protected is unavailable.',

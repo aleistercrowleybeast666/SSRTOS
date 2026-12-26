@@ -12,8 +12,17 @@ SSRTOS 将系统核心边界与外设驱动清晰分为两层，不在两者间�
 2. **驱动选择决策矩阵**：
    - **原生 Rust 驱动（Tier A 已审阅系列，优先默认）**：运行于内核受控边界，支持有界轮询、中断、DMA、EXTI、故障恢复、按应用粒度授权；**Protected 模式强制仅允许原生 Rust**。
    - **受管 HAL/LL 统一轮询桥（Tier A · flat Standard）**：针对 GPIO、UART/USART/LPUART、SPI、I²C 的单线程轮询场景，由 SSRTOS 完成初始化与引脚配置，应用继续调用统一 `ss_driver_*` / Rust `ss::driver::*` 接口（通过链接 `--wrap` 无感切换），无需改动业务代码。
-   - **HAL/LL 直接扩展（Tier A 未建模外设 + Tier B 全部 CubeMX Cortex-M STM32 · flat Standard）**：适用于 Tier B（全系列 23 个 Cortex-M 家族的任意 CubeMX 料号）或 Tier A 的未建模 P2 外设（如 `TIM6/7`、`CRC`、`RNG`、`COMP`、`OPAMP`、`SAI`、`ETH`、`LTDC`、`HRTIM` 等）。通过 `ss vendor --pack <本地 STM32Cube 固件包>` 固化带 SHA-256 与上游许可声明的项目内只读快照（`drivers/stm32/<hash16>/`），信任的 flat Standard C 单元直接调用 HAL/LL，LL 自动附带纯头文件内联门控 `*_ll_bus.h`。
+   - **Standard 厂商直调**适用于符合条件的通用目标和原生适配明确列出的扩展。每个控制器显式选择 HAL 或 LL，一个有 C 编译单元的应用单线程持有这些控制器。使用 `ss vendor` 预览并固化带内容摘要的本地快照。片上声明、封装可用性、板级接线和已实现的驱动功能需分别核对。
    - **混合 Rust + C HAL/LL 模式（推荐在 Tier B 上使用 Rust 开发时采用）**：用 `mixed` 模板将安全业务逻辑、状态机、IPC 与任务调度写在 Rust（`app.rs`），将板级外设封装写在同应用配套的薄 C 单元（`bsp.c`，导出少量 `extern "C"` 函数给 Rust 调用），直接复用本地 ST HAL/LL 头文件与宏而无需引入 `bindgen`/不稳定宏转译。
+
+## 在 SSStudio 中接入通用目标
+
+1. 在新建页输入完整料号（例如 STM32F446RET6），评估后选择此型号创建 Standard 工程。也可以从 IOC 新建。IOC 只保留参考引脚，工程按复位时钟启动，导入不会启用 UART 或写入时钟树。
+2. 保存配置，打开硬件页的“工程与驱动”。确认应用有一个线程及一个 C 编译单元。在“物理控制器”中逐个添加 `GPIOA`、`TIM2` 等实例，分别选择 HAL 或 LL。
+3. 选择与芯片匹配的本地 STM32Cube 包并预览。CLI 检查设备头中的实例声明，拒绝混用其他系列或密度分组的头文件。更改了目标、控制器或所有者后重新预览。确认后再应用，快照位于 `drivers/stm32/`。移除绑定保留已有文件。
+4. 在应用中完成引脚、时钟门控及外设初始化。先执行 `ss build .` 和 `ss verify .`，再按板级条件核对实际运行。直接调用的 HAL/LL 属于受信任应用代码。静态声明和链接检查无法证明所有条件分支、寄存器写入或时限。
+
+命令行也可以在建项前用 `ss assess --mcu STM32F446RET6 --pack <本地包> --json`，再以相同的 `--mcu` 和 `--pack` 参数执行 `ss new demo minimal`。仅补充 CMSIS 资料时用 `--header` 代替 `--pack`。评估不执行厂商工程。目标摘要覆盖生成的链接区域上限和设备信息，用户可单独缩小工程的 `flash_bytes`、`ram_bytes`。旧配置的 `target_identity` 为 `UNKNOWN` 时，请在空目录生成新工程并对照 `hardware.toml`，保留应用改动。
 
 ## 选择和撤销
 

@@ -83,7 +83,7 @@ function newApp() {
     s.selectedApp = system.apps.length
     system.apps.push(app)
     s.appTab = 'threads'
-    s.notice = tr('已添加源文件声明。保存配置后可用“生成入口”创建缺失的单文件应用。')
+    s.notice = '已添加源文件声明。保存配置后可用“生成入口”创建缺失的单文件应用。'
   })
 }
 function rename(old: string, name: string) {

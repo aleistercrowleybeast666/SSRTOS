@@ -35,6 +35,8 @@ module.exports = async ({ page, trigger, idle, go, editor }) => {
   assert.deepEqual(hw.devices, [])
   assert.equal(hw.pins.PA2, 'USART2_TX')
   assert.equal(hw.cpu_hz, 4000000)
+  await go('migration')
+  assert.match(await page.locator('.eligibility').textContent(), /Generated profile digest.*MATCH/)
   await go('pcb')
   await go('kernel')
   assert(await page.locator('[data-id=protected]').isDisabled())

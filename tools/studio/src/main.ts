@@ -393,7 +393,7 @@ function status() {
   if ($('#navigation')) $('#navigation').inert = !!s.busy
   const diag = d
     ? `${d.code}  ${d.file}${d.line ? (appearance.language === 'en' ? ` · line ${d.line}, column ${d.column}` : ` · ${d.line} 行 ${d.column} 列`) : ''}  ${d.field}  ${d.message}`
-    : s.error || s.notice
+    : s.error || (s.notice ? tr(s.notice) : '')
   issue.hidden = !diag
   issue.classList.toggle('error', !!s.error)
   const hint =
@@ -1002,7 +1002,7 @@ async function start() {
     s.observation = s.last = s.report = s.impact = s.verified = s.realtime = s.checkError = null
     s.realtimeFailed = false
     s.portCheck = null
-    s.notice = tr('磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。')
+    s.notice = '磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。'
     render()
   })
   window.addEventListener('studio-output', (e) => {

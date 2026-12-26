@@ -89,6 +89,8 @@ export function audit(info: Json, selected?: string) {
       )}
       <div class="mode-pair">${display('Standard')}${display('Protected')}</div>
       ${row(stateTag(info.artifact?.status, tr('目标制品')), stateTag(info.protected_evidence?.status, tr('Protected 制品证据')), stateTag(info.physical?.status, tr('实板')))}
+      ${info.target_identity ? row(stateTag(info.target_identity.status, tr('生成配置摘要'))) : ''}
+      ${info.target_identity?.status === 'UNKNOWN' ? note(tr('此旧配置没有目标摘要。请对照本地 CubeMX 核对料号、封装和链接区域。'), 'warn') : ''}
       ${info.artifact?.reason ? note(info.artifact.reason, 'warn') : ''}
       ${info.inventory_error ? note(info.inventory_error, 'warn') : ''}
       ${info.source === 'IOC' ? note(tr('结果仅覆盖选中的设备。原工程的任务、回调与中间件不会自动移植。')) : note(tr('适配、配置、制品和板卡分别核对。未验证时不会自动切换运行模式。'))}

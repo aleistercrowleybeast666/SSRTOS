@@ -4,6 +4,7 @@ import { model, names, protectedMode, state as s } from './state'
 import { audit, detail, studio, task } from './workbench'
 import { btn, esc, field, input, note, panel, row, stack, table, tag, toggle, tools } from './widgets'
 
+const direct = { instance: '', api: 'LL' }
 const draft = { owner: '', scope: 'selected', transfer: false }
 const pick: Record<string, string> = Object.create(null)
 let stamp = -1
@@ -24,6 +25,8 @@ async function read() {
   await isCurrent()
   const current = await studio('assess-project')
   await isCurrent()
+  if (current?.diagnostic?.message && !current.mode)
+    throw new Error(current.diagnostic.code + ' ' + current.diagnostic.message)
   if (
     !current ||
     revision !== s.version ||
@@ -35,6 +38,8 @@ async function read() {
   stamp = revision
   draft.owner = current.backends?.selection?.owner ?? names()[0] ?? ''
   draft.transfer = false
+  direct.instance = ''
+  direct.api = 'LL'
   for (const name of Object.keys(pick)) delete pick[name]
   const db: Record<string, Json> = current.backends?.controllers ?? {}
   for (const [k, c] of Object.entries(db)) if (c.declared || c.pin_free_timer) pick[k] = c.backend ?? ''
@@ -90,7 +95,7 @@ async function commit() {
     if (!s.model) return
     s.page = 'migration'
     await read()
-    s.notice = tr('已更新控制器所有权，请检查应用调用和权限。')
+    s.notice = '已更新控制器所有权，请检查应用调用和权限。'
   })
 }
 function review() {
@@ -98,7 +103,10 @@ function review() {
   return panel(
     tr('待应用的变更'),
     stack(
-      row(tag(result.data.owner ?? tr('移除厂商绑定')), tag(result.data.select ?? 'Native')),
+      row(
+        tag(result.data.owner ?? tr('移除厂商绑定')),
+        tag(result.data.select ?? (report?.tier === 'cubemx_standard' ? tr('未绑定') : 'Native')),
+      ),
       ...(result.changes ?? []).map((t: string) => note(t, 'warn')),
       result.snapshot
         ? note(
@@ -124,7 +132,74 @@ function review() {
     ),
   )
 }
+// Generic Standard projects have no compiled Native inventory. Keep proposals
+// separate from declared controllers until the local pack and the CLI agree.
+function directView(db: Record<string, Json>) {
+  const restricted = protectedMode() || !!model().system.kernel.mpu
+  if (restricted)
+    return note(tr('当前使用 Protected 或 MPU。厂商直调和轮询桥接尚未通过隔离验证，保持 Native。'), 'warn')
+  const assigned = assignments()
+  const local = {
+    local: true,
+    render: true,
+    onChange() {
+      result = null
+    },
+  }
+  const remove = (key: string) => {
+    delete pick[key]
+    result = null
+    s.render()
+  }
+  const insert = () => {
+    const key = direct.instance.trim().toUpperCase()
+    if (!/^[A-Z][A-Z0-9]{1,20}$/.test(key) || pick[key] || assigned.length >= 32)
+      throw new Error(tr('请输入一个未添加的控制器名称。每个工程最多选择 32 个。'))
+    pick[key] = direct.api
+    direct.instance = ''
+    result = null
+    s.render()
+  }
+  const rows = Object.keys(pick)
+    .sort()
+    .map((key) => [
+      '<strong class="mono">' + esc(key) + '</strong>',
+      esc(db[key]?.backend ?? tr('未绑定')),
+      input(pick, key, { ...local, choices: ['HAL', 'LL'], title: key + ' · ' + tr('后端') }),
+      btn(tr('删除'), () => remove(key), { id: 'direct-remove-' + key, kind: 'quiet small' }),
+    ])
+  const incomplete = !!direct.instance.trim()
+  const changes = assigned.length > 0 || !!report?.backends?.selection
+  return panel(
+    tr('按控制器选择后端'),
+    stack(
+      note(
+        tr(
+          '通用 Standard 由一个应用直接调用厂商驱动。填写控制器并添加，预览时用本地 CMSIS 设备头核对实例。引脚和初始化由应用负责。',
+        ),
+      ),
+      row(
+        field(tr('厂商后端所有者'), draft, 'owner', { ...local, choices: names() }),
+        field(tr('物理控制器'), direct, 'instance', { ...local, placeholder: 'USART2' }),
+        field(tr('后端'), direct, 'api', { ...local, choices: ['HAL', 'LL'] }),
+        btn(tr('添加控制器'), insert, { id: 'direct-add', kind: 'soft', icon: 'new' }),
+      ),
+      table([tr('控制器'), tr('当前'), tr('拟选后端'), ''], rows, tr('尚未选择控制器。每次添加一个。')),
+      row(
+        btn(assigned.length ? tr('选择本地 Cube 包并预览') : tr('预览移除绑定'), preview, {
+          id: 'backend-plan',
+          kind: 'soft',
+          disabled: !changes || incomplete,
+        }),
+      ),
+      incomplete ? note(tr('请先添加控制器或清空输入框。')) : '',
+      detail('backend-notes', tr('适配限制'), report?.backends?.limitations),
+    ),
+  )
+}
+
 function tableView(db: Record<string, Json>) {
+  if (report?.tier === 'cubemx_standard') return directView(db)
   const devices = model().hardware.devices
   const k = model().system.kernel
   const restricted = protectedMode() || !!k.mpu

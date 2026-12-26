@@ -13,7 +13,8 @@ fs.mkdirSync(evidence, { recursive: true })
 const workspace = fs.mkdtempSync(path.join(process.env.TEMP, 'ss-editor-'))
 const primary = path.join(workspace, 'test_console')
 const fatCardTest=process.argv.includes('--fat-card')
-const vendorTest=process.argv.includes('--vendor')
+const tierPack=process.argv.includes('--tier-b-pack')
+const vendorTest=process.argv.includes('--vendor') || tierPack
 const cortexOnly = process.argv.includes('--cortex-m')
 let project = primary
 let emptyWindow = false
@@ -151,7 +152,7 @@ async function message(p) {
   return { id: p.id, ...reply }
 }
 async function main() {
-  if (vendorTest) assert(process.env.SS_TEST_PACK, '--vendor needs SS_TEST_PACK pointing to an STM32CubeH7 package')
+  if (vendorTest) assert(process.env.SS_TEST_PACK, 'Set SS_TEST_PACK to the matching local STM32Cube package')
   const template = process.argv.includes('--storage') ? 'dual_storage' : process.argv.includes('--impact')
     ? 'incremental'
     : process.env.SS_TEST_TEMPLATE || 'components'
@@ -168,6 +169,7 @@ async function main() {
     '--f411-spi': ['components','--mcu','STM32F411CEU6'],
     '--compact-m0': ['minimal','--mcu','STM32C071FBP6'],
     '--compact-chip': ['minimal','--mcu','STM32F401CCU6'],
+    '--tier-b-pack': ['minimal','--mcu','STM32F446RET6'],
     '--vendor': ['minimal','--mcu','STM32H743ZGT6'],
   }
   for(const opt of ['--fmc','--internal-data','--lptim','--sleep','--raster','--single-spi','--multics'])
@@ -457,6 +459,11 @@ async function main() {
     }
     if(fatCardTest){
       await require('./studio_fat_card.cjs')({...form,command,idle,current:()=>project})
+      assert.deepEqual(errors,[])
+      return
+    }
+    if (tierPack) {
+      await require('./studio_tier_b_pack.cjs')({...form,command,primary,idle})
       assert.deepEqual(errors,[])
       return
     }

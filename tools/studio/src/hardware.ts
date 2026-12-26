@@ -60,7 +60,7 @@ function mcuSwap(value: string) {
     icache: chip.cpu === 'cortex-m7' && hw.icache,
     dcache: chip.cpu === 'cortex-m7' && hw.dcache,
   })
-  if (hw.devices.length) s.notice = tr('已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。')
+  if (hw.devices.length) s.notice = '已保留原有引脚和设备。请检查新芯片的复用、IRQ、DMA 和授权。'
 }
 function sleepPanel(hw: Hardware, c: Json) {
   const names = c.sleep_controllers as string[] | undefined
@@ -981,7 +981,7 @@ function defaults() {
         if (!t.deadline_ticks) t.deadline_ticks = t.period_ticks || sys.kernel.frame_ticks
       }
     }
-    s.notice = tr('已为缺失项填入开发起点。请复查分区、预算和时限。不会推测 WCET 或中断上界。')
+    s.notice = '已为缺失项填入开发起点。请复查分区、预算和时限。不会推测 WCET 或中断上界。'
   })
 }
 const latencyFields = () =>

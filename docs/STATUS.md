@@ -1277,3 +1277,10 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 - [全库回放](../tests/engineering/cubemx-universal.json)以 Family 原字段重算，取代 12a–12d 的当前统计口径。2,674 条中排除 232 条 Cortex-A。2,442 条 Cortex-M 包含 215 条原生身份匹配、2,205 条通用最小配置通过及 22 条 2 KiB RAM 拒绝。25 个系列的 29 个通用目标实际交叉构建并复核 ELF，另有 1 个混合 IOC 工程、[7 组本机厂商包](../tests/engineering/vendor-cubemx-hal-ll.json)。未在实板运行。
 - 本机 CubeMX 与 CMSIS 复核 174 条实例路由、177 个实例的 1,177 个主信号和 378 个备选信号。通过 [G071 三工程](../tests/engineering/g071-dac-lptim.json)、[原生 DAC 六工程](../tests/engineering/handoff-dac.json)和 [LPTIM 六工程](../tests/engineering/handoff-lptim.json)。首次 DAC 重放在三个 Standard 通过后，Protected 的 assess 断言失败，旧错误输出被截断。同一时段 tools/stm32 输入有变化，原因未能唯一归因。改进测试诊断，固定源码复跑六项通过，原判据未改。三个 G071 目标只覆盖 Standard。调度、IPC、MPU、内核运行代码与 Lean 不变。
 - 主机配置工具复用已锁定的 sha2。重新核对现有 63 个 Cargo 包、133 份声明与五个 WebView2 相关文件，授权记录仅 Cargo.lock 和 tools/config/Cargo.toml 输入摘要改变。未改变 MIT 条款或分发决定。
+
+## 交接复核 13c · SSStudio 厂商直调（2026-12-26）
+
+通用工程没有原生控制器列表，原驱动选择页无法添加第一个实例。已用 F446 通用 Standard 工程复现并修复，保留 CLI 预览、摘要确认和旧快照。界面显示当前目标摘要状态，切换语言后同步更新所有权提示。见[操作步骤](STM32_VENDOR.md#在-ssstudio-中接入通用目标)。
+
+- `tests/host/studio.cjs` 的 `--tier-b-pack`、`--tier-b`、`--vendor`、`--workbench --cube-db` 均通过。覆盖 F446 拒绝 TIM99、HAL GPIOA 和 LL TIM2 的预览失效、应用、ARM 构建、制品核对和撤销，另核对 L476 IOC 及 H743 已有流程。主机前端使用隔离浏览器与真实 CLI，未访问探针。
+- 工作区 `cargo test --frozen --workspace --all-features` 602 项通过，零失败或忽略。合并点同范围为 601。复核脚本 `scripts/check-review.py --all-services --assurance` 完成 5 个新 ARM 构建和 QEMU 运行，298 通过与 8 失败为历史重放原结论。A26 的 185 个归档保留原绑定。
