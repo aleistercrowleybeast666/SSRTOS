@@ -116,7 +116,7 @@ python tests/engineering/protected_orders.py --cache order-lab
 python tests/engineering/protected_orders.py --cache order-lab --out target/review.json
 ```
 
-Windows 可用 `python tests/engineering/order_queue.py --cache order-lab` 代替不限数量的串行命令。并发上限为 2，按可用内存决定何时接收下一项。同一缓存只启动一个执行器。需要暂停时，在 `target/order-lab` 创建 `pause` 文件，等待当前项完成。移除该文件后用相同参数继续。缓存中的压缩包和失败详情只用于本地复验，不随 SDK 分发。
+Windows 可用 `python tests/engineering/order_queue.py --cache order-lab` 代替不限数量的串行命令。并发上限为 2，按可用内存决定何时接收下一项。使用 `--reference-first` 时先处理原生 F407、G474、H743，再处理其余 F4、G4、H7。参数只影响顺序，最终总表仍按全目录复查。同一缓存只启动一个执行器。需要暂停时，在 `target/order-lab` 创建 `pause` 文件，等待当前项完成。移除该文件后用相同参数继续。缓存中的压缩包和失败详情只用于本地复验，不随 SDK 分发。
 
 每项保留两份配置、编译指令、工具信息、Lean 输入与结果、分区、影响报告及最终制品。逐项执行生成、交叉编译、向量检查、适用的比较器和 MPU 表项反例及独立验证。汇总时重开压缩包、复算摘要并复核地址与资源条件。缺份、失败或输入不一致时，禁止给出完整通过结论。某个型号即使通过交叉编译也仍需在实际板卡上核对时钟、MPU、比较器和接入的外设。
 

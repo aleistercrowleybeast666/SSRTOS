@@ -30,9 +30,23 @@ def admit(free, committed, busy):
     return busy == 1 and free >= 1984 and committed >= 3072
 
 
+def priority(row):
+    # Preserve the original round-robin order within each tier. Priorities
+    # affect scheduling only. Archive replay always uses the full catalog.
+    part = row["part"]
+    focus = part.startswith(("STM32F4", "STM32G4", "STM32H7"))
+    if not focus:
+        return 3
+    if row["native"] and part.startswith(("STM32F407", "STM32G474", "STM32H743")):
+        return 0
+    return 1 if row["native"] else 2
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--cache", required=True)
+    p.add_argument("--reference-first", action="store_true",
+                   help="build the native F407, G474, H743 orders, then F4, G4 and H7 before other families")
     args = p.parse_args()
     if os.name != "nt":
         p.error("use the serial protected_orders.py on other hosts")
@@ -42,6 +56,9 @@ def main():
     old = {f.stem for f in root.glob("*.zip")}
     assert old <= refs.keys() and not any(root.glob("*-failure-*.txt"))
     pending = [v for k, v in refs.items() if k not in old]
+    if args.reference_first:
+        pending.sort(key=priority)
+        print("pending by priority", [sum(priority(r) == i for r in pending) for i in range(4)], flush=True)
     pending.reverse()
     print(orders.stamp(), "cached", len(old), "new", len(pending), flush=True)
     active = {}
