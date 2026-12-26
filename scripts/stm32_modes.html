@@ -67,7 +67,7 @@ footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
 <p id="count" role="status" class="hint"></p>
 <section class="list"><div class="head" id="columns"></div><div id="items"></div></section>
 <div class="pager"><button id="prev"></button><span id="page"></span><button id="next"></button></div>
-<footer><p id="note"></p><span id="revision"></span><br><a href="PROTECTED_PORTS.md" id="conditions"></a><a href="STM32_SUPPORT.md" id="support"></a><a href="../tests/engineering/protected-layouts.json" id="records"></a><a href="../tests/acceptance/checkpoints/B3.json" id="quota"></a></footer>
+<footer><p id="note"></p><span id="revision"></span><br><a href="PROTECTED_PORTS.md" id="conditions"></a><a href="STM32_SUPPORT.md" id="support"></a><a href="../tests/engineering/protected-layouts.json" id="records"></a><a href="../tests/engineering/protected-orders.json" id="orders"></a><a href="../tests/acceptance/checkpoints/B3.json" id="quota"></a></footer>
 </main>
 <script id="data" type="application/json"><!--STM32_DATA--></script>
 <script>
@@ -171,13 +171,20 @@ function explain(part, desc, representative) {
     if (cpu === 'M0PLUS') add(T('栈保护区为 256 字节。应用异常通过 HardFault 记录。','256-byte stack guard. Application exceptions use HardFault.'))
     if (condition) add(reason(condition)+' '+T('第二核心须始终未启动。','The second core must never have been released.'))
     if (representative) {
-      const [flash,used,proofs,guard,stack,tick,hash] = data.builds[representative]
-      const direct = representative === part
+      const extra = data.orders[part]
+      const [a,b,c,guard,stack,tick,repHash] = data.builds[representative]
+      const direct = representative === part || Boolean(extra)
+      const [flash,used,proofs,hash] = extra || [a,b,c,repHash]
+      const runAs = direct ? part : representative
       add((direct ? T('本条目实际构建','Built for this entry') :
-        T('本页仅列同布局代表构建','Group representative only'))+' · '+representative+' · '+tick+' Hz')
-      add((direct ? T('本型号起步镜像','Starter image') : T('代表镜像占用','Representative image'))+' · Flash '+flash+' B · RAM '+used+' B · '+
-          T('栈保护','Guard')+' '+guard+' B · '+proofs+' '+T('项模型检查','model checks'))
-      add(T('扣除保护区与最大现场后的各线程栈容量','Per-thread capacity after guard and maximum context')+' · '+stack.join(' / ')+' B')
+        T('本页仅列同布局代表构建','Group representative only'))+' · '+runAs)
+      add((direct ? T('本型号起步镜像','Starter image') : T('代表镜像占用','Representative image'))+
+        ' · Flash '+flash.toLocaleString('en-US')+' B · RAM '+used.toLocaleString('en-US')+' B · '+
+        proofs+' '+T('项模型检查','model checks'))
+      const layout = extra ? T('共用布局参考','Layout reference')+' · '+representative+' · ' : ''
+      add(layout+tick+' Hz · '+T('栈保护','Guard')+' '+guard+' B · '+
+        T('扣除保护区与最大现场后的各线程容量','Per-thread capacity after guard and maximum context')+
+        ' · '+stack.join(' / ')+' B')
       detail.append(el('small',T('构建 ELF','Build ELF')+' · SHA-256 '+hash))
     }
   }
@@ -267,11 +274,14 @@ function translate() {
   $('conditions').textContent = T('使用条件','Port conditions')
   $('support').textContent = T('分系列统计','Family totals')
   $('records').textContent = T('代表构建','Link records')
+  $('orders').textContent = T('逐型号补充构建','Additional image records')
   $('quota').textContent = T('历史计费观测','Historical quota observations')
   $('note').textContent = T('小写 x 只代表订货号的等级占位。代码和 RAM 列为配置窗口，容量以芯片与板级约束为准。离线构建、仿真和模型检查均不能代替实板验证。文件链接按完整 SDK 或仓库目录解析。',
     'A lowercase x marks only the grade position. Code and RAM are configuration windows. Check board limits. Link, simulation and model results do not establish hardware operation. File links use the SDK or repository layout.')
-  $('revision').textContent = data.db+T('  ·  选型测试 CLI ','  ·  Catalog CLI ')+data.git.slice(0,7)+'  ·  '+Object.keys(data.builds).length+
-    T(' 份代表构建  ·  本地预览',' representative builds  ·  Local preview')
+  const linked = Object.keys(data.builds).length + Object.keys(data.orders).length
+  const eligible = data.parts.filter(p=>data.definitions[p[1]][0]>=2).length
+  $('revision').textContent = data.db+T('  ·  全表建项 CLI ','  ·  Starter sweep CLI ')+data.git.slice(0,7)+
+    T('  ·  独立链接 ','  ·  Individually linked ')+linked+' / '+eligible+T('  ·  本地预览','  ·  Local preview')
   render()
 }
 $('q').oninput = reset

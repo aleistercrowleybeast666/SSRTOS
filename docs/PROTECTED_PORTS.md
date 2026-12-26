@@ -102,6 +102,10 @@ node tests/host/stm32-modes.cjs
 
 ## 逐个链接的增量复验
 
+[逐型号增量表](../tests/engineering/protected-orders.json)按 `fields` 所列字段保存具体配置摘要、ELF/BIN 摘要、模型检查数、Flash 和 RAM 字节数和反例结果。当前发布到分支的检查点含 27 个新增料号，另有 1,575 个待核对。全表结论暂为 UNKNOWN。离线页对未收录独立结果的条目只显示同组代表，已收录的显示该料号自己的镜像和占用。
+
+G474 的 25 条引用均已逐条交叉构建，原生与通用适配边界见下方。每条配置通过 132 项模型检查，程序占用 56,990 至 57,022 字节，RAM 使用或预留 33,768 字节。25 份硬件配置、ELF 与 BIN 摘要均分别不同。无线实板使用另一份混合负载工程，不能当作这 25 个起步镜像的上板记录。
+
 [首批布局](../tests/engineering/protected-layouts.json)选了 102 个料号分别构建。[差异复查](../tests/engineering/port-recheck.json)对同一批 ELF 和 BIN 再次检查。其余同组成员可按下列方式逐个构建。该过程复用已有的 102 个代表，不把同组的检查结果记成其他型号的独立链接。需要本轮版本所用的 SDK 输入、同版校验器、CubeMX 索引、交叉工具链和 Lean。
 
 ```powershell

@@ -112,6 +112,30 @@ def main():
     n += negative(lambda data: catalog.portable(data, stock), kit, [
         (("created", "Protected"), 0), (("physical",), "PASS"), (("source",), "external"),
     ])
+    order_record = json.loads((catalog.LAB / "protected-orders.json").read_bytes())
+    eligible = catalog.representatives(builds, index)
+    def review_orders(data):
+        return catalog.linked_orders(data, builds, index, eligible)
+    actual = review_orders(order_record)
+    assert sum(p.startswith("STM32G474") for p in actual) == 23
+    first_build = builds["results"][0]["built"]
+    other = order_record["results"][1]
+    binding = order_record["results"][0][9]
+    n += negative(review_orders, order_record, [
+        (("inputs", "runner"), "d"*64), (("inputs", "verifier"), "e"*64),
+        (("inputs", "test"), "a"*64), (("inputs", "recheck"), "b"*64),
+        (("physical",), "PASS"), (("requested",), 0),
+        (("status",), "PASS" if order_record["status"] != "PASS" else "UNKNOWN"),
+        (("missing",), [first_build]),
+        (("fields", 2), "elf"),
+        (("results", 0, 0), first_build), (("results", 0, 0), other[0]),
+        (("results", 0, 0), "STM32F103C8T6"),
+        (("results", 0, 1), other[1]), (("results", 0, 2), other[2]),
+        (("results", 0, 3), other[3]), (("results", 0, 4), other[4]),
+        (("results", 0, 5), 0), (("results", 0, 6), 2**32), (("results", 0, 7), 0),
+        (("results", 0, 8), False), (("results", 0, 9), None if binding else True),
+        (("results", 0, 10), 999), (("results",), order_record["results"][:-1]),
+    ])
     import stm32_observations as bench
     plan = bench.read("port-night-preflight")
     repeated = bench.read("port-short-repeat")

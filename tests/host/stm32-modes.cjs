@@ -60,7 +60,20 @@ async function exercise(browser,width) {
   assert.equal(await $('.runs a').first().getAttribute('href'),'../tests/alpha/PORT_NIGHT.md')
   if (Object.keys(await page.evaluate(() => JSON.parse(document.querySelector('#data').textContent).builds)).length) {
     assert.match(rc,/Built for this entry/)
-    assert.match(await open('STM32G474CCT6'),/Group representative only/)
+    const group = await open('STM32G474CCT6')
+    assert.match(group,/Built for this entry · STM32G474CCT6/)
+    assert.match(group,/Layout reference/)
+    const receipt = await page.evaluate(() => {
+      const d = JSON.parse(document.querySelector('#data').textContent)
+      return {part:d.orders.STM32G474CCT6[3],
+        pending:d.parts.find(([part,id,rep]) => rep && part !== rep && !d.orders[part])?.[0]}
+    })
+    assert.ok(group.includes(receipt.part))
+    if (receipt.pending) {
+      await $('#q').fill(receipt.pending)
+      await page.locator('.entry').filter({has:page.getByText(receipt.pending,{exact:true})}).first().click()
+      assert.match(await $('.detail').innerText(),/Group representative only/)
+    }
   }
   assert.match(await open('F103C8T6'),/32-bit compare/)
   assert.match(await open('L476RGT6'),/ss assess --mcu STM32L476RGT6 --json/)

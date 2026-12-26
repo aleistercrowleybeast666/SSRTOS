@@ -260,7 +260,50 @@ def portable(kit, stock):
     }, "unmatched starter counts")
 
 
-def render(stock, index, builds, assignment, commit):
+def linked_orders(record, source, index, assignment):
+    """Check the additional ordered archive summary without inheriting same-layout passes."""
+    frozen = json.loads((LAB/"port-night-preflight.json").read_bytes())
+    layout = {r["built"]: r for r in source["results"]}
+    expected = set(assignment)-set(layout)
+    require(record["schema"] == 1 and record["physical"] == "NOT RUN" and
+            record["inputs"] == dict(schema=1, sdk=frozen["current"], cli=frozen["cli"]["ss.exe"],
+                                      verifier=frozen["cli"]["ss-verify.exe"],
+                                      test=sha(LAB/"protected_orders.py"), runner=sha(LAB/"protected_ports.py"),
+                                      caller=sha(LAB/"tier_b_lab.py"), mutations=sha(ROOT/"tests/host/image_check.py"),
+                                      layouts=sha(LAB/"protected-layouts.json"), recheck=sha(LAB/"port-recheck.json")),
+            "different order runner, verifier, or SDK")
+    fields = ["built", "hardware", "system", "elf", "binary", "model_checks", "flash", "ram",
+              "vectors_rejected", "binding_rejected", "mpu_words_rejected"]
+    require(record["fields"] == fields and record["requested"] == len(expected) == 1602, "order matrix shape")
+    rows = {}
+    seen = {k: {x[k] for x in layout.values()} for k in ("hardware", "system", "elf", "binary")}
+    for values in record["results"]:
+        require(len(values) == len(fields), "order column mismatch")
+        r = dict(zip(fields, values, strict=True))
+        part = r["built"]
+        require(part in expected and part not in rows, "duplicate, out-of-scope or reused order")
+        shape = layout[assignment[part]]
+        require(r["vectors_rejected"] is True and r["binding_rejected"] is shape["binding_rejected"]
+                and type(r["mpu_words_rejected"]) is int and r["mpu_words_rejected"] == shape["mpu_words_rejected"]
+                and type(r["model_checks"]) is int and r["model_checks"] == shape["model_checks"],
+                part + " missing model or control evidence")
+        require(type(r["flash"]) is int and type(r["ram"]) is int and
+                0 < r["flash"] <= index[part]["code_bytes"] and 16384 < r["ram"] <= index[part]["ram_bytes"],
+                part + " invalid footprint")
+        for k, used in seen.items():
+            require(digest(r[k]) and r[k] not in used, part + " invalid or repeated " + k)
+            used.add(r[k])
+        rows[part] = r
+    require(list(rows) == sorted(rows) and record["missing"] == sorted(expected-set(rows)), "wrong coverage")
+    for item in record["retained_failures"]:
+        require(item["part"] in expected and item["phase"] == "build_or_inspect" and digest(item["archive"]),
+                "invalid failure record")
+    complete = not record["missing"] and not record["retained_failures"]
+    require(record["status"] == ("PASS" if complete else "UNKNOWN"), "unearned aggregate verdict")
+    return rows
+
+
+def render(stock, index, builds, assignment, commit, additional):
     definitions, ids, parts, prior = [], {}, [], {}
     for ref, row in sorted(index.items()):
         c = row["classification"]
@@ -279,8 +322,11 @@ def render(stock, index, builds, assignment, commit):
             prior[ref] = [h["compiled_as"], h["run"], h["elf_sha256"]]
     receipts = {r["built"]: [r["flash"], r["ram"], r["model_checks"], r["guard"],
                             r["stack_user_capacity"], r["tick"], r["elf"]] for r in builds}
+    # Per-order rows only expose fields checked on each archive. Stack
+    # capacity and tick remain labeled by their representative when shared.
+    orders = {k: [v["flash"], v["ram"], v["model_checks"], v["elf"]] for k, v in additional.items()}
     data = json.dumps(dict(db=stock["database"], git=commit, parts=parts, definitions=definitions,
-                           prior=prior, builds=receipts, measured=stm32_observations.measured()), separators=(",", ":"), ensure_ascii=True)
+                           prior=prior, builds=receipts, orders=orders, measured=stm32_observations.measured()), separators=(",", ":"), ensure_ascii=True)
     template = Path(__file__).with_suffix(".html").read_text("utf8")
     require(template.count("<!--STM32_DATA-->") == 1, "missing data block")
     return template.replace("<!--STM32_DATA-->", data.replace("<", "\\u003c"))
@@ -304,15 +350,18 @@ def check(cli):
     quota = physical_plans(guard)
     changes = reinspection(json.loads((LAB / "port-recheck.json").read_bytes()), images, quota)
     mapping = representatives(images, index)
+    extra = json.loads((LAB/"protected-orders.json").read_bytes())
+    additional = linked_orders(extra, images, index, mapping)
     rejected = limits(failures, index)
     proxies = proxy_matrix(first, retry)
     kit = json.loads((LAB / "portable-modes.json").read_bytes())
     portable(kit, stock)
     print("Checked", len(index), "references,", len(mapping), "Protected members,",
-          len(images["results"]), "linked representatives,", changes, "native reports adjusted,",
+          len(images["results"]), "linked representatives,", len(additional), "additional builds,",
+          changes, "native reports adjusted,",
           len(guard["results"]), "G474 plans,", rejected, "rejections,",
           proxies, "proxy cases incl. replay,", len(BOARDS), "historical references")
-    return render(stock, index, images["results"], mapping, kit["git"])
+    return render(stock, index, images["results"], mapping, kit["git"], additional)
 
 
 def main():
