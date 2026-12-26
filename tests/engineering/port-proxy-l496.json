@@ -1,0 +1,84 @@
+{
+  "boundary": "CPU proxy, synthetic ticks, remapped address space. No target timing or peripheral evidence.",
+  "cli": "8495d53788dcafa295eb70b80999c65ea7dfc10f067854ddc8bc845c737f9e13",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "physical": "NOT RUN",
+  "qemu": "QEMU emulator version 10.0.2",
+  "results": [
+    {
+      "binary": "eac7f42557d050c7eb4c8ec12b5c432a8eaa33f417ca9ef19d1a72abe6059650",
+      "elf": "f7ce32a191981c9ef9beaa8616a140ed6e7bdddcaf463a9022e7e4ef9a0acc91",
+      "example": "protected_memory",
+      "faults": [
+        4,
+        4,
+        6,
+        4
+      ],
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "d7d9400e1bf88932dde73c2788efbbd03a23f166f3710404b0c516a15742eb10",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 144,
+      "status": "PASS",
+      "system": "7398d8a088fcc95c02c28989078b1b3cb1af686fcccb313e79aecd0727e06ff3",
+      "threads": 6
+    },
+    {
+      "binary": "ff8fac5e235df9555ae2d9c0b4d7f07974f334924d9398fcf8976e1bd05c2b87",
+      "elf": "be24e641b42f3707698fc6c3692fa7e93265261e3b85d7f948d72294f8166ea8",
+      "example": "protected_access",
+      "faults": [
+        6
+      ],
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "64fc614607ccda633acc2056cba3c3e67f1a4e4bdd1eb9d08270ef7d65e8ead0",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 137,
+      "status": "PASS",
+      "system": "c7638868a9a96d657fe887851741d3557f915493ccfb4b1599a75d4af10c173f",
+      "threads": 3
+    },
+    {
+      "binary": "4ddb147eedb4910e8e8ddc6184563980701df3b8f4ab720914e404f4138abdca",
+      "elf": "befff0c39a9d9d21e3588163f077645ead67a99ec578e716cf1ca7b880312791",
+      "example": "protected_recovery",
+      "faults": [
+        6,
+        6,
+        6
+      ],
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "4b67ab11ccf102d3d613690f49beecc1c49bdcc4d9d6ae56d2a4edf12c6170c9",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 141,
+      "status": "PASS",
+      "system": "c0609298c0d2e6befe0f64976cd17abbfe961ed84bdf3c25f845ccb052550285",
+      "threads": 3
+    },
+    {
+      "binary": "f0b735758a4150b9f19e84f35df38730f98b266f4bc061f2cfb42c1ad631675c",
+      "elf": "802d47583541eaca3142fec26b5151b6765adc041965fc9d4eb88deb9e044c98",
+      "example": "protected_timing",
+      "faults": [],
+      "hardware": "037aaf8236115f2f4aead06b1ae018155f532134d0ba4d37cda92dd2bfe1f44a",
+      "log": "7f53831288b8c091ae59b3bdc99650e71eeedfe10e837ac63c526f856b8d0ac4",
+      "machine": "mps2-an386",
+      "mcu": "STM32L496RGT6",
+      "model_checks": 144,
+      "status": "PASS",
+      "system": "877a2c37fca0141ac8188d8589301561e49c6dda70636895a88e19b02a74b82b",
+      "threads": 6
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "6cf638f86855c93fc1eeea7143cf0ad471eae829dd5bf34831b09adb46111c10",
+  "verifier": "b9e097e904401032d9af5e73ac1f927c8c97caaf92e11ba513438a846533efc6"
+}
