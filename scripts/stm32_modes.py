@@ -1,7 +1,7 @@
 """Build/check the offline STM32 starter index without a CubeMX installation.
 
-Capability is recomputed by the CLI. Only the exact selected representative gets a
-link record. A grouping key never conveys hardware status or device grants.
+The CLI recomputes capability. Only an individually built entry gets a link
+record. A grouping key never conveys hardware status or device grants.
 """
 import argparse
 from collections import Counter
@@ -332,6 +332,67 @@ def render(stock, index, builds, assignment, commit, additional):
     return template.replace("<!--STM32_DATA-->", data.replace("<", "\\u003c"))
 
 
+def starter_table(stock, index, representatives, additional, ledger):
+    """Show selector totals separately from exact, independently linked starters."""
+    direct = {r["built"]: r for r in representatives}
+    require(not direct.keys() & additional.keys(), "duplicate starter build")
+    direct.update(additional)
+    eligible = {p for p, r in index.items() if r["classification"]["protected_possible"]}
+    require(set(direct) <= eligible and eligible - direct.keys() == set(ledger["missing"]),
+            "missing or out-of-scope images")
+    for key in ("hardware", "system", "elf", "binary"):
+        require(len({r[key] for r in direct.values()}) == len(direct), "duplicate " + key)
+    family = {}
+    processors = {}
+    for part, row in index.items():
+        family.setdefault(row["family"][5:], []).append(part)
+        if part in eligible:
+            processors.setdefault(row["cpu"], []).append(part)
+    def closed(parts):
+        return sum(p in direct for p in parts)
+    def summary(name, parts):
+        counts = Counter(index[p]["classification"]["key"] for p in parts)
+        values = [counts[k] for k in KEYS]
+        return f"| {name} | {len(parts):,} | " + " | ".join(f"{n:,}" for n in values) + f" | {closed(parts):,} |"
+    def spread(items, key):
+        if not items:
+            return "—"
+        values = [r[key] for r in items]
+        low, high = min(values), max(values)
+        return f"{low:,}" if low == high else f"{low:,}–{high:,}"
+    lines = [
+        "# STM32 四档选型与 Protected 起步镜像", "",
+        f"内置目录 {stock['database']}，共 {len(index):,} 条 Cortex-M 引用。先按系列选择，再到[离线选型页](STM32_MODES.html)查具体订货号。型号中的小写 x 只占等级位。",
+        "",
+        "后两档都能建立 Standard 工程。实板档只计[原配置的计费实验](../tests/acceptance/checkpoints/B3.json)，同型号多块板只计一次。最后一列单独统计该料号有独立配置和镜像的 Protected 起步工程，不能当作实板数。", "",
+        "| 系列 | 目录 | 无法搭载 | 仅 Standard | 可搭载 Protected | 另有实板记录 | 独立链接 |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+        *(summary(name, parts) for name, parts in sorted(family.items())),
+        summary("合计", index), "",
+        "## 按处理器查看已链接镜像", "",
+        f"[代表构建](../tests/engineering/protected-layouts.json) {len(representatives):,} 份，[逐料号补充构建](../tests/engineering/protected-orders.json) {len(additional):,} 份。共 {len(direct):,} / {len(eligible):,}。补充批次 {ledger['status']}，缺 {len(ledger['missing']):,} 份，保留 {len(ledger['retained_failures'])} 条失败记录。统计不以同组镜像补缺。",
+        "",
+        "| 处理器 | 可选 Protected | 其中紧凑模板 | 独立链接 | Flash 编程字节 | RAM 使用或预留字节 | 每个镜像的模型检查数 |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for cpu in CPUS:
+        parts = processors.get(cpu, [])
+        items = [direct[p] for p in parts if p in direct]
+        small = sum(index[p]["classification"]["protected_template"] == "protected_small" for p in parts)
+        name = "Cortex-" + cpu[7:].upper().replace("PLUS", "+")
+        sizes = " | ".join(spread(items, key) for key in ("flash", "ram", "model_checks"))
+        lines.append(f"| {name} | {len(parts):,} | {small:,} | {len(items):,} | {sizes} |")
+    lines += [
+        "",
+        "范围只覆盖本表已链接的 O0、禁 LTO 起步镜像。Flash 计编程段，RAM 含静态预留和栈。地址空洞、分区对齐和授权限制仍需在项目内复核。模型检查不证明硬件时限。",
+        "",
+        "通用适配和原生 C071、G071 的 Protected 起步范围限复位时钟、单核、MPU、预算计时器与内核服务。[移植条件](PROTECTED_PORTS.md)列出启动、外设与容量限制。[历史原生构建](STM32_SUPPORT.md)、[F407 观测](../tests/alpha/PORT_NIGHT.md)和 [G474 应用通道](../tests/alpha/G474_APPLICATION.md)各有独立条件与记录。",
+        "",
+        "在匹配的 SDK 中运行 `python scripts/stm32_modes.py --check` 复核本表和离线页。", "",
+    ]
+    return "\n".join(lines)
+
+
 def check(cli):
     stock = json.loads(subprocess.check_output([cli, "stm32", "modes", "--json"], cwd=ROOT))["data"]
     table = json.loads((ROOT / "docs/stm32-support.json").read_bytes())
@@ -361,7 +422,8 @@ def check(cli):
           changes, "native reports adjusted,",
           len(guard["results"]), "G474 plans,", rejected, "rejections,",
           proxies, "proxy cases incl. replay,", len(BOARDS), "historical references")
-    return render(stock, index, images["results"], mapping, kit["git"], additional)
+    return {DOC: render(stock, index, images["results"], mapping, kit["git"], additional),
+            ROOT / "docs/STM32_STARTERS.md": starter_table(stock, index, images["results"], additional, extra)}
 
 
 def main():
@@ -374,10 +436,10 @@ def main():
     cli = args.cli or next((ROOT / n for n in ("target/debug/ss.exe", "target/debug/ss", "dist/ss.exe")
                            if (ROOT / n).is_file()), None)
     require(cli is not None, "build ss-cli first or pass --cli")
-    content = check(cli.resolve(strict=True))
-    if args.write:
-        DOC.write_text(content, encoding="utf8", newline="\n")
-    require(DOC.read_text("utf8") == content, "outdated STM32 catalog")
+    for file, content in check(cli.resolve(strict=True)).items():
+        if args.write:
+            file.write_text(content, encoding="utf8", newline="\n")
+        require(file.read_text("utf8") == content, f"outdated STM32 catalog {file.name}")
     print("PASS offline catalog. No hardware run or release.")
 
 

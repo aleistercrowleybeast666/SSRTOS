@@ -1,6 +1,6 @@
 # STM32 的四档起步能力
 
-先选具体料号，再检查工程。四档只用于选择模板，运行模式仍由 `system.toml` 中的 Standard 或 Protected 决定。[当前数量与逐系列明细](STM32_SUPPORT.md)由已构建的 CLI 生成。[完整分组](stm32-support.json)位于 `stm32_modes.classes`。CubeMX 的小写 `x` 表示订货号中的等级占位，不能替换封装、密度或尾缀。目录排除 STM32MP 的 Cortex-A 产品和未知型号。
+先选具体料号，再检查工程。四档只用于选择模板，运行模式仍由 `system.toml` 中的 Standard 或 Protected 决定。[全系列的四档数量、独立链接与占用](STM32_STARTERS.md)来自当前 CLI 与逐料号构建记录。[原生支持表](STM32_SUPPORT.md)另列既有批次。[完整分组](stm32-support.json)位于 `stm32_modes.classes`。CubeMX 的小写 `x` 表示订货号中的等级占位，不能替换封装、密度或尾缀。目录排除 STM32MP 的 Cortex-A 产品和未知型号。
 
 | 选择器 | CLI 筛选值 | 含义 |
 |---|---|---|
@@ -52,7 +52,7 @@ python tests/engineering/port_evidence.py --cli target/release/ss.exe
 node tests/host/stm32-modes.cjs
 ```
 
-浏览器测试使用本机 Playwright Core 和 Edge，在离线模式运行。替换配置快照前，应先重建相应证据，再用 `--write` 更新 HTML。
+浏览器测试使用本机 Playwright Core 和 Edge，在离线模式运行。替换配置快照前，应先重建相应证据，再用 `--write` 更新 HTML 和全系列表。
 
 ## 两层平台能力
 

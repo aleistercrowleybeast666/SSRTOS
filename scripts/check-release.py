@@ -143,9 +143,11 @@ def smoke(archive, desktop, extension, records_only=False, *, local_preview=Fals
             ensure(bound == info, "local preview changed after unpack")
             for check, args in (("scripts/alpha_rights.py", ()),
                                 ("scripts/stm32_support.py", ("--check", "--cli", tools / "ss.exe")),
-                                ("tests/engineering/support_table.py", ())):
+                                ("tests/engineering/support_table.py", ()),
+                                ("scripts/stm32_modes.py", ("--check", "--cli", tools / "ss.exe")),
+                                ("tests/engineering/port_evidence.py", ("--cli", tools / "ss.exe"))):
                 invoke(sys.executable, sdk / check, *args)
-            print("PASS local preview source, rights and STM32 evidence. "
+            print("PASS local preview source, rights, STM32 starter tables and evidence controls. "
                   "HOLD. No Alpha lineage, hardware or publication claim.", flush=True)
         elif "tests/acceptance/scope.py" in info["files"]:
             for script, args in (

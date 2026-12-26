@@ -4,6 +4,8 @@
 
 选择完整料号，使用 `ss assess --mcu <料号> --json` 预检，再用 `ss assess board.ioc --json` 或 `ss assess . --json` 核对具体工程。使用当前的编译器重新构建并运行 `ss verify .` 后，才有当前工程的制品结论。
 
+当前 Protected 起步镜像见[全系列构建表](STM32_STARTERS.md)和[按型号检索](STM32_MODES.html)。下列原生构建列保留历史批次，零表示当时未收录。两批可能覆盖相同料号，请勿相加。
+
 ## 目录、配置、制品与实板
 
 | 层级 | 数量与范围 | 实际能力边界 | 明确不宣称的内容 |
@@ -20,7 +22,7 @@
 - [按料号明细](stm32-support.json)记录 215 个 Standard 和 158 个 Protected 料号的既有 ARM 构建。每格定位到一个实际制品记录，跨修订计数。新增代码、其他封装和项目均不继承这些制品结论。
 - 55 个示例中，14 个模板提供 2,333 个可选的料号组合。其余示例保留固定接线或仿真条件。详见[驱动与 IOC](STM32_DRIVERS.md) 与 [HAL/LL 分层](STM32_VENDOR.md)。
 
-| 子系列 | 料号 | Standard 构建 | Protected 适配 | Protected 起步 | Protected 构建 |
+| 原生子系列 | 料号 | Standard 历史构建 | Protected 适配 | Protected 起步 | Protected 历史构建 |
 |---|---:|---:|---:|---:|---:|
 | C031 | 12 | 12 | 0 | 0 | 0 |
 | C071 | 14 | 14 | 14 | 14 | 0 |
@@ -58,7 +60,7 @@ STM32G071C6T6、STM32G071C6U6、STM32G071G6U6、STM32G071K6T6、STM32G071K6U6、
 | STM32G474RET6 | STM32G474RCT6 | [启动与进展](../tests/hardware/results/g474rc-boot.json) |
 | STM32H743ZIT6 | STM32H743ZIT6 | [启动与进展](../tests/hardware/results/h743zi-boot.json) |
 
-G474 的工程按 RC 限制容量，后来确认实物是 RE。沿用[历史说明](KNOWN_ISSUES.md)和[四板复核](acceptance/FIELD_REVIEW.md)。同型号多个实物只计一个料号。本轮不增加实物通过数。
+表内 G474 历史工程按 RC 限制容量，后来确认实物是 RE。沿用[历史说明](KNOWN_ISSUES.md)和[四板复核](acceptance/FIELD_REVIEW.md)。同型号多个实物只计一个料号。另见 [F407 多站](../tests/alpha/PORT_NIGHT.md)和 [G474RE 无线应用](../tests/alpha/G474_APPLICATION.md)记录。
 
 ## 证据复核
 

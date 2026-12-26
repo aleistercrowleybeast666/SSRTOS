@@ -118,6 +118,18 @@ def main():
         return catalog.linked_orders(data, builds, index, eligible)
     actual = review_orders(order_record)
     assert sum(p.startswith("STM32G474") for p in actual) == 23
+    previous = builds["results"]
+    def report(rows):
+        return catalog.starter_table(stock, index, rows, actual, order_record)
+    # Aggregate counts include each directly linked build once. A layout
+    # member cannot fill a missing archive. Do not add historical runs here.
+    totals = [len(index), *(stock["totals"][k] for k in catalog.KEYS), len(previous) + len(actual)]
+    assert "| 合计 | " + " | ".join(f"{n:,}" for n in totals) + " |" in report(previous)
+    n += negative(report, previous, [
+        ((0, "built"), next(iter(actual))),
+        ((0, "built"), previous[1]["built"]),
+        *(((0, key), previous[1][key]) for key in ("hardware", "system", "elf", "binary")),
+    ])
     first_build = builds["results"][0]["built"]
     other = order_record["results"][1]
     binding = order_record["results"][0][9]
