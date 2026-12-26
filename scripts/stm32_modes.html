@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>SSRTOS · STM32</title>
+<style>
+:root{color-scheme:light;--bg:#f3f6fb;--paper:#fff;--ink:#13263e;--soft:#536782;--border:#d8e2ee;--brand:#095dc3;--tint:#eaf3ff;--nav:#0c2747;--good:#087767}
+@media (prefers-color-scheme:dark){:root:not(.light){color-scheme:dark;--bg:#0b1320;--paper:#141f31;--ink:#edf3ff;--soft:#abbbd1;--border:#304157;--brand:#8ec4ff;--tint:#1b3553;--nav:#101f35;--good:#65dbbe}}
+:root.dark{color-scheme:dark;--bg:#0b1320;--paper:#141f31;--ink:#edf3ff;--soft:#abbbd1;--border:#304157;--brand:#8ec4ff;--tint:#1b3553;--nav:#101f35;--good:#65dbbe}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+header{background:var(--nav);color:white}
+header div,main{max-width:1180px;margin:auto;padding:0 28px}
+header div,.tools,.pager,.brand{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header div{padding-block:14px}.brand{font-size:17px;font-weight:700;letter-spacing:.06em;margin-right:auto}
+.brand:before{content:"";height:20px;width:21px;background:linear-gradient(135deg,#83caff 0 33%,transparent 33% 42%,#3598ff 42% 66%,transparent 66% 75%,#8ed5ff 75%);border-radius:4px}
+main{padding-block:30px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.28;letter-spacing:-.03em;margin:0 0 10px}
+p{margin:0 0 10px}
+.hint,footer,small{color:var(--soft);font-size:14px}
+button,input,select{font:inherit;border:1px solid var(--border);border-radius:7px;padding:7px 12px;background:var(--paper);color:var(--ink)}
+button,select{cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+header button{background:none;color:white;border-color:#527295;padding:4px 11px;font-size:14px}
+button:hover:not(:disabled),select:hover{border-color:var(--brand)}
+:focus-visible{outline:3px solid #54a5fa;outline-offset:3px}
+.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 18px}
+.filters button{text-align:left;border-radius:11px;padding:12px 17px;display:flex;flex-direction:column-reverse;align-items:flex-start;font-size:14px}
+.filters strong{font:650 30px/1.25 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+.filters button[aria-pressed=true]{background:var(--tint);color:var(--brand);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.tools input{min-width:0;flex:1 1 240px}
+.tools select{max-width:100%}
+#count{margin:14px 0 9px}
+.list{border:1px solid var(--border);border-radius:12px;background:var(--paper)}
+.head,.entry{display:grid;grid-template-columns:1.45fr 1.16fr .9fr 1.12fr 1.5fr 18px;align-items:center;gap:9px;padding:12px 18px}
+.head{font-size:13px;color:var(--soft);font-weight:600}
+.entry{border:0;border-top:1px solid var(--border);border-radius:0;width:100%;text-align:left;font-size:14px;background:transparent}
+.entry:hover,.entry[aria-expanded=true]{background:var(--tint)}
+.entry span:last-child{font-size:18px;line-height:1;font-weight:600;color:var(--brand)}
+.mcu{font:bold 14px/1.4 Consolas,monospace;color:var(--brand)}
+.mem{font-variant-numeric:tabular-nums}
+.ok{color:var(--good);font-weight:600}.dim{color:var(--soft)}
+.detail{background:var(--tint);padding:5px 18px 18px;font-size:14px;overflow-wrap:anywhere}
+.detail p{max-width:940px}
+.detail code{display:block;padding:9px 12px;background:var(--paper);border-radius:6px;font-family:Consolas,monospace;user-select:all;white-space:pre-wrap;overflow-wrap:anywhere}
+.detail small{font-size:12px}
+.pager{justify-content:center;margin:18px 0}.pager span{padding:0 8px}
+footer{border-top:1px solid var(--border);padding-top:17px}
+footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
+#empty{padding:20px;text-align:center;border-top:1px solid var(--border)}
+@media(max-width:850px){.head,.entry{grid-template-columns:1.3fr 1fr 1.25fr 20px}.head span:nth-child(2),.head span:nth-child(4),.entry span:nth-child(2),.entry span:nth-child(4){display:none}.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:590px){main,header div{padding-inline:14px}.filters{gap:8px;margin:14px 0}.filters button{padding:9px 11px;font-size:13px}.filters strong{font-size:24px}.head,.entry{grid-template-columns:1.25fr 1fr 12px;padding:12px 10px;gap:6px;font-size:12px}.mcu{font-size:13px}.head span:nth-child(3),.entry span:nth-child(3){display:none}.detail{padding:6px 10px 14px}.tools input{flex-basis:100%}.tools select{flex:1}.pager button{padding-inline:8px}.pager{font-size:13px}.hint{font-size:13px}}
+</style>
+<header><div><span class="brand">SSRTOS</span><button id="lang">EN</button><button id="theme"></button></div></header>
+<main>
+<h1 id="title"></h1>
+<p class="hint" id="intro"></p>
+<nav class="filters" id="choices"></nav>
+<div class="tools"><input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="40"><select id="family"></select><button id="clear"></button></div>
+<p id="count" role="status" class="hint"></p>
+<section class="list"><div class="head" id="columns"></div><div id="items"></div></section>
+<div class="pager"><button id="prev"></button><span id="page"></span><button id="next"></button></div>
+<footer><p id="note"></p><span id="revision"></span><br><a href="PROTECTED_PORTS.md" id="conditions"></a><a href="STM32_SUPPORT.md" id="support"></a><a href="../tests/engineering/protected-layouts.json" id="records"></a><a href="../tests/acceptance/checkpoints/B3.json" id="quota"></a></footer>
+</main>
+<script id="data" type="application/json"><!--STM32_DATA--></script>
+<script>
+'use strict'
+const $ = id => document.getElementById(id)
+const data = JSON.parse($('data').textContent)
+const pageSize = 30
+let en = false, selected = -1, page = 0, opened = ''
+const T = (zh, english) => en ? english : zh
+function el(tag, text, cls) {
+  const n = document.createElement(tag)
+  n.textContent = text
+  if (cls) n.className = cls
+  return n
+}
+function labels() {
+  return [T('当前无法搭载','Below minimum'), T('仅 Standard','Standard only'),
+    T('可搭载 Protected','Protected capable'), T('Protected 历史实板记录','Protected board record')]
+}
+function reason(key) {
+  return ({
+    below_minimum_memory: T('当前起步最少需要 4 KiB 的 RAM 和代码空间。','The current starter needs at least 4 KiB each for code and RAM.'),
+    thumb1_port: T('当前 Cortex-M0 端口只提供 Standard。','The Cortex-M0 port supports Standard only.'),
+    protected_starter_memory: T('此容量没有可用的 Protected 起步布局。','This memory size has no supported Protected starter layout.'),
+    protected_image_overflow: T('32 KiB Flash 放不下当前 O0 起步镜像。','The O0 starter exceeds 32 KiB of flash.'),
+    f1_compare: T('F1 缺少已适配的 MPU 和 32 位预算比较器组合。','No supported F1 MPU and 32-bit compare combination.'),
+    l1_compare: T('该 L1 型号缺少已适配的独占比较器。','No supported dedicated compare source on this L1.'),
+    no_tim2: T('此型号缺少适用的 32 位 TIM2。','No suitable 32-bit TIM2 on this part.'),
+    timer_width: T('当前没有适用的 32 位预算定时器绑定。','No supported 32-bit budget timer binding.'),
+    pmsav8_port: T('M55 的启动、MPU 和计时器尚未适配。','M55 boot, MPU and timer support are pending.'),
+    cm7_only_bcm4_off: T('仅 M7。须冷启动，BCM7=1、BCM4=0、BOOT_C2=0。','Cold boot on M7 only. BCM7=1, BCM4=0, BOOT_C2=0.'),
+    cm4_only_ese_off: T('仅 M4。须冷启动，ESE=0、C2BOOT=0、C2BOOTS=0。','Cold boot on M4 only. ESE=0, C2BOOT=0, C2BOOTS=0.'),
+    cm4_only_cpu2_held: T('仅 M4。须冷启动，C2BOOT=0。','Cold boot on M4 only. C2BOOT=0.')
+  })[key] || key
+}
+function commandPart(part) {
+  const input = $('q').value.trim().toUpperCase()
+  const code = input.startsWith('STM32') ? input : 'STM32' + input
+  const g = part.startsWith('STM32WBA') ? 13 : 12
+  if (part[g] !== 'x' || code.length !== part.length || !/[0-9]/.test(code[g])) return part
+  return (code.slice(0,g)+'x'+code.slice(g+1)) === part ? code : part
+}
+function match(part, s) {
+  return part.toUpperCase().includes(s) || (commandPart(part) !== part && !!s)
+}
+function explain(part, desc, representative) {
+  const [tier,family,cpu,pkg,capacity,ram,hz,native,tpl,blocked,timer,irq,condition] = desc
+  const detail = el('div','','detail')
+  const add = text => detail.append(el('p',text))
+  const mhz = hz ? ' · ' + hz / 1000000 + ' MHz' : ''
+  add('STM32'+family+' · Cortex-'+cpu.replace('0PLUS','0+')+' · '+pkg+' · '+capacity+' / '+ram+' KiB'+mhz)
+  if (family === 'N6') add(T('需由 FSBL 或调试器引导到 RAM，无内部 Flash。','RAM boot by FSBL or debugger. No internal flash.'))
+  if (blocked) add(reason(blocked))
+  if (tpl) {
+    add('Standard · minimal  /  Protected · '+tpl+'  /  '+timer+' CH1 · IRQ '+irq)
+    if (native && cpu !== 'M0PLUS') {
+      add(T('采用原生平台。控制器、引脚和应用授权须在实际工程中复核。',
+            'Native platform. Review controllers, pins and application grants in the project.'))
+    } else {
+      add(T('复位时钟、单核、MPU 与独占预算计时器。Protected 起步不授权外设。',
+            'Reset clock, one CPU, MPU and exclusive budget timer. No Protected peripheral grants.'))
+    }
+    if (cpu === 'M33') add(T('需要兼容的单域启动。','Requires a compatible single-domain boot.'))
+    if (cpu === 'M0PLUS') add(T('栈保护区为 256 字节。应用异常通过 HardFault 记录。','256-byte stack guard. Application exceptions use HardFault.'))
+    if (condition) add(reason(condition)+' '+T('第二核心须始终未启动。','The second core must never have been released.'))
+    if (representative) {
+      const [flash,used,proofs,guard,stack,tick,hash] = data.builds[representative]
+      const direct = representative === part
+      add((direct ? T('本条目实际构建','Built for this entry') :
+        T('同布局代表构建，未逐型号链接','Group representative only'))+' · '+representative+' · '+tick+' Hz')
+      add(T('代表镜像占用','Representative image')+' · Flash '+flash+' B · RAM '+used+' B · '+
+          T('栈保护','Guard')+' '+guard+' B · '+proofs+' '+T('项模型检查','model checks'))
+      add(T('扣除保护区与最大现场后的各线程栈容量','Per-thread capacity after guard and maximum context')+' · '+stack.join(' / ')+' B')
+      detail.append(el('small',T('构建 ELF','Build ELF')+' · SHA-256 '+hash))
+    }
+  }
+  const past = data.prior[part]
+  if (past) {
+    const [builtAs,run,hash] = past
+    add(T('历史实物','Historical hardware')+' '+part+' · '+T('按此型号构建','Built as')+' '+builtAs+' · HSI · '+run)
+    if (builtAs !== part) add(T('当时按 RC 限容，未覆盖 RE 全容量。新板须重新确认。','RC-sized image on an RE. No full RE capacity check. Recheck a replacement board.'))
+    detail.append(el('small',T('历史 ELF','Historical ELF')+' · SHA-256 '+hash))
+  }
+  add(T('当前板卡状态为 UNKNOWN。核对实际料号、启动和供电条件。','Current board status is UNKNOWN. Confirm the exact part, boot and power conditions.'))
+  detail.append(el('code','ss assess --mcu '+commandPart(part)+' --json'))
+  return detail
+}
+function render() {
+  const s = $('q').value.trim().toUpperCase(), f = $('family').value
+  const filtered = data.parts.filter(([part,id]) => {
+    const [tier,series] = data.definitions[id]
+    return (selected < 0 || tier === selected) && (!f || f === series) && match(part,s)
+  })
+  const pages = Math.max(1, Math.ceil(filtered.length/pageSize))
+  page = Math.min(page, pages-1)
+  $('count').textContent = filtered.length+' / '+data.parts.length+T(' 条引用  ·  点击型号查看构建和使用条件',' references  ·  Select a row for evidence and constraints')
+  $('page').textContent = (page+1)+' / '+pages
+  $('prev').disabled = page === 0
+  $('next').disabled = page+1 >= pages
+  const out = document.createDocumentFragment()
+  if (!filtered.length) {
+    const empty = el('div', T('没有匹配条目。请核对料号或清除筛选。','No matches. Check the part number or clear the filters.'))
+    empty.id = 'empty'
+    out.append(empty)
+  }
+  for (const [part,id,rep] of filtered.slice(page*pageSize,(page+1)*pageSize)) {
+    const desc = data.definitions[id]
+    const [tier,,cpu,pkg,capacity,ram] = desc
+    const btn = el('button','','entry')
+    btn.dataset.mcu = part
+    btn.setAttribute('aria-expanded',String(opened === part))
+    btn.append(el('span',part,'mcu'),el('span',pkg),el('span',cpu.replace('0PLUS','0+')),
+               el('span',capacity+' / '+ram,'mem'),el('span',labels()[tier],tier >= 2 ? 'ok' : 'dim'),
+               el('span',opened === part ? '−' : '+'))
+    btn.onclick = () => {
+      opened = opened === part ? '' : part
+      render()
+      const live = document.querySelector('[data-mcu="'+part+'"]')
+      live.focus({preventScroll:true})
+      if (live.getBoundingClientRect().top < 0 || live.getBoundingClientRect().bottom > innerHeight) {
+        live.scrollIntoView({block:'start'})
+      }
+    }
+    out.append(btn)
+    if (part === opened) out.append(explain(part,desc,rep))
+  }
+  $('items').replaceChildren(out)
+  for (const [i,btn] of [...$('choices').children].entries()) btn.setAttribute('aria-pressed',String(i === selected))
+}
+function reset() { page = 0; opened = ''; render() }
+function translate() {
+  document.documentElement.lang = en ? 'en' : 'zh-Hans'
+  $('lang').textContent = en ? '中文' : 'EN'
+  $('theme').textContent = T('切换明暗','Theme')
+  $('title').textContent = T('STM32 选型与验证记录','STM32 starters and evidence')
+  $('intro').textContent = T('按起步模板选型。两档 Protected 也支持 Standard。历史记录仅适用于当时的测试板、配置和镜像。',
+    'Both Protected groups also support Standard. Each board record applies to its original board, configuration and image.')
+  const choices = $('choices')
+  choices.replaceChildren()
+  for (const [i,label] of labels().entries()) {
+    const btn = el('button',label)
+    btn.append(el('strong',String(data.parts.filter(p=>data.definitions[p[1]][0]===i).length)))
+    btn.onclick = () => { selected = selected === i ? -1 : i; reset() }
+    choices.append(btn)
+  }
+  $('q').placeholder = T('搜索型号，例如 G474 或 STM32L476RGT6','Find a part, e.g. G474 or STM32L476RGT6')
+  $('q').setAttribute('aria-label', T('搜索 STM32 料号','Find an STM32 part'))
+  const current = $('family').value, all = T('所有系列','All families')
+  $('family').replaceChildren(new Option(all,''))
+  $('family').setAttribute('aria-label',T('系列','Family'))
+  for (const family of [...new Set(data.definitions.map(d=>d[1]))].sort()) $('family').add(new Option('STM32'+family,family))
+  $('family').value = current
+  $('clear').textContent = T('清除筛选','Reset')
+  $('columns').replaceChildren(...[T('订货引用','Order reference'),T('封装','Package'),T('内核','CPU'),
+    T('代码 / RAM (KiB)','Code / RAM (KiB)'),T('起步能力','Starter class'),''].map(t=>el('span',t)))
+  $('prev').textContent = T('上一页','Previous')
+  $('next').textContent = T('下一页','Next')
+  $('conditions').textContent = T('使用条件','Port conditions')
+  $('support').textContent = T('分系列统计','Family totals')
+  $('records').textContent = T('代表构建','Link records')
+  $('quota').textContent = T('历史计费观测','Historical quota observations')
+  $('note').textContent = T('小写 x 只代表订货号的等级占位。代码和 RAM 列为配置窗口，容量以芯片与板级约束为准。离线构建、仿真和模型检查均不能代替实板验证。',
+    'A lowercase x marks only the grade position. Code and RAM are configuration windows. Check board limits. Link, simulation and model results do not establish hardware operation.')
+  $('revision').textContent = data.db+T('  ·  选型测试 CLI ','  ·  Catalog CLI ')+data.git.slice(0,7)+'  ·  '+Object.keys(data.builds).length+
+    T(' 份代表构建  ·  本地预览',' representative builds  ·  Local preview')
+  render()
+}
+$('q').oninput = reset
+$('family').onchange = reset
+$('clear').onclick = () => { selected = -1; $('family').value = ''; $('q').value = ''; reset(); $('q').focus() }
+$('prev').onclick = () => { page--; opened = ''; render(); $('count').scrollIntoView() }
+$('next').onclick = () => { page++; opened = ''; render(); $('count').scrollIntoView() }
+$('lang').onclick = () => { en = !en; translate() }
+$('theme').onclick = () => {
+  const root = document.documentElement
+  root.className = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark'
+}
+translate()
+</script>
+</html>

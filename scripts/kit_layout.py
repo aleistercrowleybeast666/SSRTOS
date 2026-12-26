@@ -12,6 +12,8 @@ from zipfile import ZipFile
 TOP = {"LICENSE", "THIRD_PARTY.md", "Cargo.toml", "Cargo.lock", "README.md", "CONTRIBUTING.md", ".gitignore", ".gitattributes"}
 # Only the reviewed release workflow and the static site sources go into SDK archives.
 TOP.update({".github/workflows/website.yml", "CHANGELOG.md", "README.en.md"})
+# Offline selector template. Include no other arbitrary HTML in scripts.
+TOP.add("scripts/stm32_modes.html")
 # Reviewed C fragments for the physical fixtures. Do not allow arbitrary includes.
 TOP.update({"tests/alpha/sector7/cleanup.inc", "tests/alpha/sector7/trace.inc"})
 TOP.update({"tests/alpha/can/duplex.inc", "tests/alpha/links/usart3.inc", "tests/alpha/vcp/emit.inc"})

@@ -23,6 +23,35 @@ ss verify demo
 
 在已有目录中也可检查 `ss assess board.ioc --json` 或 `ss assess . --json`。以 `classification.protected_template` 建议的模板为起点。原工程只改模式名不会生成隔离边界。独立工程须使用包含该移植的 SDK 快照。保留自有修改，按 SDK 升级流程更新，重跑验证。当前板 `current_board` 保持 UNKNOWN，直到单独取得该板证据。
 
+## 离线选型和工程创建
+
+下载 [STM32 离线选型页](STM32_MODES.html) 后用浏览器打开。中文和英文均可按型号、内核、能力档和运行条件筛选。输入 `L476RGT6` 可匹配 `STM32L476RGTx`，额外尾缀仍需与目录相符。命令行可按系列前缀或完整订货号搜索，例如 `ss stm32 modes --filter STM32L476RGT6 --json`。
+
+[便携版全表建项记录](../tests/engineering/portable-modes.json)以 5f3646d 的 Windows 解压包和 DB.6.0.150 内置数据为输入。逐条查询 2,442 个型号，生成并重新检查 2,420 个 Standard、1,704 个 Protected 共享 SDK 工程，其中 318 个使用紧凑模板。这一步只检查建项与配置。每个料号的独立链接、同组代表链接、历史实板记录在页面上分列。详情保留配置和制品摘要，历史结论不能自动匹配当前板。
+
+下表统计选择器返回的首个限制，多项资源同时不足时仅计一次。合计 716 条仅 Standard，另有 22 条 L0 低于当前最小模式的内存要求。
+
+| 首个限制 | 数量 | 现有适配的具体条件 |
+|---|---:|---|
+| `protected_starter_memory` | 396 | 标称 Flash、连续 RAM 或 MPU 分区不足以放下起步模板。 |
+| `f1_compare` | 125 | F1 缺少已审核的独立计时组合。先看 [F103C8](https://www.st.com/resource/en/datasheet/stm32f103c8.pdf#page=18) 和 [F103ZE](https://www.st.com/resource/en/datasheet/stm32f103ze.pdf#page=19) 的计时器表。 |
+| `thumb1_port` | 111 | F0 的 M0 没有当前 M0+ 保护入口所要求的组合。 |
+| `l1_compare` | 24 | L1 缺少 32 位比较器绑定。参见 [L151C8-A 定时器对照](https://www.st.com/resource/en/datasheet/stm32l151c8-a.pdf#page=28)。 |
+| `pmsav8_port` | 24 | N6 仍需 M55 入口与 [RAM 启动适配](https://www.st.com/resource/en/user_manual/um3249-getting-started-with-stm32cuben6-for-stm32n6-series-stmicroelectronics.pdf#page=13)。 |
+| `timer_width` | 16 | WB、WL 中的 16 条引用未满足现行独占 32 位比较器要求。 |
+| `protected_image_overflow` | 13 | G0、G4 的这些 32 KiB 目标放不下当前 O0 镜像。 |
+| `no_tim2` | 7 | [G070](https://www.st.com/resource/en/datasheet/stm32g070cb.pdf#page=24)、[G0B0](https://www.st.com/resource/en/datasheet/stm32g0b0re.pdf#page=23) 的现有计时器不能直接套用 TIM2 方案。 |
+
+上述限制跟随本版移植和内置数据库。将来若支持其他计时器、启动方式或更小布局，需在配置、链接、实测层分别更新相应证据。维护者可在仓库根目录使用本机已编译的 CLI 对照复核。
+
+```powershell
+python scripts/stm32_modes.py --check --cli target/release/ss.exe
+python tests/engineering/port_evidence.py --cli target/release/ss.exe
+node tests/host/stm32-modes.cjs
+```
+
+浏览器测试使用本机 Playwright Core 和 Edge，在离线模式运行。替换配置快照前，应先重建相应证据，再用 `--write` 更新 HTML。
+
 ## 两层平台能力
 
 - 原生目标具有独立的控制器目录。由 `protected_scope`、应用权限、预算定时器占用、实际引脚和驱动契约共同决定哪些外设可用。原生 C071、G071 在 Protected 下只开放下一条所列范围。

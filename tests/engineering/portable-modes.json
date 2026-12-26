@@ -1,0 +1,27 @@
+{
+  "cli": "c1d7e8c6ce6343c3787ec501782fb9735d3ed595ed239837773e8c92717f7d32",
+  "created": {
+    "Protected": 1704,
+    "Standard": 2420
+  },
+  "database": "DB.6.0.150",
+  "git": "5f3646dbb0458f22e7443f59d8fc3f1fae4589c8",
+  "ordered_project_digest": "1cc52f2247db83b4fbb016a0b1c9aab601a74cc3d57423091f0600df1b50bb38",
+  "physical": "NOT RUN",
+  "schema": 1,
+  "scope": "Unpacked CLI, no Python command or CubeMX database on lookup path. Shared SDK creation and re-open only. No build or hardware verdict.",
+  "source": "embedded",
+  "status": "PASS",
+  "templates": {
+    "minimal": 2420,
+    "protected_app": 1386,
+    "protected_small": 318
+  },
+  "test": "69fb1ef5698c32d0cb87c152b1d01222a2efbcde1d40ca66a771d6602982c324",
+  "totals": {
+    "protected_board_verified": 3,
+    "protected_capable": 1701,
+    "standard_only": 716,
+    "unavailable": 22
+  }
+}

@@ -10,7 +10,7 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 [开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [STM32 料号与构建记录](docs/STM32_SUPPORT.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [四板验证与未决项](tests/alpha/CLOSEOUT.md) · [调度分析](docs/acceptance/ALPHA_SUPPLY.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
-选 STM32 时，先在 SSStudio 的“已安装平台”按[四档起步能力](docs/PROTECTED_PORTS.md)筛选，或运行 `ss stm32 modes --filter G474 --json`。用 `ss assess --mcu STM32G474RET6 --json`、`ss assess board.ioc --json` 和 `ss assess . --json` 分别检查型号、IOC 和实际工程。两档 Protected 均支持 Standard。[料号表](docs/STM32_SUPPORT.md)列出限制，实板记录只适用于原配置和镜像。通用目标的 [HAL/LL 外设](docs/STM32_VENDOR.md)限 Standard。见[离线复核和迁移说明](docs/HANDOFF.md)。
+[离线选型页](docs/STM32_MODES.html)可以直接下载并在浏览器打开，按料号查看模板、移植限制、代表镜像和历史硬件记录。选 STM32 时，也可在 SSStudio 的“已安装平台”按[四档起步能力](docs/PROTECTED_PORTS.md)筛选，或运行 `ss stm32 modes --filter G474 --json`。用 `ss assess --mcu STM32G474RET6 --json`、`ss assess board.ioc --json` 和 `ss assess . --json` 分别检查型号、IOC 和实际工程。两档 Protected 均支持 Standard。[料号表](docs/STM32_SUPPORT.md)列出限制，实板记录只适用于原配置和镜像。通用目标的 [HAL/LL 外设](docs/STM32_VENDOR.md)限 Standard。见[离线复核和迁移说明](docs/HANDOFF.md)。
 
 ## 快速开始
 
