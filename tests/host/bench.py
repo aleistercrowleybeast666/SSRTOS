@@ -45,6 +45,11 @@ def check_acceptance(folder):
     check(cases=["memory"])
     check(cases=["control_loop"], progress=True, observe_only=True)
     check(cases=["lifecycle"], delta=True)
+    check(board="g474re", cases=["quota", "memory"], confirm="STM32G474RET6@SWD-HSI")
+    rejects(lambda: check(board="g474re", cases=["quota"], confirm="STM32G474RCT6@SWD-HSI"))
+    rejects(lambda: check(board="g474re", cases=["dma_recovery"], confirm="STM32G474RET6@SWD-HSI"))
+    rejects(lambda: check(board="g474re", cases=["lifecycle"], delta=True, confirm="STM32G474RET6@SWD-HSI"))
+    assert "g474re" not in accept.BOARDS
     for bad in (dict(delta=True), dict(delta=True, cases=["memory"]),
                 dict(delta=True, cases=["lifecycle"], baseline=True),
                 dict(cases=["control_loop"], progress=True),
@@ -59,6 +64,12 @@ def check_acceptance(folder):
         for case in accept.CASES:
             p = prepare.prepare(board, case, folder)
             assert accept.fixture(board, case, folder) == p
+    for case in prepare.RE_GUARD:
+        re_project = prepare.prepare("g474re", case, folder)
+        assert accept.fixture("g474re", case, folder) == re_project
+    swapped = folder / "g474re-quota/hardware.toml"
+    swapped.write_bytes((folder / "g474rc-quota/hardware.toml").read_bytes())
+    rejects(lambda: accept.fixture("g474re", "quota", folder))
     sample = folder / "h743zi-adc/hardware.toml"
     sample.write_bytes(sample.read_bytes()+b'\n[pins]\nPA0="GPIO_Output"\n')
     rejects(lambda: accept.fixture("h743zi", "adc", folder))
@@ -77,7 +88,8 @@ def check_acceptance(folder):
     for changed in (dict(test="bench_jobs"), dict(halted_before_sampling=True),
                     dict(halted_for_snapshots=True), dict(coherent_samples=[2, 1])):
         rejects(lambda: accept.validate_observation("endurance", "h743zi", live | changed, "abc"))
-    print(f"PASS {len(accept.BOARDS) * len(accept.CASES)} pin-free fixture comparisons and 31 selection, identity and result controls")
+    count = len(accept.BOARDS) * len(accept.CASES) + len(prepare.RE_GUARD)
+    print(f"PASS {count} pin-free fixture comparisons plus selection, identity and result controls")
 
 
 def check_progress():
@@ -188,6 +200,7 @@ def check_projects(folder):
     for board, tests in [
         ("f407ve", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "oled", "uart", "bxcan", "dma", *prepare.GUARD]),
         ("g474rc", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "dma", *prepare.GUARD]),
+        ("g474re", prepare.RE_GUARD),
         ("h743zi", ["boot", "core", "adc", "timer", "soak", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop", "realtime", "partition", "observer", "frames", "blocks", "events", "benchmark", "fdcan", "qspi", "uart", "dma", *prepare.GUARD]),
     ]:
         for case in tests:
@@ -205,6 +218,14 @@ def check_projects(folder):
             if case in prepare.GUARD:
                 assert system["name"] in guard.CASES
                 guard.validate_plan(hardware, system)
+                if board == "g474re":
+                    assert hardware["mcu"] == "STM32G474RET6" and not hardware.get("devices")
+                    assert case in ("memory", "timing", "access", "quota", "recovery", "lifecycle", "records")
+                    for wrong in ({"package": "LQFP48"}, {"clock": {}}, {"devices": [{"name": "TIM1"}]},
+                                  {"board": "SWD-PLL"}, {"flash_bytes": 524288}):
+                        rejects(lambda: guard.validate_plan(hardware | wrong, system))
+                    for other in set(prepare.GUARD) - set(prepare.RE_GUARD):
+                        rejects(lambda: guard.validate_plan(hardware, system | {"name": "bench_" + other}))
                 for wrong in ({"flash_bytes": 262144}, {"pins": {"PA8": "TIM1_CH1"}},
                               {"dcache": True}, {"ram_bank": "Dtcm"}, {"cpu_hz": 1000000}):
                     rejects(lambda: guard.validate_plan(hardware | wrong, system))
@@ -281,7 +302,7 @@ def check_projects(folder):
                 assert hardware["pins"] == {"PB8": "CAN1_RX"}
             if case in ("fdcan", "bxcan"):
                 assert hardware["devices"][0]["settings"]["external"] == 0
-    for board, case in [("h743zi", "bxcan"), ("g474rc", "uart"), ("f103c8", "dma"), ("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("g474re", "memory")]:
+    for board, case in [("h743zi", "bxcan"), ("g474rc", "uart"), ("f103c8", "dma"), ("h743zi", "oled"), ("f407ve", "fdcan"), ("g474rc", "qspi"), ("g474re", "device"), ("g474re", "dma_recovery"), ("g474re", "adc_window")]:
         rejects(lambda: prepare.prepare(board, case, folder))
     (folder / "f103c8-boot").mkdir()
     rejects(lambda: prepare.prepare("f103c8", "boot", folder))

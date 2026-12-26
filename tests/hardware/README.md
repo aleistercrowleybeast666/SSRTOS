@@ -27,6 +27,19 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 `python tests/hardware/prepare.py g474rc core` 按 [STM32G474RC](https://www.st.com/en/microcontrollers-microprocessors/stm32g474rc.html) 的 256 KiB 生成。本台架读到 512 KiB，未据此扩大容量。实际编程区间还限制在前 128 KiB。烧录先核对内核和系列，复位停核后再读取容量和保护状态。原固件或 SSRTOS 进入 WFI 时，G4 的在线 Flash 与容量寄存器可能读成 0。此时只读 identify 可能失败。授权后，observe 可加 `--halt-check`，短暂停核复核密度、Flash、系统时钟选择和异常状态。初版恢复执行后在线采样，后发现 F407 休眠时长记录会混入旧值。现改为分别停核取两次快照，两次之间恢复运行，结果带 halted_for_snapshots 字段。它影响原运行时序，不用于无扰动测量。普通 observe 继续使用在线只读方式。
 
+### 更换 G474 时的离线准备
+
+历史 G474 实物为 RET6，部分测试使用 RCT6 的限容工程。新板先核对芯片丝印、封装、启动区、探针和允许操作的范围。不要沿用旧探针标识。对于 LQFP64 的 RET6，以下命令只生成、编译和复核计费工程，最后一行只检查离线计划。首次使用请在干净的工作目录中执行。
+
+```powershell
+python tests/hardware/prepare.py g474re quota
+ss build target/boards/g474re-quota
+ss verify target/boards/g474re-quota
+python tests/hardware/accept.py g474re quota
+```
+
+`g474re` 单独支持 `memory`、`timing`、`quota`、`access`、`recovery`、`lifecycle`、`records` 七种 Protected 台架配置。只用 16 MHz HSI、500 Hz 节拍、96 KiB 主 SRAM 和内部 Flash 前 128 KiB，不分配外部引脚。TIM5 CH1 为专用预算时钟。部分场景会主动触发异常或用尽预算，只用于隔离台架。RE 的观察必须使用对应型号、容量和镜像，独立存档。历史三板基线保留原定义。对于 RCT6 应选 `g474rc`。其他型号先用[选型表](../../docs/PROTECTED_PORTS.md)和无引脚起步模板，另核对板级适配。
+
 ### F407 OLED 关屏
 
 `python tests/hardware/prepare.py f407ve oled` 生成 [PB10/PB11 AF4](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=65) 开漏配置。普通固件启动等待 100 tick，尝试一次写 7 位地址 0x3C、控制字 00、[SSD1306 关屏 AE](https://buydisplay.com/download/ic/SSD1306.pdf#page=39)。无显示初始化或亮屏操作。仅在确认接线、外部上拉及独占总线后使用。使用 build、verify、flash、observe --halt-check 流程。代理仿真不模拟此设备。
@@ -53,7 +66,7 @@ observe 以普通固件 ELF 为依据，对照 Flash 所有有内容的装载段
 
 `python tests/hardware/prepare.py f407ve memory` 等命令用 [guard 独立源码](stand/guard) 和相应配置生成专用开发镜像，分别使用 memory、device、recovery、timing。复用示例的分区和预算契约，将 Flash 限制在前 128 KiB。此处包含主动制造的异常或故意不让出 CPU 的任务，只供隔离台架。示例本身的普通构建仍保持原有行为。上述四个测试不分配输出引脚。第五个 `access` 直接使用[通信权限示例](../../examples/protected_access)，按目标选择芯片和分区，不添加新引脚。`accept.py` 在烧录后预留 3.25 秒等待完整 25 轮，F407 和 G474 采用 `--halt-check`。H743 [通信与停止后进度记录](results/h743zi-access.json) 使用不停核采样，`--seconds 3.27`。
 
-板名可取 `f407ve`、`g474rc`、`h743zi`。前两者使用 16 MHz HSI，后者使用 64 MHz HSI。每秒 500 个节拍。M4F 的主 SRAM 起点为 0x20000000，H743 的 AXI SRAM 起点为 0x24000000。H743 的 AN500 模拟机使用 0x20000000。G474 的多应用场景按 96 KiB 重排，内存用例中的用户栈为 4096 B，栈底保护区 32 B。
+历史三板基线的板名为 `f407ve`、`g474rc`、`h743zi`。前两者使用 16 MHz HSI，后者使用 64 MHz HSI。每秒 500 个节拍。M4F 的主 SRAM 起点为 0x20000000，H743 的 AXI SRAM 起点为 0x24000000。H743 的 AN500 模拟机使用 0x20000000。G474 的多应用场景按 96 KiB 重排，内存用例中的用户栈为 4096 B，栈底保护区 32 B。
 
 三个设备测试均不分配 PWM 引脚。读取计数器的目标分别为 F407 的 TIM2_CNT 0x40000024、G474 的 TIM1_CNT 0x40012C24 和 H743 的 TIM1_CNT 0x40010024。监督者和主机分别核对地址。G474 和 H743 的代理机没有对应的 TIM1，设备测试的仿真会返回 SS512。
 

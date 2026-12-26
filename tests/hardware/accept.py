@@ -28,6 +28,8 @@ import swd
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "target/bench"
+# Keep historical campaign membership immutable. Standalone RE captures
+# get their own names and never satisfy an RC campaign requirement.
 BOARDS = ("f407ve", "g474rc", "h743zi")
 ORDINARY = ("realtime", "jobs", "frames", "blocks", "events", "adc", "timer", "partition", "observer", "boot", "endurance", "latency", "compact", "services", "telemetry", "firmware_check", "service_load", "control_loop")
 CASES = (*ORDINARY, *prepare.GUARD)
@@ -86,6 +88,9 @@ def offline(board, case, delta=False):
 
 def validate_options(args):
     require(len(args.cases) == len(set(args.cases)), "duplicate fixture")
+    if args.board == "g474re":
+        require(args.cases and set(args.cases) <= set(prepare.RE_GUARD) and
+                not (args.delta or args.baseline or args.progress), "unsupported G474RE fixture")
     require(0.25 <= args.seconds <= 120, "invalid sampling duration")
     require(not args.observe_only or len(args.cases) == 1, "retry exactly one observation")
     if args.delta:
@@ -266,7 +271,7 @@ def execute(args, case, project, digest):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
-    parser.add_argument("board", choices=BOARDS)
+    parser.add_argument("board", choices=(*BOARDS, "g474re"))
     parser.add_argument("cases", nargs="+", choices=CASES)
     parser.add_argument("--execute", action="store_true", help="program and observe the selected fixtures")
     parser.add_argument("--observe-only", action="store_true", help="retry one observation without flashing")

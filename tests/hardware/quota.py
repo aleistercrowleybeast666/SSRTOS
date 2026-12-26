@@ -15,7 +15,7 @@ COUNT = 512
 LENGTH = (24 + COUNT * 8) * 4
 MASK = 0xffffffff
 WORD_COUNT = 39
-UNITS = {"STM32F407VET6": 32000, "STM32G474RCT6": 32000, "STM32H743ZIT6": 128000}
+UNITS = {"STM32F407VET6": 32000, "STM32G474RCT6": 32000, "STM32G474RET6": 32000, "STM32H743ZIT6": 128000}
 METRICS = ("svc", "systick", "pendsv", "compare", "fault", "external")
 EVENT_KEYS = ("kind", "app", "thread", "generation", "tick", "pc", "sp", "status",
               "address", "exception_return")

@@ -688,9 +688,15 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
             "missing physical budget clock",
         )?;
         main.check_entry(main.symbol("ss_arch_budget")? | 1)?;
-        json!({"source":compare_name,"unit_counts":clocks.budget_hz.ok_or("missing budget clock")?/s.kernel.tick_hz,
-            "irq":budget.ok_or("missing budget compare")?.1,"reset_port_binding":compare_binding,"billing":"dispatch intervals","hardware_status":"UNKNOWN",
-            "forced_compare_vector":true,"proven_stop_bound":null})
+        let mut timer = json!({"source":compare_name,"unit_counts":clocks.budget_hz.ok_or("missing budget clock")?/s.kernel.tick_hz,
+            "irq":budget.ok_or("missing budget compare")?.1,"billing":"dispatch intervals","hardware_status":"UNKNOWN",
+            "forced_compare_vector":true,"proven_stop_bound":null});
+        // Native bench readers require the exact established timer schema.
+        // Only a reset port has an additional table verified against its ELF.
+        if let Some(binding) = compare_binding {
+            timer["reset_port_binding"] = json!(binding);
+        }
+        timer
     } else if tables::timed(&p) {
         json!({"source":"SysTick","billing":"tick sampling","hardware_status":"N/A",
             "forced_compare_vector":false,"proven_stop_bound":null})

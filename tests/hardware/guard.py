@@ -21,6 +21,7 @@ WORDS = 8 + 5 * len(FIELDS)
 BOARDS = {
     "STM32F407VET6": (0x20000000, 131072, 0x2001c000, 0x20013000, 31999, "cortex-m4"),
     "STM32G474RCT6": (0x20000000, 98304, 0x20016000, 0x20011000, 31999, "cortex-m4"),
+    "STM32G474RET6": (0x20000000, 98304, 0x20016000, 0x20011000, 31999, "cortex-m4"),
     "STM32H743ZIT6": (0x24000000, 524288, 0x2407c000, 0x24073000, 127999, "cortex-m7"),
 }
 
@@ -28,13 +29,27 @@ BOARDS = {
 TIMERS = {
     "STM32F407VET6": ("TIM2", 28, 0x40000024),
     "STM32G474RCT6": ("TIM1", 25, 0x40012C24),
+    "STM32G474RET6": ("TIM1", 25, 0x40012C24),
     "STM32H743ZIT6": ("TIM1", 25, 0x40010024),
 }
 
 
+def check_profile(model, case):
+    if model not in BOARDS or case not in CASES:
+        raise ValueError("unknown guard fixture")
+    if model == "STM32G474RET6" and case not in (
+            "bench_memory", "bench_timing", "bench_quota", "bench_access",
+            "bench_recovery", "bench_lifecycle", "bench_records"):
+        raise ValueError("unsupported G474RE guard fixture")
+
+
 def validate_plan(hw, system):
     model = hw["mcu"]
-    if model not in BOARDS or system["name"] not in CASES or system["mode"] != "Protected":
+    check_profile(model, system["name"])
+    if model == "STM32G474RET6" and (hw.get("package") != "LQFP64" or "clock" in hw or
+            hw.get("icache") or hw.get("vendor") or hw.get("remap") or hw.get("bindings")):
+        raise ValueError("G474RE requires the pin-free HSI fixture")
+    if system["mode"] != "Protected":
         raise ValueError("unknown guard fixture")
     if system["name"] in interval_trace.FIXTURES:
         return interval_trace.validate_plan(hw, system)
@@ -75,8 +90,9 @@ def validate_plan(hw, system):
 
 
 def validate_layout(image, case, model):
-    if model not in BOARDS or case not in CASES:
-        raise ValueError("unknown guard fixture")
+    check_profile(model, case)
+    if model == "STM32G474RET6" and image.get("clock_tree", {}).get("source") != "HSI":
+        raise ValueError("G474RE requires an HSI image")
     base, size, peer, stack, _, cpu = BOARDS[model]
     if image["simulation"] or image.get("mode") != "Protected":
         raise ValueError("dedicated Protected bench image required")
@@ -347,6 +363,12 @@ def replay(program, result, system):
     """
     case = result["test"]
     model = result["model"]
+    if model == "STM32G474RET6":
+        check_profile(model, case)
+        if (program.get("model") != model or program.get("mode") != "Protected" or
+                any(row.get("board") != model + "@SWD-HSI" or row.get("flash_kib_observed") != 512
+                    for row in (program, result)) or "pll_registers" in result):
+            raise ValueError("G474RE requires its own matched HSI observation")
     # Legacy labels are accepted only for replay of the old public records.
     if program.get("status") == "PROTECTED_DEV_UNVERIFIED":
         valid = (result.get("status") == program["status"] and program.get("verified_protected") is False

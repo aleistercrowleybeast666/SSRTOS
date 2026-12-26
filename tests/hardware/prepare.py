@@ -27,6 +27,9 @@ GUARD = {"memory": (1, 4), "device": (2, 1), "recovery": (3, 3), "timing": (4, 5
          "records": (7, 1), "quota": (8, 3), "dma_recovery": (9, 1), "stepped": (10, 0), "adc_window": (11, 0), "lock_recovery": (12, 1),
          "io_trace": (13, 0), "lock_trace": (14, 1), "adc_trace": (15, 0)}
 TRACE = {"io_trace": "stepped", "lock_trace": "lock_recovery", "adc_trace": "adc_window"}
+# The separate RE profile is intentionally limited to HSI, the first
+# 128 KiB and pin-free tests. Do not alias the recorded RC projects.
+RE_GUARD = ("memory", "timing", "quota", "access", "recovery", "lifecycle", "records")
 
 
 def prepare(board, case, base):
@@ -76,8 +79,11 @@ def prepare(board, case, base):
             "control_loop": ["plant.c", "control.c"],
         }[case]
     if case in GUARD:
-        if board not in ("f407ve", "g474rc", "h743zi"):
-            raise ValueError("guard bench needs one of the three declared MPU layouts")
+        if board == "g474re":
+            if case not in RE_GUARD:
+                raise ValueError("G474RE guard tests require a pin-free HSI workload")
+        elif board not in ("f407ve", "g474rc", "h743zi"):
+            raise ValueError("unknown guard bench layout")
         template = "lifecycle" if case == "dma_recovery" else TRACE.get(case, case)
         source = SOURCE / template if template in ("lock_recovery", "lifecycle", "quota", "stepped", "adc_window") else ROOT / "examples" / f"protected_{case}"
         system = (source / "system.toml").read_text(encoding="utf-8")
@@ -208,7 +214,7 @@ ram_bytes = {ram * 1024}
         system = system.replace("flash_bytes = 32768", "flash_bytes = 8192")
         if case == "records":
             system = system.replace("flash_bytes = 4096", "flash_bytes = 8192")
-        if board == "g474rc" and case in ("memory", "timing"):
+        if board in ("g474rc", "g474re") and case in ("memory", "timing"):
             # The G474 has 96 KiB of contiguous main SRAM. Leave kernel
             # space and one private 4 KiB user stack per single-thread app.
             system = system.replace("ram_bytes = 16384", "ram_bytes = 8192")
@@ -216,10 +222,11 @@ ram_bytes = {ram * 1024}
             if case == "timing":
                 # The first partition contains two 4 KiB stacks.
                 system = system.replace("ram_bytes = 8192", "ram_bytes = 16384", 1)
-        slot = 8192 if board == "g474rc" and case == "memory" else 16384
+        slot = 8192 if board in ("g474rc", "g474re") and case == "memory" else 16384
         timer, irq, counter = {
             "f407ve": ("TIM2", 28, 0x40000024),
             "g474rc": ("TIM1", 25, 0x40012C24),
+            "g474re": ("TIM1", 25, 0x40012C24),
             "h743zi": ("TIM1", 25, 0x40010024),
         }[board]
         if case == "device":
