@@ -132,7 +132,7 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
         (stepped_bus(p), "stepped-bus"),
         (p.chip()?.small_axi(), "axi-384"),
         (p.chip()?.g4_category() == 2, "g4-32k"),
-        (mode == Mode::Protected && p.chip()?.budget_timer() == Some(("TIM2", 28)), "budget-tim2"),
+        (mode == Mode::Protected && matches!(p.chip()?.budget_timer(), Some(("TIM2", 27 | 28))), "budget-tim2"),
         (p.has_burst(), "ip-burst"),
         (p.has_frames(), "ip-frames"),
         (p.bdma_slots()? > 0, "ip-bdma"),
@@ -182,10 +182,16 @@ pub(crate) fn features(p: &Project) -> Fallible<Vec<String>> {
             selected.insert(flag);
         }
     }
-    Ok(selected
-        .into_iter()
-        .map(|f| format!("feature=\"{f}\""))
-        .collect())
+    let mut flags: Vec<_> = selected.into_iter().map(|f| format!("feature=\"{f}\"")).collect();
+    if mode == Mode::Protected {
+        match p.chip()?.budget_timer() {
+            Some(("TIM2", 28) | ("TIM5", 50)) => {}
+            Some(("TIM2", n @ 27) | ("TIM5", n @ (46 | 54))) =>
+                flags.push(format!("ss_budget_irq=\"{n}\"")),
+            _ => return Err("SS407 no audited compare vector".into()),
+        }
+    }
+    Ok(flags)
 }
 
 fn check_flags(command: &[String], expected: &[String], sim: bool) -> Fallible<()> {

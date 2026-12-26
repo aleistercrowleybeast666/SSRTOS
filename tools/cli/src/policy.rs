@@ -24,20 +24,58 @@ struct Profile {
     lean_commit: String,
     libraries: BTreeMap<String, String>,
     libgcc: BTreeMap<String, String>,
+    soft_float: BTreeMap<String, BTreeMap<String, String>>,
 }
 const POLICY: &str = include_str!("../../profiles/protected-v1.toml");
 /// This selection is independent of the command generator in build.rs.
 /// Both queries and every GCC invocation must select this exact multilib.
-fn protected_abi(chip: &ss_config::chip::Chip) -> Fallible<[&'static str; 4]> {
-    if !chip.protected || chip.target != "thumbv7em-none-eabihf" {
+struct Abi {
+    key: &'static str,
+    flags: &'static [&'static str],
+}
+fn protected_abi(chip: &ss_config::chip::Chip) -> Fallible<Abi> {
+    if !chip.protected || !chip.supports_mpu() || chip.budget_timer().is_none() {
         return Err("SS442 unsupported Protected chip or Rust ABI".into());
     }
-    let (cpu, fpu) = match (chip.cpu, chip.fpu) {
-        ("cortex-m4", Some("fpv4-sp-d16")) => ("-mcpu=cortex-m4", "-mfpu=fpv4-sp-d16"),
-        ("cortex-m7", Some("fpv5-d16")) => ("-mcpu=cortex-m7", "-mfpu=fpv5-d16"),
+    let (key, flags): (_, &'static [&'static str]) = match (chip.cpu, chip.fpu, chip.target) {
+        ("cortex-m3", None, "thumbv7m-none-eabi") => (
+            "cortex-m3",
+            &["-mthumb", "-mcpu=cortex-m3", "-mfloat-abi=soft"],
+        ),
+        ("cortex-m4", None, "thumbv7em-none-eabi") => (
+            "cortex-m4-soft",
+            &["-mthumb", "-mcpu=cortex-m4", "-mfloat-abi=soft"],
+        ),
+        ("cortex-m4", Some("fpv4-sp-d16"), "thumbv7em-none-eabihf") => (
+            "cortex-m4",
+            &[
+                "-mthumb",
+                "-mcpu=cortex-m4",
+                "-mfpu=fpv4-sp-d16",
+                "-mfloat-abi=hard",
+            ],
+        ),
+        ("cortex-m7", Some("fpv5-sp-d16"), "thumbv7em-none-eabihf") => (
+            "cortex-m7-sp",
+            &[
+                "-mthumb",
+                "-mcpu=cortex-m7",
+                "-mfpu=fpv5-sp-d16",
+                "-mfloat-abi=hard",
+            ],
+        ),
+        ("cortex-m7", Some("fpv5-d16"), "thumbv7em-none-eabihf") => (
+            "cortex-m7",
+            &[
+                "-mthumb",
+                "-mcpu=cortex-m7",
+                "-mfpu=fpv5-d16",
+                "-mfloat-abi=hard",
+            ],
+        ),
         _ => return Err("SS442 no fixed ARM ABI for target".into()),
     };
-    Ok(["-mthumb", cpu, fpu, "-mfloat-abi=hard"])
+    Ok(Abi { key, flags })
 }
 fn command(tool: &str, flags: &[&str]) -> Fallible<String> {
     let r = Command::new(tool)
@@ -199,9 +237,22 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
     let abi = protected_abi(&chip)?;
     let gcc = profile
         .libgcc
-        .get(chip.cpu)
+        .get(abi.key)
         .ok_or("SS443 missing multilib identity")?
         .clone();
+    if chip.target != profile.target {
+        profile.libraries = profile
+            .soft_float
+            .remove(chip.target)
+            .ok_or("SS443 missing Rust ABI library identities")?;
+    }
+    if profile.libraries.len() != 2
+        || !["core", "compiler_builtins"]
+            .iter()
+            .all(|k| profile.libraries.contains_key(*k))
+    {
+        return Err("SS443 incomplete Rust runtime profile".into());
+    }
     profile.libraries.insert("libgcc".to_string(), gcc);
     if fs::read_to_string(root.join("tools/profiles/protected-v1.toml"))?.replace("\r\n", "\n")
         != POLICY.replace("\r\n", "\n")
@@ -225,15 +276,14 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
     let configs = cargo_configs(root, dir)?;
     let path = PathBuf::from(command(
         "rustc",
-        &["--print", "target-libdir", "--target", &profile.target],
+        &["--print", "target-libdir", "--target", chip.target],
     )?);
     let mut libraries = BTreeMap::new();
     for (name, expected) in &profile.libraries {
         let file = if name == "libgcc" {
-            PathBuf::from(command(
-                "arm-none-eabi-gcc",
-                &[abi[0], abi[1], abi[2], abi[3], "-print-libgcc-file-name"],
-            )?)
+            let mut query = abi.flags.to_vec();
+            query.push("-print-libgcc-file-name");
+            PathBuf::from(command("arm-none-eabi-gcc", &query)?)
         } else {
             let mut matches = vec![];
             for item in fs::read_dir(&path)? {
@@ -261,7 +311,7 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
     }
     Ok(
         json!({"policy":"protected-v1","tools":versions,"profile_sha256":ss_verify::hash(POLICY.as_bytes()),
-        "cpu":chip.cpu,"gcc_abi":abi,"direct_rustc":true,"project_cargo_configs":configs,"environment_keys":overrides,
+        "cpu":chip.cpu,"gcc_abi":abi.flags,"abi_key":abi.key,"rust_target":chip.target,"direct_rustc":true,"project_cargo_configs":configs,"environment_keys":overrides,
         "runtime_libraries":libraries,"third_party_firmware_extensions":false,
         "link_policy":"explicit script, no relaxation, section GC and no build id",
         "runtime_library_identity":"pinned digests"}),
@@ -309,12 +359,13 @@ pub(super) fn check_command(
     let bad = match tool {
         "rustc" => {
             let cpu = (chip.cpu == "cortex-m7").then_some("-Ctarget-cpu=cortex-m7");
+            let feature = (abi.key == "cortex-m7-sp").then_some("-Ctarget-feature=-fp64");
             ![
                 "-Copt-level=0",
                 "-Cpanic=abort",
                 "-Ccodegen-units=1",
                 "-Clto=off",
-                "--target=thumbv7em-none-eabihf",
+                &format!("--target={}", chip.target),
             ]
             .iter()
             .all(|s| contains(s))
@@ -324,11 +375,17 @@ pub(super) fn check_command(
                     .filter(|v| v.starts_with("-Ctarget-cpu"))
                     .map(String::as_str)
                     .eq(cpu)
+                || !args
+                    .iter()
+                    .filter(|v| v.starts_with("-Ctarget-feature"))
+                    .map(String::as_str)
+                    .eq(feature)
                 || args.iter().any(|a| {
                     a == "-O"
                         || a.starts_with("-Z")
                         || a.starts_with("-C")
                             && Some(a.as_str()) != cpu
+                            && Some(a.as_str()) != feature
                             && !matches!(
                                 a.as_str(),
                                 "-Cpanic=abort"
@@ -347,7 +404,7 @@ pub(super) fn check_command(
                     .iter()
                     .filter(|s| s.starts_with("-m"))
                     .map(String::as_str)
-                    .eq(abi)
+                    .eq(abi.flags.iter().copied())
                 || args.iter().any(|a| {
                     a.starts_with("-O") && a != "-O0"
                         || a.starts_with("-flto")
@@ -413,6 +470,49 @@ pub(super) fn audit(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn reset_ports_lock_float_abi_for_both_compilers() {
+        use ss_config::chip::reset;
+        for (part, expected_key, target) in [
+            ("STM32F207ZGT6", "cortex-m3", "thumbv7m-none-eabi"),
+            ("STM32WLE5CCU6", "cortex-m4-soft", "thumbv7em-none-eabi"),
+            ("STM32L476RGT6", "cortex-m4", "thumbv7em-none-eabihf"),
+            ("STM32F746ZGT6", "cortex-m7-sp", "thumbv7em-none-eabihf"),
+            ("STM32H7S3Z8T6", "cortex-m7", "thumbv7em-none-eabihf"),
+        ] {
+            let (package, descriptor) = reset::reference(part).unwrap();
+            let chip = descriptor.resolve(part, package).unwrap();
+            let abi = protected_abi(&chip).unwrap();
+            assert_eq!(abi.key, expected_key);
+            let mut gcc = vec!["-O0".into(), "-fno-lto".into(), "-c".into()];
+            gcc.extend(abi.flags.iter().map(|s| s.to_string()));
+            check_command("arm-none-eabi-gcc", &gcc, &chip).unwrap();
+            *gcc.last_mut().unwrap() = if chip.fpu.is_some() {
+                "-mfloat-abi=soft"
+            } else {
+                "-mfloat-abi=hard"
+            }
+            .into();
+            assert!(check_command("arm-none-eabi-gcc", &gcc, &chip).is_err());
+            let mut rust = vec![
+                "-Copt-level=0".into(),
+                "-Cpanic=abort".into(),
+                "-Ccodegen-units=1".into(),
+                "-Clto=off".into(),
+                format!("--target={target}"),
+            ];
+            if chip.cpu == "cortex-m7" {
+                rust.push("-Ctarget-cpu=cortex-m7".into());
+            }
+            if expected_key == "cortex-m7-sp" {
+                assert!(check_command("rustc", &rust, &chip).is_err());
+                rust.push("-Ctarget-feature=-fp64".into());
+            }
+            check_command("rustc", &rust, &chip).unwrap();
+            rust.push("-Ctarget-feature=+fp64".into());
+            assert!(check_command("rustc", &rust, &chip).is_err());
+        }
+    }
     #[test]
     fn protected_c_rejects_local_overrides() {
         for text in [

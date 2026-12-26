@@ -1316,3 +1316,9 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 - `cargo test -p ss-stm32 budget::` 以 IRQ 50、28、27、46、54 各执行 5 项，共 25 项 PASS。覆盖重装值被截断、复位分频错误、第二核启动位、比较竞态和超 16 位授予。结果为寄存器模型。
 - `python scripts/check-port-sources.py --cross --rust` 初次在独立 rustc 类型检查发现未声明的 `ss_budget_irq`，补齐三个限定值及对应类型检查后 PASS。只执行静态检查与非运行汇编夹具。`python scripts/alpha_rights.py --tools ...` 对照原归档通过，授权输入仅变化于 STM32 自有 Cargo 检查项。
 - 尚无新增实板数据，原记录按原制品保留。未连接或操作硬件。
+
+### 2026-12-26 · 复位时钟 Protected 首轮移植
+
+- 在 DB.6.0.150 中对照 127 份 ST CMSIS 头文件，加入 941 条订货引用的只读适配信息。重新生成用 `scripts/stm32_compare.py`。复位时钟、片内内存、MPU 和专用比较中断有条件可用。未移植的外设、HAL/LL、非复位时钟、缓存及另一核心无授权。仅沿用既有 M7 内存属性选择，调度及计费语义不变。
+- 主机 `ss-cli` 和 `ss-config` 共 157 项通过，`scripts/check-port-sources.py --cross --rust` 通过。修复 WL 软浮点、部分容量和向量范围，固定 M3、M4 软/硬浮点及 M7 单/双精度的工具输入。配置架构文件已同步。
+- 试构建 F207ZG、L476RG、H7S3Z8、F746ZG、WLE5CC、G414CB 均已链接并通过 ss verify。完整覆盖统计留待后续分组验证。实物为 UNKNOWN，旧 G474 信息不能用于替换板。另在 Standard 发现 4 KiB SRAM 预检通过的三个样本均在链接阶段报 SS503，单独处理。

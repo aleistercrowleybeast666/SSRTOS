@@ -29,7 +29,7 @@ pub(crate) fn describe(c: &chip::Chip<'_>, p: Option<&Project>) -> Value {
                         "owner": &vendor.owner,
                         "HAL": {"bridge": false, "extension": true, "protected": false},
                         "LL": {"bridge": false, "extension": true, "protected": false},
-                        "protected_requires": "Tier A reviewed Native port",
+                        "protected_requires": "reviewed native peripheral adapter",
                         "physical": "UNKNOWN"
                     }),
                 );
@@ -38,6 +38,7 @@ pub(crate) fn describe(c: &chip::Chip<'_>, p: Option<&Project>) -> Value {
         return json!({
             "mcu": c.mcu,
             "tier": "cubemx_standard",
+            "protected_cpu_port": c.protected && c.budget_timer().is_some(),
             "target": p.and_then(|proj| proj.hardware.target.as_ref()),
             "controllers": controllers,
             "selection": v,
@@ -45,11 +46,11 @@ pub(crate) fn describe(c: &chip::Chip<'_>, p: Option<&Project>) -> Value {
             "default": "HAL/LL Direct Extension (flat Standard)",
             "automatic_fallback": false,
             "limitations": [
-                "CubeMX Standard targets have no compiled native STM32 peripheral database; attach local Cube HAL/LL via ss vendor in flat Standard mode",
+                "Reset-clock ports have no compiled native STM32 peripheral database. attach local Cube HAL/LL via ss vendor in flat Standard mode",
                 "SSRTOS retains Reset_Handler, vector table, SysTick, PendSV, SVC, and read-only HAL timebase/clock queries",
                 "System-owned HAL/LL sources (RCC, Cortex, NVIC, DMA, EXTI, FLASH, PWR) remain excluded",
                 "Mixed Rust + C applications can keep app logic/IPC in Rust and call HAL/LL from a companion C unit",
-                "Protected mode requires a Tier A reviewed Native port with MPU and hardware budget compare timer"
+                "Direct HAL/LL is Standard-only. A reviewed reset-clock Protected port covers CPU, MPU and budget compare only"
             ]
         });
     }

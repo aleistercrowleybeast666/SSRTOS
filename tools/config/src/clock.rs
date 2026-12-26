@@ -266,7 +266,7 @@ impl Hardware {
     pub fn clock_rates(&self, c: &Chip<'_>) -> Result<Rates> {
         self.pin_routing(c)?;
         let (source, input, sys, ahb, apb1, apb2, pll_vco_hz) = match &self.clock {
-            None => ("HSI", c.clock_hz, c.clock_hz, 1, 1, 1, None),
+            None => (c.reset_source(), c.clock_hz, c.clock_hz, 1, 1, 1, None),
             Some(x) => {
                 let input = x.input(self, c)?;
                 let (pll_vco_hz, sys) = if let Some(p) = x.pll {

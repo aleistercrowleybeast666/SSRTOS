@@ -1,4 +1,4 @@
-"""Derive a deterministic, host-only SSRTOS Standard target profile from local CubeMX data.
+"""Derive a deterministic, host-only SSRTOS target profile from local CubeMX data.
 
 This module never executes vendor scripts, never guesses a Protected budget timer
 or native peripheral MMIO map, and never embeds ST files in the SDK.
@@ -58,6 +58,9 @@ def _cpu_profile(core_label, part, family):
     if "cortex-m3" in norm:
         return dict(cpu="cortex-m3", target="thumbv7m-none-eabi", driver="v7m", fpu=None)
     if "cortex-m4" in norm:
+        # ST STM32WLxx CMSIS primary (CM4) defines __FPU_PRESENT = 0.
+        if family == "STM32WL":
+            return dict(cpu="cortex-m4", target="thumbv7em-none-eabi", driver="v7em", fpu=None)
         return dict(cpu="cortex-m4", target="thumbv7em-none-eabihf", driver="v7em", fpu="fpv4-sp-d16")
     if "cortex-m7" in norm:
         # F72x/F73x/F74x/F75x implement single-precision FPv5; F76x/F77x and H7 implement DP FPv5.
@@ -99,12 +102,28 @@ def _contiguous_ram_bytes(family, part, total_ram_kib):
             ccm = 16 * 1024 if total >= 80 * 1024 else (8 * 1024 if total >= 40 * 1024 else 4 * 1024)
             return total - ccm, "Excludes CCM (0x1000_0000) from contiguous SRAM at 0x2000_0000"
     if family == "STM32G4":
+        # G411/G414 do not share a common SRAM geometry. Ignore advertised
+        # totals larger than the actual continuous non-CCM window.
+        if part.startswith("STM32G414"):
+            return min(total, 40 * 1024), "G414 SRAM1 only, excludes CCM"
+        if part.startswith("STM32G411"):
+            cap = 96 if part[10] == "C" else 22
+            return min(total, cap * 1024), "G411 SRAM1/2 only, excludes CCM"
         if total >= 128 * 1024:
             return 96 * 1024, "Excludes CCM from contiguous SRAM1/2 at 0x2000_0000"
     if family == "STM32L4":
         # L47x/48x/49x/4Ax have SRAM1 at 0x2000_0000 and SRAM2 at 0x1000_0000 (aliased contiguously on L49x/L4Ax, separate on L47x/48x).
         if part.startswith(("STM32L47", "STM32L48")) and total >= 128 * 1024:
             return 96 * 1024, "Excludes separate 32 KiB SRAM2 (0x1000_0000) on STM32L47x/L48x"
+    if family == "STM32WB":
+        # AN5451 and AN5811. SRAM2a/b are at 0x20030000, possibly shared
+        # with CPU2. Do not treat the total reported by CubeMX as SRAM1.
+        cap = {"WB10": 12, "WB15": 12, "WB1M": 12, "WB30": 32, "WB35": 32,
+               "WB50": 64, "WB55": 192 if total_ram_kib == 256 else 64, "WB5M": 192}
+        require(part[5:9] in cap, "review SRAM1 for " + part)
+        return min(total, cap[part[5:9]] * 1024), "WB CPU1 SRAM1 only, excludes wireless SRAM"
+    if family == "STM32WL" and total_ram_kib == 20:
+        return 16 * 1024, "WL small-density SRAM1 only, SRAM2 starts at 0x20008000"
     if family == "STM32U5":
         # RM0456 / AN5766. The total also counts SRAM4 and backup SRAM,
         # neither of which follows SRAM1/2/3[/5/6] at 0x2000_0000.
@@ -126,6 +145,14 @@ def _default_cmsis_define(family, part):
             return p[:9] + "xC"
         group = {"4": "6", "6": "6", "8": "B", "B": "B", "C": "E", "D": "E", "E": "E", "F": "G", "G": "G"}.get(density, "B")
         return p[:9] + "x" + group
+    if family == "STM32F3" and p[5:9] in {"F301", "F302", "F303", "F334", "F373"}:
+        group = "C" if p.startswith("STM32F373") else {"B": "C", "C": "C", "D": "E", "E": "E"}.get(p[10], "8")
+        return p[:9] + "x" + group
+    if family == "STM32G4" and p.startswith("STM32G411"):
+        return p[:9] + ("xC" if p[10] == "C" else "xB")
+    if family == "STM32F7" and p.startswith(("STM32F768", "STM32F778")):
+        # ST's stm32f7xx.h explicitly lists F768AI and F778AI under 769/779.
+        return p[:8] + "9xx"
     if family == "STM32F4":
         if p.startswith("STM32F401"):
             return "STM32F401xE" if p[10:11] in ("D", "E") else "STM32F401xC"
@@ -142,6 +169,10 @@ def _default_cmsis_define(family, part):
     if family == "STM32L1":
         density = p[10:11] if len(p) > 10 else "B"
         group = {"6": "B", "8": "B", "B": "B", "C": "C", "D": "D", "E": "E"}.get(density, "B")
+        if (group == "C" and p[9:10] in ("Q", "Z")) or (group in ("B", "C") and p.endswith("A")):
+            group += "A"
+        elif group == "D" and len(p) > 13 and p.endswith("X"):
+            group += "X"
         return p[:9] + "x" + group
     if family in ("STM32WB0", "STM32WL3") and len(p) >= 9:
         return p[:9]
@@ -156,6 +187,12 @@ def match_umbrella_define(device_dir, series, part):
     txt = inventory.c_source(umbrella)
     pairs = re.findall(r'(?m)^\s*#\s*(?:if|elif)\s+defined\s*\(\s*(STM32[A-Za-z0-9_]+)\s*\)\s*#\s*include\s+["<](stm32[a-z0-9_]+\.h)[">]', txt)
     p = part.upper()
+    if p[5:7] in ("F3", "L1", "F7", "G4"):
+        expected = _default_cmsis_define("STM32" + p[5:7], part)
+        exact = {(d, h) for d, h in pairs if d == expected}
+        if len(exact) == 1:
+            return next(iter(exact))
+        return None, None
     # Exact 9-char prefix match, preferring density/package letter match then 'xx'.
     matches = []
     for define, header in pairs:
@@ -305,7 +342,7 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
     require(ram_kib > 0, f"missing RAM size in CubeMX database for {part}")
 
     warnings = []
-    if family == "STM32L0":
+    if family in ("STM32L0", "STM32L1"):
         warnings.append("The 1 kHz starter uses a nominal 2097000 Hz model for MSI "
                         "(CMSIS 2097152 Hz, 2097 cycles/tick). Review rate tolerance before use.")
     if family == "STM32N6":
@@ -334,7 +371,7 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
         )
 
     cmsis_define = _default_cmsis_define(family, part)
-    irq_count = defaults["irq_count"]
+    irq_count = 102 if part.startswith(("STM32F413", "STM32F423")) else defaults["irq_count"]
     source = "cubemx"
     header_info = None
 

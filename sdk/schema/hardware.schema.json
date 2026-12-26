@@ -654,7 +654,7 @@
       ]
     },
     "TargetProfile": {
-      "description": "Host-generated target geometry for CubeMX Cortex-M STM32 parts outside the compiled native family table. Standard mode only; never authorizes Protected.",
+      "description": "Host-generated target geometry for CubeMX Cortex-M STM32 parts outside the compiled native family table. A descriptor alone grants no protection.",
       "type": "object",
       "required": [
         "cmsis_define",

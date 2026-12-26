@@ -194,10 +194,9 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                     args.value("--pack"),
                 )?;
                 let pins = super::cubemx_ioc_pins(&resolved["ioc"], &source)?;
-                let mut hw = super::cubemx_hardware(&resolved, "CubeMX-IOC-Standard", pins)?;
-                hw = super::cubemx_starter(template, &p, hw)?;
-                ioc::seed(&mut hw)?;
-                p.hardware = hw;
+                let hw = super::cubemx_hardware(&resolved, "CubeMX-IOC-Standard", pins)?;
+                super::cubemx_starter(template, &mut p, hw)?;
+                ioc::seed(&mut p.hardware)?;
                 description = json!({
                     "sha256": ss_verify::hash(source.as_bytes()),
                     "tier": "cubemx_standard",
@@ -259,8 +258,11 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                     args.value("--pack"),
                 )?;
                 let hw = super::cubemx_hardware(&resolved, "CubeMX-Standard", Default::default())?;
-                let board = super::cubemx_starter(template, &p, hw)?;
-                pair.hardware = toml::to_string_pretty(&board)?;
+                super::cubemx_starter(template, &mut p, hw)?;
+                pair.hardware = toml::to_string_pretty(&p.hardware)?;
+                if p.system.mode == ss_config::Mode::Protected {
+                    pair.system = editor::from_model(&original, p)?.system;
+                }
             } else {
                 return Err(format!("SS015 {template} does not offer this MCU. See ss catalog or use ss port new.").into());
             }

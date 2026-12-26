@@ -264,13 +264,20 @@ fn check(tool: &Tool, base: &Path) -> Value {
 
 fn list(args: &Args) -> Fallible<Value> {
     let base = root()?;
-    let target = match args.value("--mcu") {
-        None => "thumbv7em-none-eabihf",
-        Some(mcu) => {
-            ss_config::chip::profile(mcu)
-                .filter(|c| c.target.starts_with("thumb"))
-                .ok_or("SS650 no installed Cortex-M target for this part")?
-                .target
+    let (target, protected_port) = match args.value("--mcu") {
+        None => ("thumbv7em-none-eabihf", true),
+        Some(name) => {
+            let mcu = name.to_ascii_uppercase();
+            let identity = |c: &ss_config::chip::Chip| {
+                (c.target, c.protected && c.budget_timer().is_some())
+            };
+            if let Some(c) = ss_config::chip::profile(&mcu).filter(|c| c.target.starts_with("thumb")) {
+                identity(c)
+            } else {
+                let (package, descriptor) = ss_config::chip::reset::reference(&mcu)
+                    .ok_or("SS650 no installed Cortex-M target for this part")?;
+                identity(&descriptor.resolve(&mcu, package)?)
+            }
         }
     };
     let components = TOOLS.iter().map(|t| check(t, &base)).collect::<Vec<_>>();
@@ -293,7 +300,7 @@ fn list(args: &Args) -> Fallible<Value> {
             .filter(|c| c["purpose"] == "build")
             .all(|c| c["state"] != "MISSING");
     let protected = ready
-        && target == "thumbv7em-none-eabihf"
+        && protected_port
         && components
             .iter()
             .filter(|c| c["purpose"] == "build" || c["purpose"] == "Protected")

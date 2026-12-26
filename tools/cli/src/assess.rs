@@ -70,7 +70,7 @@ fn mode_report(chip: &chip::Chip<'_>, p: Option<&Project>, mode: Mode, extra: &[
         &mut why,
         !hardware_ok,
         if chip.cubemx_standard() {
-            "CubeMX Standard target has no reviewed Native MPU, exception, and hardware budget compare timer port"
+            "no matching reviewed reset-clock MPU and hardware budget compare for this part, memory, database and CMSIS profile"
         } else if chip.driver == "g474" && chip.budget_timer().is_none() {
             "This part has no selected budget timer in the supported deployment profile"
         } else {
@@ -106,12 +106,15 @@ fn record(root: &Path, dir: &Path, mode: Mode) -> Value {
 fn describe(chip: &chip::Chip<'_>, p: Option<&Project>, blocked: &[String]) -> Value {
     json!({"part":chip.mcu, "package":chip.package, "cpu":chip.cpu, "mpu":chip.mpu, "driver":chip.driver,
         "tier": if chip.cubemx_standard() { "cubemx_standard" } else { "native_reviewed" },
-        "budget_timer":chip.budget_timer(),"recognized":true,"variant":chip::variant(chip.mcu), "adapter":true,
+        "budget_timer":chip.budget_timer(),"reset_source":chip.reset_source(),
+        "protected_scope": if chip.protected {if chip.cubemx_standard() {"reset_cpu_mpu_compare"} else {"native"}} else {"none"},
+        "recognized":true,"variant":chip::variant(chip.mcu), "adapter":true,
         "standard":mode_report(chip,p,Mode::Standard,blocked),
         "protected":mode_report(chip,p,Mode::Protected,blocked),
         "protected_starter":if chip.protected {
             let name=crate::project::protected_template(chip);
             json!({"template":name,"restriction":crate::project::starter_limit(chip,name),
+                   "tick_hz":if chip.cubemx_standard() {crate::project::reset_starter_tick(chip.clock_hz)} else {1000},
                    "scope":"stock template only, custom images need a link and verify"})
         } else { Value::Null },
         "artifact":{"status":"UNKNOWN"}, "physical":{"status":"UNKNOWN","reason":"match board, binary and setup separately"},
@@ -223,11 +226,8 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                                         out["standard"]["templates"][template] =
                                             crate::project::cubemx_candidate(root, &hw, template, options);
                                     }
-                                    out["protected"]["starter"] = json!({
-                                        "status": "FAIL",
-                                        "template": "protected_app",
-                                        "reasons": out["protected"]["reasons"]
-                                    });
+                                    out["protected"]["starter"] = crate::project::cubemx_candidate(
+                                        root, &hw, crate::project::protected_template(&chip), options);
                                     out["enabled"] = json!([]);
                                     out["requested"] = json!(enable);
                                     out["reference_only"] = json!({
@@ -243,7 +243,7 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
                                         .map(|obj| obj.keys().collect::<Vec<_>>()));
                                     out["source"] = json!("IOC");
                                     out["requires"] = json!([
-                                        "CubeMX Standard target uses reset clock without compiled native STM32 drivers",
+                                        "CubeMX target uses reset clock without compiled native STM32 peripheral drivers",
                                         "Attach local STM32Cube HAL/LL drivers via ss vendor in flat Standard mode if peripheral access is needed",
                                         "build and verify"
                                     ]);

@@ -27,7 +27,7 @@ fn region(slot: u32, base: u32, rasr: u32) {
 
 fn check_layout(attrs: &mut [Attributes; APP_COUNT]) {
     for (i, part) in REGIONS.iter().enumerate() {
-        let Ok(rule) = Attributes::prepare(part.code, part.data, cfg!(ss_h743)) else {
+        let Ok(rule) = Attributes::prepare(part.code, part.data, cfg!(any(ss_h743, ss_reset_m7))) else {
             fatal(0x601);
         };
         for prev in &REGIONS[..i] {
@@ -46,7 +46,7 @@ fn check_layout(attrs: &mut [Attributes; APP_COUNT]) {
         let base = STACK_BASE[id] as u32;
         if app >= APP_COUNT
             || attrs[app]
-                .reserve_stack(REGIONS[app].data, base, t.stack_bytes as u32, cfg!(ss_h743))
+                .reserve_stack(REGIONS[app].data, base, t.stack_bytes as u32, cfg!(any(ss_h743, ss_reset_m7)))
                 .is_err()
         {
             fatal(0x603);

@@ -84,6 +84,7 @@ fn inspect(root: &Path, dir: &Path, svd: Option<&str>) -> Fallible<Value> {
             );
         } else if c.cubemx_standard() {
             candidates.push("arch/arm");
+            if c.protected { candidates.push("platform/stm32/src/budget.rs"); }
             missing.push("No compiled native STM32 peripheral drivers (attach local HAL/LL via ss vendor in flat Standard)".into());
             missing.push("No compiled native clock tree adapter (uses reset clock)".into());
         } else {

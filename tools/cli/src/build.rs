@@ -145,6 +145,12 @@ impl Builder {
                 .ok_or("SS407 missing physical budget rate")?
                 / sys.kernel.tick_hz;
             declarations += &format!("const BUDGET_COUNTS:u32={counts};\n");
+            if chip.cubemx_standard() {
+                let clock = chip.compare_bank().ok_or("SS407 missing reviewed budget clock")?;
+                declarations += &format!(
+                    "const RESET_COMPARE:ss_stm32::budget::Clock=ss_stm32::budget::Clock::{clock:?};\n"
+                );
+            }
         }
         if self.p.card_idma(false) {
             declarations += &format!("const CARD_DATA_DIV:u16={};\n",rates.sdmmc_data_div.unwrap_or(0));
@@ -377,6 +383,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 (self.p.compact_stack(), "ss_compact_stack"),
                 (super::gen::direct_tick(&self.p), "ss_direct_tick"),
                 (self.p.system.kernel.mpu, "ss_mpu"),
+                (chip.cubemx_standard() && chip.cpu == "cortex-m7" && self.p.system.kernel.mpu, "ss_reset_m7"),
                 (apps::lifecycle(&self.p), "ss_lifecycle"),
                 (apps::ports(&self.p), "ss_ports"),
                 (self.p.uses_records(), "ss_records"),

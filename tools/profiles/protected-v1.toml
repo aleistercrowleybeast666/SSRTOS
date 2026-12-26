@@ -15,3 +15,14 @@ compiler_builtins = "67d58d41dd01a0e338d2c9dae05a93af11aa60de0f3edc140e6c0d6bbba
 [libgcc]
 cortex-m4 = "c5a56def10dcb12a0477e49d2a7af84049124132094738f2ef50c2fb5c4ae92d"
 cortex-m7 = "249fac28af414f9029c4fa793f53c9a48c81b1dff3e80c1f7c5dd7013dfca227"
+cortex-m7-sp = "c5a56def10dcb12a0477e49d2a7af84049124132094738f2ef50c2fb5c4ae92d"
+cortex-m3 = "4f9e9a25e29ea8dee804e8f65baa64a777f8f55c69fe3524780b02f1e9bc5ac8"
+cortex-m4-soft = "82b5d7b30aa33d397b63f86a67405879c6cba6ae6c54e0575383605fcdbddec4"
+
+[soft_float.thumbv7m-none-eabi]
+core = "06bdfc7d4b139a95a31ab34ace550a37d47d0b46ead08d79b389fcef3cbc5fdc"
+compiler_builtins = "3909c96f641aa4f53e0cb136a61cba10ebebeaa97378fb98bb4f3a65c66ca5f1"
+
+[soft_float.thumbv7em-none-eabi]
+core = "a6e0990d9a1780998466253faef9c487889cd17ab3936e0c065299de6bb842f2"
+compiler_builtins = "5e3ebcb730618fbb2bb661f9213f744314d72de97135cbb7913ab01ab078c7e7"

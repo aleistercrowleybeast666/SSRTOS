@@ -204,8 +204,19 @@ def profiles(tree):
                     "H742","H743","H750","H753") else 0)
         require(expected_id==timer_id, code+" wrong budget timer")
     selector=compact(item(tree("tools/cli/src/gen/selection.rs"),"features"))
-    require('(mode==Mode::Protected&&p.chip()?.budget_timer()==Some(("TIM2",28)),"budget-tim2")' in selector,
-            "TIM2 platform binding not derived from the protected timer")
+    require('(mode==Mode::Protected&&matches!(p.chip()?.budget_timer(),Some(("TIM2",27|28))),"budget-tim2")' in selector
+            and 'Some(("TIM2",n@27)|("TIM5",n@(46|54)))=>flags.push(format!("ss_budget_irq=\\"{n}\\""))' in selector,
+            "TIM2 or alternate IRQ binding not derived from the protected timer")
+    reset = tree("tools/config/src/chip/reset.rs")
+    require('returnreset::timer(self);' in compact(timer)
+            and 'letreviewed=reset::approved(self,mcu,package);' in compact(item(src,"resolve"))
+            and '*t==expected' in compact(item(reset,"approved"))
+            and 'c.protected&&c.supports_mpu()&&c.irq_count>h.irq&&h.clock.binding(selected).is_some()' in compact(item(reset,"timer")),
+            "unreviewed reset-clock target")
+    arm = compact(tree("arch/arm/mpu.rs"))
+    require(arm.count("cfg!(any(ss_h743,ss_reset_m7))") == 2 and
+            '(chip.cubemx_standard()&&chip.cpu=="cortex-m7"&&self.p.system.kernel.mpu,"ss_reset_m7")' in compact(tree("tools/cli/src/build.rs")),
+            "Cortex-M7 memory attribute selection drift")
     admission(tree("tools/config/src/validate.rs"))
     return {mcu: ref.driver for mcu, ref in REFERENCES.items()}
 

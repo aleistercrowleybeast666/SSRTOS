@@ -113,7 +113,7 @@ pub(crate) fn validate(hw: &Hardware, chip: &chip::Chip<'_>) -> Result<(), Diagn
                 return Err(error(
                     "SS220",
                     "platform",
-                    "CubeMX Standard targets use the reset clock without a compiled native platform clock adapter",
+                    "CubeMX targets use the reset clock without a compiled native platform clock adapter",
                 ));
             }
         }

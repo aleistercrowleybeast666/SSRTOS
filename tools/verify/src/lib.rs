@@ -128,6 +128,18 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
     }
     let budget = chip.budget_timer();
+    let compare_binding = if protected && !sim && chip.cubemx_standard() {
+        let binding = chip.compare_bank()
+            .and_then(|bank| bank.binding(budget?))
+            .ok_or("missing reviewed reset-clock binding")?;
+        let bytes = main.table("COMPARE", std::mem::size_of_val(&binding))?;
+        check(binding.iter().enumerate().all(|(i, value)| word(bytes, i * 4) == *value),
+              "compare bank, timer or IRQ differs from reset-clock port")?;
+        Some(binding)
+    } else {
+        check(main.symbol("ss_table_COMPARE").is_err(), "unexpected reset-clock binding")?;
+        None
+    };
     let budget_id = budget.map(|(_, irq)| usize::from(irq) + 16);
     let compare_name = budget.map(|(timer, _)| format!("{timer}_CH1"));
     let secure_fault = chip.target.starts_with("thumbv8m.main-");
@@ -671,7 +683,7 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         )?;
         main.check_entry(main.symbol("ss_arch_budget")? | 1)?;
         json!({"source":compare_name,"unit_counts":clocks.budget_hz.ok_or("missing budget clock")?/s.kernel.tick_hz,
-            "irq":budget.ok_or("missing budget compare")?.1,"billing":"dispatch intervals","hardware_status":"UNKNOWN",
+            "irq":budget.ok_or("missing budget compare")?.1,"reset_port_binding":compare_binding,"billing":"dispatch intervals","hardware_status":"UNKNOWN",
             "forced_compare_vector":true,"proven_stop_bound":null})
     } else if tables::timed(&p) {
         json!({"source":"SysTick","billing":"tick sampling","hardware_status":"N/A",

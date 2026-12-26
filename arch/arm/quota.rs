@@ -13,6 +13,16 @@ const CLOCK: Clock = Clock::F407;
 const CLOCK: Clock = Clock::G474;
 #[cfg(ss_h743)]
 const CLOCK: Clock = Clock::H743;
+#[cfg(any(ss_v7m, ss_v7em))]
+const CLOCK: Clock = super::RESET_COMPARE;
+
+// A reset-only port has no native device table to check the peripheral
+// binding against. Keep the actual selected timer/gate/IRQ in its ELF.
+#[cfg(any(ss_v7m, ss_v7em))]
+#[used]
+#[export_name = "ss_table_COMPARE"]
+#[link_section = ".ss.table.COMPARE"]
+static COMPARE: [u32; 8] = CLOCK.binding();
 
 #[derive(Clone, Copy)]
 struct Statistics {

@@ -5,7 +5,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 /// Host-generated target geometry for CubeMX Cortex-M STM32 parts outside the
-/// compiled native family table. Standard mode only; never authorizes Protected.
+/// compiled native family table. A descriptor alone grants no protection.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct TargetProfile {
@@ -84,7 +84,9 @@ impl TargetProfile {
             || package.trim().is_empty() || package.len() > 64 || package.chars().any(char::is_control)
             || !mcu.starts_with(family)
             || !self.series.starts_with(&family.to_ascii_lowercase())
-            || !self.cmsis_define.starts_with(line)
+            || !(self.cmsis_define.starts_with(line)
+                || matches!((line, self.cmsis_define.as_str()),
+                    ("STM32F768", "STM32F769xx") | ("STM32F778", "STM32F779xx")))
         {
             return Err(stale());
         }
@@ -98,7 +100,10 @@ impl TargetProfile {
             "STM32N6" => "cortex-m55",
             _ => return Err(stale()),
         };
-        if self.cpu != expected || (expected.starts_with("cortex-m0") && self.irq_count > 32) {
+        if self.cpu != expected || (expected.starts_with("cortex-m0") && self.irq_count > 32)
+            || (self.family == "STM32WL" && self.fpu.is_some())
+            || (matches!(line, "STM32F413"|"STM32F423") && self.irq_count < 102)
+        {
             return Err(stale());
         }
         // A pre-fix descriptor may still have a matching digest for the old
@@ -113,6 +118,15 @@ impl TargetProfile {
         // Do not keep an unsafe RAM ceiling when reopening such a project.
         let limit_kib = match line {
             "STM32F328" => 12,
+            "STM32G411" if mcu.as_bytes().get(10) == Some(&b'C') => 96,
+            "STM32G411" => 22,
+            "STM32G414" => 40,
+            "STM32WB10" | "STM32WB15" | "STM32WB1M" => 12,
+            "STM32WB30" | "STM32WB35" => 32,
+            "STM32WB50" => 64,
+            "STM32WB55" if mcu.as_bytes().get(10) == Some(&b'C') => 64,
+            "STM32WB55" | "STM32WB5M" => 192,
+            "STM32WLE4" | "STM32WLE5" if mcu.as_bytes().get(10) == Some(&b'8') => 16,
             "STM32U535" | "STM32U545" => 256,
             "STM32U575" | "STM32U585" => 768,
             "STM32U595" | "STM32U599" | "STM32U5A5" | "STM32U5A9" => 2496,
@@ -181,6 +195,8 @@ impl TargetProfile {
                 ("cortex-m0", None) => ("cortex-m0", "thumbv6m-none-eabi", "v6m", None),
                 ("cortex-m0plus", None) => ("cortex-m0plus", "thumbv6m-none-eabi", "v6m", None),
                 ("cortex-m3", None) => ("cortex-m3", "thumbv7m-none-eabi", "v7m", None),
+                ("cortex-m4", None) if self.family == "STM32WL" =>
+                    ("cortex-m4", "thumbv7em-none-eabi", "v7em", None),
                 ("cortex-m4", Some("fpv4-sp-d16")) => {
                     ("cortex-m4", "thumbv7em-none-eabihf", "v7em", Some("fpv4-sp-d16"))
                 }
@@ -249,6 +265,7 @@ impl TargetProfile {
                 return Err(bad("db_sha256", "expected 64-character hex SHA-256"));
             }
         }
+        let reviewed = reset::approved(self, mcu, package);
         Ok(Chip {
             mcu,
             package,
@@ -261,10 +278,10 @@ impl TargetProfile {
             ram_bytes: self.ram_window(mcu)?,
             irq_count: self.irq_count,
             fpu,
-            mpu: false,
-            protected: false,
+            mpu: reviewed,
+            protected: reviewed,
             simulation: None,
-            simulation_scope: "CubeMX Standard target; no built-in QEMU peripheral proxy",
+            simulation_scope: "CubeMX reset-clock target; no built-in QEMU peripheral proxy",
             driver,
             gpio: &[0; 7],
         })
@@ -535,6 +552,7 @@ const BASE_PROFILES: &[Chip<'static>] = &[
 ];
 // Reviewed family descriptions are compiled into the host, never the target.
 // A derivative cannot supply new code, IRQ limits or protection mechanisms.
+pub mod reset;
 mod variants;
 #[derive(Clone, Copy, Debug, Serialize)]
 pub struct Variant {
@@ -631,13 +649,16 @@ pub struct Mapping {
     pub ram: u32,
 }
 impl<'a> Chip<'a> {
-    /// True for Tier B CubeMX-derived Cortex-M targets (Standard-only, outside
-    /// the compiled native STM32 family database).
+    /// Tier B CubeMX-derived targets outside the native peripheral database.
+    /// The historical field name is kept for SDK clients. Check protected separately.
     pub fn cubemx_standard(&self) -> bool {
         self.mcu.starts_with("STM32") && profile(self.mcu).is_none()
     }
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
+        if matches!(self.driver, "v7m" | "v7em") {
+            return reset::timer(self);
+        }
         match (self.driver, variant(self.mcu)?.budget_timer) {
             ("f407" | "g474" | "h743", 5) if self.protected && self.irq_count > 50 => Some(("TIM5", 50)),
             ("g474", 2) if self.protected && self.irq_count > 28 => Some(("TIM2", 28)),
@@ -889,7 +910,7 @@ mod tests {
     }
 
     #[test]
-    fn cubemx_target_profile_validates_bounds_and_never_grants_protected() {
+    fn unreviewed_cubemx_target_profile_does_not_grant_protected() {
         let valid = TargetProfile {
             source: "cubemx".into(),
             family: "STM32L4".into(),

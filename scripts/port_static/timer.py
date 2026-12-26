@@ -45,7 +45,9 @@ def clocks(tree, timer):
     variants = [(attrs(n), compact(field(n, "value"))) for n in walk(cfg, "const_item")
                 if compact(field(n, "name")) == "CLOCK"]
     names = ("f407", "g474", "h743")
-    require(variants == [([f"#[cfg(ss_{driver})]"], f"Clock::{driver.upper()}") for driver in names],
+    selectors = [([f"#[cfg(ss_{driver})]"], f"Clock::{driver.upper()}") for driver in names]
+    selectors.append((["#[cfg(any(ss_v7m,ss_v7em))]"], "super::RESET_COMPARE"))
+    require(variants == selectors and "staticCOMPARE:[u32;8]=CLOCK.binding();" in compact(cfg),
             "Cortex-M clock selector mismatch")
     addresses = {}
     for driver in names:

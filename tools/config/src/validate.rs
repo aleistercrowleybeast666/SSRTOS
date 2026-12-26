@@ -325,12 +325,25 @@ impl Project {
             return Err(error(
                 "SS407",
                 "mode",
-                if !chip.mpu {
+                if chip.cubemx_standard() {
+                    "no matching reviewed MPU, compare, memory and reset-clock binding for this target. Check ss assess, the database revision and CMSIS identity"
+                } else if !chip.mpu {
                     "Protected requires MPU regions and unprivileged thread execution on this target"
                 } else {
                     "Protected requires a supported exception, budget timer and MPU context-switch port"
                 },
             ));
+        }
+        if protected && chip.cubemx_standard() {
+            if chip.compare_bank().is_none() {
+                return Err(error("SS407", "target", "no reviewed compare bank for this exact part"));
+            }
+            if !h.devices.is_empty() || !h.bindings.is_empty() || !h.external.is_empty()
+                || h.vendor.is_some() || h.sdram.is_some() || h.icache || h.dcache || !h.remap.is_empty()
+            {
+                return Err(error("SS407", "devices",
+                    "reset-clock Protected supports CPU, MPU and exclusive compare only. Board devices, vendor code, remaps and caches require a reviewed adapter"));
+            }
         }
         if protected && k.tickless {
             return Err(error(

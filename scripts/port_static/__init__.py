@@ -46,6 +46,7 @@ REFERENCES = {
 def paths(root: Path):
     yield from ("Cargo.toml", "core/Cargo.toml", "kernel/Cargo.toml",
                 "tools/config/src/chip.rs", "tools/config/src/chip/variants.rs", "tools/config/src/validate.rs",
+                "tools/config/src/chip/reset.rs", "tools/config/src/chip/reset/parts.rs",
                 "tools/cli/src/build.rs", "tools/cli/src/gen/selection.rs",
                 "arch/arm/Cargo.toml", "platform/stm32/Cargo.toml", "driver/Cargo.toml",
                 "arch/arm/entry.S", "arch/arm/syscalls.S", "arch/arm/media.S", "arch/arm/link.ld.in")

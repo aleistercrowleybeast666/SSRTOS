@@ -5,12 +5,22 @@ use std::{fs, io::Write, path::Path};
 /// The smallest stock O0 Protected image exceeds 32 KiB on the G431.
 /// Keep this scoped to starter selection. The linker checks custom images.
 pub(super) fn starter_limit(part: &ss_config::chip::Chip<'_>, template: &str) -> Option<&'static str> {
-    (part.g4_category() == 2 && part.flash_bytes == 32 * 1024 && template == "protected_small")
-        .then_some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template")
+    if part.g4_category() == 2 && part.flash_bytes == 32 * 1024 && matches!(template, "protected_small" | "protected_app") {
+        return Some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template");
+    }
+    if part.cubemx_standard() && part.protected && template == "protected_app" && protected_template(part) == "protected_small" {
+        return Some("SS015 use protected_small on this part for the 4 KiB MPU partition and Protected O0 image");
+    }
+    None
 }
 
 pub(super) fn protected_template(part: &ss_config::chip::Chip<'_>) -> &'static str {
-    if part.g4_category() == 2 { "protected_small" } else { "protected_app" }
+    if part.g4_category() == 2 || (part.cubemx_standard()
+        && (part.flash_bytes < 128 * 1024 || part.ram_bytes < 48 * 1024)) {
+        "protected_small"
+    } else {
+        "protected_app"
+    }
 }
 
 /// Normalize command-line part names only. Never rewrite an existing project.
@@ -31,7 +41,7 @@ pub(crate) fn requested_part(name: &str) -> &str {
 
 pub(crate) fn native_inputs(args: &crate::args::Args<'_>) -> Fallible<()> {
     if args.has("--pack") || args.has("--header") {
-        return Err("SS003 --pack and --header refine CubeMX Standard targets only. Use ss vendor after creating a native project".into());
+        return Err("SS003 --pack and --header refine CubeMX targets only. Use ss vendor after creating a native project".into());
     }
     Ok(())
 }
@@ -40,12 +50,12 @@ pub(crate) fn native_inputs(args: &crate::args::Args<'_>) -> Fallible<()> {
 /// to activate a peripheral or apply a custom clock and then discard it.
 pub(crate) fn cubemx_ioc_options(args: &crate::args::Args<'_>) -> Fallible<()> {
     if ["--enable", "--endpoints", "--owner"].iter().any(|k| args.has(k)) {
-        return Err("SS622 CubeMX Standard targets have no compiled native peripheral drivers. Create the Standard project first and attach local HAL/LL drivers via ss vendor".into());
+        return Err("SS622 CubeMX reset-clock targets have no compiled native peripheral drivers. Create the Standard project first and attach local HAL/LL drivers via ss vendor".into());
     }
     if ["--ldo", "--hse-hz", "--lse-hz", "--hse-mode", "--lse-mode", "--pll-source", "--vdd-min-mv", "--usb-power"]
         .iter().any(|k| args.has(k))
     {
-        return Err("SS614 CubeMX Standard uses the reset clock only. Remove explicit clock and power overrides".into());
+        return Err("SS614 CubeMX targets use the reset clock only. Remove explicit clock and power overrides".into());
     }
     Ok(())
 }
@@ -104,29 +114,43 @@ pub(crate) fn cubemx_hardware(
     })
 }
 
+/// A lower reset frequency needs a coarser starter tick. This is an initial
+/// configuration, never applied to an existing user project or a native port.
+pub(super) fn reset_starter_tick(hz: u32) -> u32 {
+    match hz {
+        0..=2_097_000 => 50,
+        2_097_001..=4_000_000 => 100,
+        4_000_001..=8_000_000 => 250,
+        _ => 1000,
+    }
+}
+
 pub(crate) fn cubemx_starter(
     template: &str,
-    project: &Project,
-    hw: ss_config::Hardware,
-) -> Fallible<ss_config::Hardware> {
+    project: &mut Project,
+    mut hw: ss_config::Hardware,
+) -> Fallible<()> {
     if project.system.mode == ss_config::Mode::Protected {
-        return Err(
-            "SS407 Protected mode requires a reviewed Tier A Native MCU with MPU and hardware budget compare timer"
-                .into(),
-        );
+        let part = hw.chip()?;
+        if !part.protected || part.compare_bank().is_none() {
+            return Err("SS407 no matching reviewed reset-clock Protected port for this part, database and CMSIS identity".into());
+        }
+        if let Some(why) = starter_limit(&part, template) {
+            return Err(why.into());
+        }
+        if matches!(template, "protected_app" | "protected_small") {
+            project.system.kernel.tick_hz = reset_starter_tick(hw.cpu_hz);
+        }
+        hw.board = hw.board.replace("Standard", "Protected");
     }
     if !pin_free(template, project) {
         return Err(format!(
-            "SS015 {template} requires compiled native board peripherals; CubeMX Standard targets support pin-free Standard templates"
-        )
-        .into());
+            "SS015 {template} requires compiled native board peripherals. Select a pin-free template for this target"
+        ).into());
     }
-    let candidate = Project {
-        system: project.system.clone(),
-        hardware: hw,
-    };
-    candidate.validate()?;
-    Ok(candidate.hardware)
+    project.hardware = hw;
+    project.validate()?;
+    Ok(())
 }
 
 pub(crate) fn cubemx_candidate(
@@ -138,12 +162,15 @@ pub(crate) fn cubemx_candidate(
     let check = || -> Fallible<Value> {
         cubemx_ioc_options(args)?;
         let mut p = Project::read(&root.join("examples").join(template))?;
-        p.hardware = cubemx_starter(template, &p, hw.clone())?;
+        cubemx_starter(template, &mut p, hw.clone())?;
         Ok(json!({
             "status": "PASS",
             "template": template,
             "mode": p.system.mode,
-            "scope": "CubeMX Standard starter configuration only; attach local HAL/LL via ss vendor for peripherals",
+            "tick_hz":p.system.kernel.tick_hz,
+            "scope": if p.system.mode == ss_config::Mode::Protected {
+                "reviewed reset-clock CPU, MPU and exclusive budget timer only. No board device drivers or HAL/LL"
+            } else { "CubeMX Standard starter configuration only. Attach local HAL/LL via ss vendor for peripherals" },
             "grants": p.system.apps.iter().map(|a| (&a.name, &a.permissions)).collect::<std::collections::BTreeMap<_, _>>()
         }))
     };

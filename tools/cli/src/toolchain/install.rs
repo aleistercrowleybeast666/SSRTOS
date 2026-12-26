@@ -7,6 +7,7 @@ use std::{io::Read, process::Stdio};
 const TARGETS: &[&str] = &[
     "thumbv6m-none-eabi",
     "thumbv7m-none-eabi",
+    "thumbv7em-none-eabi",
     "thumbv7em-none-eabihf",
     "thumbv8m.base-none-eabi",
     "thumbv8m.main-none-eabihf",
