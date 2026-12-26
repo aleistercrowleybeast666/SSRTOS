@@ -35,7 +35,7 @@ def version(root):
     return compiler.stdout.strip()
 
 
-def compile_lib(root, tmp, target, folder, features, enabled):
+def compile_lib(root, tmp, target, folder, features, enabled, irq=None):
     pkg = manifest(root, folder + "/Cargo.toml")
     deps = {name: {"workspace": True} for name in LIBRARIES[folder]}
     require(pkg.get("dependencies", {}) == deps, f"library dependency drift: {folder}")
@@ -44,6 +44,12 @@ def compile_lib(root, tmp, target, folder, features, enabled):
     flags = ["--edition=2021", "--target", target, "--crate-name", crate, "--crate-type=lib",
              "--emit=metadata", "-Copt-level=0", "-Clto=off", "-Cpanic=abort", "-Dwarnings",
              "--check-cfg", "cfg(test)", "-Ldependency=."]
+    if folder == "platform/stm32":
+        declared = pkg["lints"]["rust"]["unexpected_cfgs"]["check-cfg"]
+        require(declared == ['cfg(ss_budget_irq, values("27", "46", "54"))'], "unexpected budget selector")
+        flags.extend(["--check-cfg", declared[0]])
+        if irq is not None:
+            flags.extend(["--cfg", f'ss_budget_irq="{irq}"'])
     if features:
         values = ",".join(f'"{f}"' for f in features)
         flags.extend(["--check-cfg", f"cfg(feature,values({values}))"])
@@ -72,5 +78,9 @@ def check(root, target):
             if features:
                 options[package] = features
                 compile_lib(root, Path(tmp), target, package, features, features)
+            if package == "platform/stm32":
+                for irq in (27, 46, 54):
+                    selected = ["budget-tim2"] if irq == 27 else []
+                    compile_lib(root, Path(tmp), target, package, features, selected, irq)
     return {"rustc": compiler, "target": target, "libraries": list(LIBRARIES),
             "default_and_all_features": options, "emit": "metadata"}

@@ -1,10 +1,10 @@
-//! Protected reserves TIM5 CH1 (IRQ 50) or G4 TIM2 CH1 (IRQ 28). Neither connects to
+//! Protected reserves TIM5 or TIM2 CH1 with a part-specific NVIC line. Neither connects to
 //! a pad or to DMA. Accept reset clocks or the exact verified static board plan.
 //! Callers serialize these operations in Handler mode under PRIMASK.
 use super::{f407, g474, h743, Registers};
 use ss_core::{Ss, SsResult};
 
-// RM0440 G4 parts without TIM5 use the other 32-bit APB1 timer.
+// Only the audited 32-bit counter and vector combinations are selectable.
 // Keep a single compiled instance. The compiler selects it from the chip table.
 #[cfg(not(feature = "budget-tim2"))]
 mod wiring {
@@ -13,8 +13,14 @@ mod wiring {
     pub(super) const ISER: u32 = 0xe000_e104;
     pub(super) const ISPR: u32 = 0xe000_e204;
     pub(super) const ICPR: u32 = 0xe000_e284;
-    pub(super) const IPR: u32 = 0xe000_e400 + 50;
-    pub(super) const IRQ: u32 = 1 << (50 - 32);
+    #[cfg(ss_budget_irq = "46")]
+    const LINE: u32 = 46;
+    #[cfg(ss_budget_irq = "54")]
+    const LINE: u32 = 54;
+    #[cfg(not(any(ss_budget_irq = "46", ss_budget_irq = "54")))]
+    const LINE: u32 = 50;
+    pub(super) const IPR: u32 = 0xe000_e400 + LINE;
+    pub(super) const IRQ: u32 = 1 << (LINE - 32);
 }
 #[cfg(feature = "budget-tim2")]
 mod wiring {
@@ -23,8 +29,12 @@ mod wiring {
     pub(super) const ISER: u32 = 0xe000_e100;
     pub(super) const ISPR: u32 = 0xe000_e200;
     pub(super) const ICPR: u32 = 0xe000_e280;
-    pub(super) const IPR: u32 = 0xe000_e400 + 28;
-    pub(super) const IRQ: u32 = 1 << 28;
+    #[cfg(ss_budget_irq = "27")]
+    const LINE: u32 = 27;
+    #[cfg(not(ss_budget_irq = "27"))]
+    const LINE: u32 = 28;
+    pub(super) const IPR: u32 = 0xe000_e400 + LINE;
+    pub(super) const IRQ: u32 = 1 << LINE;
 }
 use wiring::*;
 
@@ -36,10 +46,30 @@ const CCR1: u32 = BASE + 0x34;
 const CC1: u32 = 1 << 1;
 
 #[derive(Clone, Copy)]
+#[repr(u32)]
 pub enum Clock {
-    F407,
-    G474,
-    H743,
+    F407 = 1,
+    G474 = 2,
+    H743 = 3,
+    F3 = 4,
+    L1 = 5,
+    L4 = 6,
+    H7ab = 7,
+    H7rs = 8,
+    Wle = 9,
+    Wb = 10,
+}
+
+// L4 and WLE choose the reset range in CSR until MSIRGSEL switches
+// control to CR. Check the live source and both CPU/APB1 dividers.
+fn msi4(io: &mut impl Registers, rcc: u32, has_csr: bool) -> bool {
+    let cr = io.read(rcc);
+    let range = if has_csr && cr & 8 == 0 {
+        (io.read(rcc + 0x94) >> 8) & 15
+    } else {
+        (cr >> 4) & 15
+    };
+    cr & 3 == 3 && range == 6 && io.read(rcc + 8) & 0x7fc == 0
 }
 
 impl Clock {
@@ -47,11 +77,28 @@ impl Clock {
         let correct = match self {
             Self::F407 => io.read(f407::RCC + 8) & 0x1cfc == 0,
             Self::G474 => io.read(g474::RCC + 8) & 0x7fc == 4,
-            Self::H743 => {
+            Self::F3 => io.read(0x4002_1000) & 3 == 3 && io.read(0x4002_1004) & 0x7fc == 0,
+            Self::L1 => {
+                io.read(0x4002_3800) & 0x300 == 0x300
+                    && io.read(0x4002_3804) & 0xe000 == 0xa000
+                    && io.read(0x4002_3808) & 0x7fc == 0
+            }
+            Self::L4 => msi4(io, 0x4002_1000, true),
+            Self::Wle => msi4(io, 0x5800_0000, true),
+            // CPU2 remains held in reset. Never start a wireless stack.
+            Self::Wb => msi4(io, 0x5800_0000, false) && io.read(0x5800_040c) & 0x8000 == 0,
+            Self::H743 | Self::H7ab => {
                 io.read(h743::RCC) & 0x1c == 4
                     && io.read(h743::RCC + 0x10) & 0x38 == 0
                     && io.read(h743::RCC + 0x18) & 0xf0f == 0
                     && io.read(h743::RCC + 0x1c) & 0x70 == 0
+            }
+            Self::H7rs => {
+                io.read(h743::RCC) & 0x1c == 4
+                    && io.read(h743::RCC + 0x10) & 0x38 == 0
+                    && io.read(h743::RCC + 0x18) & 0xf == 0
+                    && io.read(h743::RCC + 0x1c) & 0xf == 0
+                    && io.read(h743::RCC + 0x20) & 7 == 0
             }
         };
         if correct {
@@ -61,12 +108,33 @@ impl Clock {
         }
     }
 
-    fn registers(self) -> (u32, u32, u32) {
+    const fn registers(self) -> (u32, u32, u32) {
         match self {
             Self::F407 => (f407::RCC + 0x40, f407::RCC + 0x20, 0xe004_2008),
             Self::G474 => (g474::RCC + 0x58, g474::RCC + 0x38, 0xe004_2008),
             Self::H743 => (h743::RCC + 0xe8, h743::RCC + 0x90, 0x5c00_103c),
+            Self::F3 => (0x4002_101c, 0x4002_1010, 0xe004_2008),
+            Self::L1 => (0x4002_3824, 0x4002_3818, 0xe004_2008),
+            Self::L4 => (0x4002_1058, 0x4002_1038, 0xe004_2008),
+            Self::H7ab | Self::H7rs => (0x5802_4548, 0x5802_4490, 0x5c00_103c),
+            Self::Wle | Self::Wb => (0x5800_0058, 0x5800_0038, 0xe004_203c),
         }
+    }
+
+    /// Linked descriptor derived from the constants used by the timer code.
+    /// The host verifier checks it against an independently decoded port.
+    pub const fn binding(self) -> [u32; 8] {
+        let (enable, reset, freeze) = self.registers();
+        [
+            self as u32,
+            BASE,
+            GATE,
+            enable,
+            reset,
+            freeze,
+            IPR - 0xe000_e400,
+            IRQ,
+        ]
     }
 
     pub fn init(self, io: &mut impl Registers) -> Ss {
@@ -97,6 +165,10 @@ impl Clock {
         io.write(BASE + 0x18, 0); // CCMR1: frozen output compare
         io.write(BASE + 0x28, 0); // PSC
         io.write(BASE + 0x2c, u32::MAX);
+        // The 32-count boot probe alone would also pass on a 16-bit timer.
+        if io.read(BASE + 0x2c) != u32::MAX {
+            return Err(SsResult::State);
+        }
         io.write(BASE + 0x14, 1); // EGR.UG loads PSC and resets CNT
         io.write(CCR1, 32);
         io.write(SR, 0);
@@ -182,9 +254,98 @@ mod tests {
     }
 
     #[test]
-    fn g4_has_one_selected_gate_and_one_irq_even_for_large_grants() {
+    fn reviewed_reset_ports_reject_clock_drift_before_mmio_writes() {
+        let cases: &[(Clock, &[(u32, u32)], &[(u32, u32)])] = &[
+            (
+                Clock::F3,
+                &[(0x4002_1000, 3)],
+                &[(0x4002_1000, 2), (0x4002_1004, 4), (0x4002_1004, 0x100)],
+            ),
+            (
+                Clock::L1,
+                &[(0x4002_3800, 0x300), (0x4002_3804, 0xa000)],
+                &[
+                    (0x4002_3800, 0x200),
+                    (0x4002_3804, 0x2000),
+                    (0x4002_3808, 0x10),
+                ],
+            ),
+            (
+                Clock::L4,
+                &[(0x4002_1000, 3), (0x4002_1094, 0x600)],
+                &[(0x4002_1000, 8), (0x4002_1094, 0x100), (0x4002_1008, 0x400)],
+            ),
+            (
+                Clock::L4,
+                &[(0x4002_1000, 0x6b)],
+                &[(0x4002_1000, 0x10), (0x4002_1008, 4)],
+            ),
+            (
+                Clock::Wle,
+                &[(0x5800_0000, 3), (0x5800_0094, 0x600)],
+                &[(0x5800_0000, 2), (0x5800_0094, 0x200), (0x5800_0008, 0x80)],
+            ),
+            (
+                Clock::Wb,
+                &[(0x5800_0000, 0x63)],
+                &[(0x5800_0000, 0x10), (0x5800_0008, 4), (0x5800_040c, 0x8000)],
+            ),
+            (
+                Clock::H7ab,
+                &[(h743::RCC, 4)],
+                &[(h743::RCC + 0x1c, 0x40), (h743::RCC + 0x18, 0x800)],
+            ),
+            (
+                Clock::H7rs,
+                &[(h743::RCC, 4)],
+                &[
+                    (h743::RCC, 8),
+                    (h743::RCC + 0x10, 8),
+                    (h743::RCC + 0x18, 8),
+                    (h743::RCC + 0x1c, 8),
+                    (h743::RCC + 0x20, 4),
+                ],
+            ),
+        ];
+        for &(clock, valid, changes) in cases {
+            let mut m = Model::default();
+            m.map.extend(valid.iter().copied());
+            clock.check(&mut m).unwrap();
+            for &(address, mask) in changes {
+                *m.map.entry(address).or_default() ^= mask;
+                assert_eq!(clock.init(&mut m), Err(SsResult::State));
+                assert_eq!(m.writes, 0);
+                *m.map.entry(address).or_default() ^= mask;
+            }
+            m.sequence.insert(SR, [CC1].into());
+            m.map.insert(CNT, 40);
+            clock.init(&mut m).unwrap();
+            let [_, base, gate, en, rst, freeze, vec, irq] = clock.binding();
+            assert_eq!((base, gate, irq), (BASE, GATE, 1 << (vec % 32)));
+            assert_eq!((m.map[&en], m.map[&rst], m.map[&freeze]), (gate, 0, gate));
+            assert_eq!(m.map[&(0xe000_e100 + vec / 32 * 4)], irq);
+        }
+    }
+
+    #[test]
+    fn truncated_reload_is_rejected_before_start_or_interrupt_enable() {
         let mut m = Model::default();
-        let (base, mask, line, other) = if cfg!(feature = "budget-tim2") {
+        m.sequence.insert(BASE + 0x2c, [0xffff].into());
+        assert_eq!(Clock::F407.init(&mut m), Err(SsResult::State));
+        assert_eq!(m.map[&CR1], 0);
+        assert!(!m.map.contains_key(&ISER));
+    }
+
+    #[test]
+    fn selected_gate_and_irq_even_for_large_grants() {
+        let mut m = Model::default();
+        let (base, mask, line, other) = if cfg!(ss_budget_irq = "27") {
+            (0x4000_0000, 1, 27u32, 0x4000_0c00)
+        } else if cfg!(ss_budget_irq = "46") {
+            (0x4000_0c00, 8, 46u32, 0x4000_0000)
+        } else if cfg!(ss_budget_irq = "54") {
+            (0x4000_0c00, 8, 54u32, 0x4000_0000)
+        } else if cfg!(feature = "budget-tim2") {
             (0x4000_0000, 1, 28u32, 0x4000_0c00)
         } else {
             (0x4000_0c00, 8, 50u32, 0x4000_0000)
@@ -201,7 +362,10 @@ mod tests {
         assert_eq!(m.map[&(base + 0x34)], 0x1_9234);
         disarm(&mut m);
         assert_eq!(m.map[&(base + 0x0c)], 0);
-        assert!(m.map.keys().all(|&addr| !(other..other + 0x400).contains(&addr)));
+        assert!(m
+            .map
+            .keys()
+            .all(|&addr| !(other..other + 0x400).contains(&addr)));
     }
 
     #[test]

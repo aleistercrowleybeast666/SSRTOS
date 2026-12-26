@@ -3,26 +3,38 @@ from . import require
 from .source import attrs, compact, field, item, number, require_sequence, single, text, walk
 
 
-def constants(timer, alt):
+def constants(timer, line):
+    alt = line in (27, 28)
     values={"u32::MAX":0xffffffff}
     blocks=[n for n in timer.named_children if n.type=="mod_item" and text(field(n,"name"))=="wiring"]
     require([attrs(n) for n in blocks]==[['#[cfg(not(feature="budget-tim2"))]'],['#[cfg(feature="budget-tim2")]']],
             "invalid budget wiring choice")
     require("usewiring::*;" in compact(timer),"missing budget wiring")
+    expected_lines = ([(27,'#[cfg(ss_budget_irq="27")]'), (28,'#[cfg(not(ss_budget_irq="27"))]')] if alt else
+        [(46,'#[cfg(ss_budget_irq="46")]'), (54,'#[cfg(ss_budget_irq="54")]'),
+         (50,'#[cfg(not(any(ss_budget_irq="46",ss_budget_irq="54")))]')])
+    found = []
     for scope in (field(blocks[int(alt)],"body"),timer):
         for node in scope.named_children:
             if node.type=="const_item":
                 name=text(field(node,"name"))
+                if name == "LINE":
+                    n = number(field(node, "value"))
+                    found.append((n, single(attrs(node), "IRQ selection")))
+                    if n == line:
+                        values[name] = n
+                    continue
                 require(name not in values and not attrs(node),"unexpected timer constant")
                 values[name]=number(field(node,"value"),values)
+    require(found == expected_lines, "unreviewed budget timer IRQ mapping")
     target="TIM2" if alt else "TIM5"
     base=0x40000000 if alt else 0x40000c00
     expected={"BASE":base,"CR1":base,"DIER":base+0xc,"SR":base+0x10,
               "CNT":base+0x24,"CCR1":base+0x34,"CC1":2}
     if alt:
-        expected.update(GATE=1,ISER=0xe000e100,ISPR=0xe000e200,ICPR=0xe000e280,IPR=0xe000e41c,IRQ=1<<28)
+        expected.update(GATE=1,ISER=0xe000e100,ISPR=0xe000e200,ICPR=0xe000e280,IPR=0xe000e400+line,IRQ=1<<line)
     else:
-        expected.update(GATE=8,ISER=0xe000e104,ISPR=0xe000e204,ICPR=0xe000e284,IPR=0xe000e432,IRQ=1<<18)
+        expected.update(GATE=8,ISER=0xe000e104,ISPR=0xe000e204,ICPR=0xe000e284,IPR=0xe000e400+line,IRQ=1<<(line-32))
     for name,want in expected.items():
         require(values.get(name)==want,f"{target} {name}: expected {want:#x}")
     return values
@@ -52,7 +64,13 @@ def clocks(tree, timer):
         banks[key] = tuple(number(n, addresses) for n in field(arm, "value").named_children)
     require(banks == {"Self::F407": (0x40023840, 0x40023820, 0xe0042008),
                       "Self::G474": (0x40021058, 0x40021038, 0xe0042008),
-                      "Self::H743": (0x580244e8, 0x58024490, 0x5c00103c)}, "TIM5 clock/reset bank drift")
+                      "Self::H743": (0x580244e8, 0x58024490, 0x5c00103c),
+                      "Self::F3": (0x4002101c, 0x40021010, 0xe0042008),
+                      "Self::L1": (0x40023824, 0x40023818, 0xe0042008),
+                      "Self::L4": (0x40021058, 0x40021038, 0xe0042008),
+                      "Self::H7ab|Self::H7rs": (0x58024548, 0x58024490, 0x5c00103c),
+                      "Self::Wle|Self::Wb": (0x58000058, 0x58000038, 0xe004203c)},
+            "budget timer clock/reset bank drift")
     require_sequence(item(cfg, "periods_due"), ["ss_stm32::clock::matches(&mutio::Io,&CLOCK_CHECKS)",
                     "CLOCK.check(&mutio::Io)", "self.quota.wall.due(stamp(),BUDGET_COUNTS)"])
     require_sequence(item(cfg, "init"), ["CLOCK.init_configured(&mutio::Io,&CLOCK_CHECKS)", "CLOCK.init(&mutio::Io)"])
@@ -66,7 +84,10 @@ def init(timer, values):
     fn = item(timer, "start_counter")
     calls = list(walk(fn, "call_expression"))
     require_sequence(fn, ["io.update(enable,0,GATE)", "io.update(reset,0,GATE)",
-                          "io.update(reset,GATE,0)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
+                          "io.update(reset,GATE,0)", "io.write(BASE+0x2c,u32::MAX)",
+                          "io.read(BASE+0x2c)", "io.write(BASE+0x14,1)", "disarm(io)", "io.write_byte(IPR,0x60)", "io.write(ISER,IRQ)"])
+    require("ifio.read(BASE+0x2c)!=u32::MAX{returnErr(SsResult::State);}" in compact(fn),
+            "a truncated timer must fail before start")
     writes = []
     for call in calls:
         if compact(field(call, "function")) in ("io.write", "io.write_byte"):
@@ -100,8 +121,8 @@ def edge(timer):
 
 def check(tree):
     timer = tree("platform/stm32/src/budget.rs")
-    for alternate in (False,True):
-        init(timer, constants(timer,alternate))
+    for line in (27, 28, 46, 50, 54):
+        init(timer, constants(timer, line))
     edge(timer)
     clocks(tree, timer)
     rt = tree("arch/arm/runtime.rs")
@@ -109,5 +130,5 @@ def check(tree):
                                                "write(0xe000_ed20,0x80ff_0000)", "quota::init()"])
     require_sequence(item(rt, "ss_arch_switch"), ["rt.end_interval(quota::End::Switch)", "rt.choose()"])
     require_sequence(item(rt, "ss_arch_tick"), ["rt.end_interval(quota::End::Tick)", "rt.periods_due()"])
-    return {"irq": 50, "alternate_g4_irq":28, "channel": 1, "counter_bits": 32,
+    return {"irq": 50, "alternate_g4_irq":28, "reviewed_irqs":[27,28,46,50,54], "channel": 1, "counter_bits": 32,
             "priority_bytes": {"svc": 64, "budget": 96, "systick": 128, "pendsv": 255}}
