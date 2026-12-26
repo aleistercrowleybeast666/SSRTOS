@@ -16,6 +16,8 @@ Use `python tests/acceptance/scope.py --assess Protected` for the shared referen
 
 Download and open the [offline STM32 selector](STM32_MODES.html) to filter parts and check the evidence for a given template. Use **Installed platforms** in SSStudio or run `ss stm32 modes --filter G474 --json`. The SDK recognizes 2,442 Cortex-M order references from DB.6.0.150. The four choices mean below the minimum, Standard only, Protected capable, and Protected with a historical board record. The last two also support Standard. Use `ss assess --mcu STM32G474RET6 --json` for the recommended template and its limits. For an IOC or an existing project, run `ss assess board.ioc --json` or `ss assess . --json`. Always check the actual image with `ss build .` and `ss verify .`.
 
+For F4, G4 and H7, **Matched starters** in the selector compares each compiled starter with a reference of the same group. It checks the entire BIN except the separately verified 32-byte configuration digest, plus the load and protection layout. The [scope table](STM32_REFERENCE.md) separates the comparison from [board observations](../tests/alpha/PORT_NIGHT.md). Check the actual package, peripheral instance, DMA route and clock. A matching starter carries no peripheral grants.
+
 The reset-clock Protected port provides a single active CPU, an MPU and a dedicated budget timer. It grants no peripheral access. Use Standard for generic HAL/LL calls. M33 needs a matching single-domain boot. For supported dual-core parts the other core must have stayed stopped since cold reset. Historical G474RE data used an RC-sized link profile. A new board needs a fresh check. See the [port conditions](PROTECTED_PORTS.md) and [support table](STM32_SUPPORT.md).
 
 ## Which package do I need?

@@ -1,0 +1,62 @@
+# STM32 代表验证的适用范围
+
+这份表回答哪些平台软件可以共用一块代表板的试验。先按[离线选型页](STM32_MODES.html)查完整料号。普通开发仍用 `ss assess .` 和 `ss verify .` 核对本工程。
+
+## 这一版的边界
+
+- **代表实测**仅限 F407VET6、G474RET6、H743ZIT6 的明确配置和记录。三块 F407 仍算一种型号。G474 的早期计费镜像按 RC 容量编译，新板是保留引导程序的独立应用通信台架。
+- **同组软件**要求原生适配、处理器、浮点 ABI、时钟源、RAM、向量表、预算比较器与入口约束一致。仅在逐料号比对成功后引用代表的共同代码路径。模板的 Flash 窗口限前 128 KiB，应用无外设授权，缓存关闭。实际板级和应用级结论不会继承。
+- **差异适配**仍可选 Protected。需要单独核对所列差异。通用复位适配仅提供单核、复位时钟、MPU、预算和内核服务。仅 Standard 的条目不适用 Protected。
+
+前表按三个具体子系列，后表按整个系列。两表有包含关系。已比对一致含各组参考配置自身，只计软件。
+
+| 范围 | 目录 | 可选 Protected | 已独立链接 | 同组候选 | 已比对一致 | 原生有差异 | 通用复位适配 | 仅 Standard |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| F407 | 8 | 8 | 1 | 6 | 1 | 0 | 2 | 0 |
+| G474 | 25 | 25 | 25 | 18 | 18 | 0 | 7 | 0 |
+| H743 | 16 | 16 | 1 | 8 | 1 | 0 | 8 | 0 |
+
+| 范围 | 目录 | 可选 Protected | 已独立链接 | 同组候选 | 已比对一致 | 原生有差异 | 通用复位适配 | 仅 Standard |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| F4 | 211 | 211 | 16 | 18 | 4 | 18 | 175 | 0 |
+| G4 | 182 | 168 | 42 | 48 | 21 | 51 | 69 | 14 |
+| H7 | 200 | 200 | 10 | 15 | 3 | 8 | 177 | 0 |
+| 合计 | 593 | 579 | 68 | 81 | 28 | 77 | 421 | 14 |
+
+已独立链接含[布局代表](../tests/engineering/protected-layouts.json)和[补充料号](../tests/engineering/protected-orders.json)，每个独立制品只计一次。没有用代表填补尚未构建的部分。
+
+## 软件比对方法
+
+同组候选的每个工程单独生成、构建、校验和检查。对照[逐项摘要](../tests/engineering/reference-images.json)时，先检查各自的原始硬件配置、系统配置、ELF、BIN 和 HEX，再确认 ELF 的向量长度与只读非执行段 `.ss_config`。其 44 字节中的前 12 字节含格式和保护标志，必须原样一致。后 32 字节是各自已验证的工程摘要。只在主机内存中排除这 32 字节，逐字节对比其余全部 BIN，包括向量、代码、常量、初始数据和间隙。
+
+另比对每个独立检查器的完整报告。仅删除四个工件或配置摘要，并处理[已记录的空字段差异](../tests/engineering/port-recheck.json)。装载地址、保护区、内存、应用、时钟及计费字段都参与比较。不同制品仍有独立身份。此结论不等于代表板运行的双应用诊断镜像与起步模板相同。
+
+| 同组候选 | 控制器名交集 | 各型号相对代表的目录差异 |
+|---|---|---|
+| F405、F407、F415、F417 | 38 | 18 条同名集合一致 |
+| G473、G474、G483、G484 | 42 | 8 条同名集合一致，24 条多 SPI4，16 条少 UART4/UART5 |
+| H743、H750、H753 | 52 | 11 条同名集合一致，4 条少 FMC/SPI5 |
+
+交集只比对 SSRTOS 原生目录中的控制器名，不能用作驱动可用数量。厂商资料定义芯片功能与引脚选项。SSRTOS 维护平台映射、驱动和权限检查。使用者确认封装、接线、时钟与应用需求。引脚、电气特性、未测试通道、控制器的全部模式及 DMA 请求不随同组复用。
+
+## 对照哪些硬件事实
+
+- F4 按 [F405/407 数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=34)、[F415/417 数据手册](https://www.st.com/resource/en/datasheet/stm32f417vg.pdf#page=34)及 [ES0182 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf)划分。F401、F411 的向量表不同，即使有 TIM5 也单列。
+- G4 对照 [G473](https://www.st.com/resource/en/datasheet/stm32g473re.pdf)、[G474](https://www.st.com/resource/en/datasheet/stm32g474re.pdf)、[G483](https://www.st.com/resource/en/datasheet/stm32g483re.pdf)、[G484](https://www.st.com/resource/en/datasheet/stm32g484re.pdf) 及 [ES0430 勘误](https://www.st.com/resource/en/errata_sheet/es0430-stm32g471xx473xx474xx483xx484xx-device-errata-stmicroelectronics.pdf)。预算路径使用 TIM5，不将采用 TIM2 的 G431、G441、G471、G491 和 G4A1 并入。
+- H7 对照 [H742/743](https://www.st.com/resource/en/datasheet/stm32h743zi.pdf)、[H750](https://www.st.com/resource/en/datasheet/stm32h750vb.pdf)、[H753](https://www.st.com/resource/en/datasheet/stm32h753zi.pdf) 及 [ES0392 勘误](https://www.st.com/resource/en/errata_sheet/es0392-stm32h742x743xig-st32h750xb-and-stm32h753xi-device-errata-stmicroelectronics.pdf)。H742 主 RAM 容量有差异，双核 H745/747/755/757 另有[启动约束](https://www.st.com/resource/en/reference_manual/rm0399-stm32h745755-and-stm32h747757-advanced-armbased-32bit-mcus-stmicroelectronics.pdf)。
+
+系列划分结合[本版芯片表](../platform/stm32/silicon.toml)、[原生变体](../platform/stm32/variants.toml)与上述手册。具体硅版本仍需复查适用勘误，不能由同一本手册直接推导等价。
+
+## 需要重新试验的情况
+
+更换使用的外设 IP、DMA 路径、预算定时器、向量范围、时钟源、启动布局、第二核心状态、缓存或链接内存时，保留无关的公共内核检查，单独复核变化部分。新驱动或新型号要重新构建、对比，并对新增行为做对应代表试验。具体板的烧录、启动、外部通信、性能数据和故障现场始终属于原工况。
+
+原始台架入口为[计费](../tests/acceptance/checkpoints/B3.json)、[历史设备与恢复](../tests/acceptance/checkpoints/D8.json)、[有线诊断](../tests/alpha/PORT_NIGHT.md)和[独立应用通道](../tests/alpha/G474_APPLICATION.md)。硬件资料和模型都不能替代这些记录。
+
+维护者在仓库或完整 SDK 里可复核摘要与选型结果。持有原始制品时，可另执行最后一条做字节比对，目录使用各自的实际位置。
+
+```powershell
+python scripts/stm32_modes.py --check
+python tests/engineering/port_evidence.py --cli $cli
+python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache
+```

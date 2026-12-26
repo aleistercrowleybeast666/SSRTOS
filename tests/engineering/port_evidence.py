@@ -28,6 +28,58 @@ def negative(check, target, mutations):
     return len(mutations)
 
 
+def reference_controls(index, table, direct):
+    import stm32_reference as reference
+    from reference_images import same_payload
+    report = json.loads((catalog.LAB / "reference-images.json").read_bytes())
+    mapping = reference.plan(index, table)
+    assert len(mapping) == 593
+    for family, targets in zip(reference.FAMILIES, [(18, 18, 175, 0), (48, 51, 69, 14), (15, 8, 177, 0)], strict=True):
+        counts = [sum(x["kind"] == kind and k.startswith(family) for k, x in mapping.items())
+                  for kind in reference.KINDS]
+        assert counts == list(targets)
+    assert all(r["current_board"] == "UNKNOWN" for r in mapping.values())
+    assert {m for m in mapping if mapping[m]["kind"] == "common" and m.startswith("STM32G474")} == {
+        r["mcu"] for r in table["parts"] if r["mcu"].startswith("STM32G474")
+    }
+    for name, reason in (("STM32F411CCU6", "irq_count"), ("STM32G431RBT6", "budget_timer"),
+                         ("STM32H742BGT6", "ram_bytes"), ("STM32F407IEHx", "reset_port")):
+        assert reason in mapping[name]["delta"] and mapping[name]["kind"] != "common"
+    assert mapping["STM32G474CBT6"]["absent"] == ["UART4", "UART5"]
+    assert mapping["STM32G474QET6"]["extra"] == ["SPI4"]
+    assert mapping["STM32H743VIT6"]["absent"] == ["FMC", "SPI5"]
+    assert mapping["STM32G431C6T6"]["kind"] == "standard"
+    m = "STM32G474CET6"
+    anchor = "STM32G474RET6"
+    def verify(data):
+        return reference.verify_images(data, mapping, direct)
+    cases = [
+        (("physical",), "PASS"), (("status",), "FAIL"), (("missing",), [m]),
+        (("inputs", "silicon"), "0" * 64), (("inputs", "sdk"), "1" * 64),
+        (("images", m, "reference"), "STM32F407VET6"), (("images", m, "part"), anchor),
+        (("images", m, "checks"), 0), (("images", m, "offset"), 656),
+        (("images", m, "different_bytes"), 33),
+        (("images", m, "configuration"), report["images"][anchor]["configuration"]),
+        *((("images", m, k), report["images"]["STM32H743ZIT6"][k])
+          for k in ("hardware", "system", "elf", "binary", "program", "report"))]
+    n = negative(verify, report, cases)
+    # A new memory map, ABI, compare path or startup constraint must not
+    # borrow a good result merely by preserving the part prefix.
+    for key in reference.FIELDS:
+        revised = dict(index[m], **{key: "different"})
+        assert key in reference.differences(revised, index[anchor], {"driver":"g474"}, ("G474",))
+        n += 1
+    # Synthetic data only. Exercise the two edges of the sole exclusion.
+    a = bytes(range(96))
+    for i in (32, 63):
+        b = bytearray(a)
+        b[i] ^= 1
+        assert same_payload(a, b, 32) == 1
+    n += negative(lambda data: same_payload(bytes(data), a, 32), list(a),
+                  [((i,), 250) for i in (0, 31, 64, 95)])
+    return n
+
+
 def main():
     if not __debug__:
         raise SystemExit("enable assertions")
@@ -130,6 +182,7 @@ def main():
         ((0, "built"), previous[1]["built"]),
         *(((0, key), previous[1][key]) for key in ("hardware", "system", "elf", "binary")),
     ])
+    n += reference_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     first_build = builds["results"][0]["built"]
     other = order_record["results"][1]
     binding = order_record["results"][0][9]

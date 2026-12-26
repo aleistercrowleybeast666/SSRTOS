@@ -30,7 +30,8 @@ button:hover:not(:disabled),select:hover{border-color:var(--brand)}
 .filters strong{font:650 30px/1.25 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .filters button[aria-pressed=true]{background:var(--tint);color:var(--brand);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
 .tools input{min-width:0;flex:1 1 240px}
-.tools select{max-width:100%}
+.tools select{max-width:100%;min-width:0}
+@media(max-width:590px){.tools #reuse{flex-basis:52%}}
 #count{margin:14px 0 9px}
 .list{border:1px solid var(--border);border-radius:12px;background:var(--paper)}
 .head,.entry{display:grid;grid-template-columns:1.45fr 1.16fr .9fr 1.12fr 1.5fr 18px;align-items:center;gap:9px;padding:12px 18px}
@@ -45,12 +46,12 @@ button:hover:not(:disabled),select:hover{border-color:var(--brand)}
 .detail p{max-width:940px}
 .detail code{display:block;padding:9px 12px;background:var(--paper);border-radius:6px;font-family:Consolas,monospace;user-select:all;white-space:pre-wrap;overflow-wrap:anywhere}
 .detail small{font-size:12px}
-.runs{background:var(--paper);padding:14px 16px;margin:14px 0;border:1px solid var(--border);border-radius:8px}
-.runs a{color:var(--brand);text-underline-offset:3px}
+.runs,.reuseInfo{background:var(--paper);padding:14px 16px;margin:14px 0;border:1px solid var(--border);border-radius:8px}
+.runs a,.reuseInfo a{color:var(--brand);text-underline-offset:3px}
 .runTitle{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
-.runs p{font-size:13px;color:var(--soft);margin:4px 0 10px}
+.runs p,.reuseInfo p{font-size:13px;color:var(--soft);margin:4px 0 10px}
 .run{display:grid;grid-template-columns:130px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--border);padding:7px 0;font-size:13px;font-variant-numeric:tabular-nums}
-@media(max-width:590px){.runs{padding:10px}.run{grid-template-columns:1fr auto;gap:2px 6px}.run span{grid-column:1/-1;grid-row:2}}
+@media(max-width:590px){.runs,.reuseInfo{padding:10px}.run{grid-template-columns:1fr auto;gap:2px 6px}.run span{grid-column:1/-1;grid-row:2}}
 .pager{justify-content:center;margin:18px 0}.pager span{padding:0 8px}
 footer{border-top:1px solid var(--border);padding-top:17px}
 footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
@@ -63,11 +64,11 @@ footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
 <h1 id="title"></h1>
 <p class="hint" id="intro"></p>
 <nav class="filters" id="choices"></nav>
-<div class="tools"><input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="40"><select id="family"></select><button id="clear"></button></div>
+<div class="tools"><input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="40"><select id="family"></select><select id="reuse"></select><button id="clear"></button></div>
 <p id="count" role="status" class="hint"></p>
 <section class="list"><div class="head" id="columns"></div><div id="items"></div></section>
 <div class="pager"><button id="prev"></button><span id="page"></span><button id="next"></button></div>
-<footer><p id="note"></p><span id="revision"></span><br><a href="PROTECTED_PORTS.md" id="conditions"></a><a href="STM32_SUPPORT.md" id="support"></a><a href="../tests/engineering/protected-layouts.json" id="records"></a><a href="../tests/engineering/protected-orders.json" id="orders"></a><a href="../tests/acceptance/checkpoints/B3.json" id="quota"></a></footer>
+<footer><p id="note"></p><span id="revision"></span><br><a href="PROTECTED_PORTS.md" id="conditions"></a><a href="STM32_STARTERS.md" id="support"></a><a href="STM32_REFERENCE.md" id="scope"></a><a href="../tests/engineering/protected-layouts.json" id="records"></a><a href="../tests/engineering/protected-orders.json" id="orders"></a><a href="../tests/acceptance/checkpoints/B3.json" id="quota"></a></footer>
 </main>
 <script id="data" type="application/json"><!--STM32_DATA--></script>
 <script>
@@ -152,6 +153,52 @@ function observations(part) {
   wrap.append(el('small',T('实测 ELF','Fixture ELF')+' · SHA-256 '+info.elf))
   return wrap
 }
+function scopeMatch(part) {
+  const choice = $('reuse').value
+  if (!choice) return true
+  const r = data.reuse[part]
+  if (!r) return false
+  if (choice === 'area') return true
+  if (choice === 'same') return r[2]
+  return r[1] === choice
+}
+function scopeDetail(part) {
+  const info = data.reuse[part]
+  if (!info || info[1] === 'standard') return null
+  const [anchor,kind,checked,delta,missing,extra] = info
+  const wrap = el('aside', '', 'reuseInfo')
+  const add = text => wrap.append(el('p',text))
+  const title = el('a', T('代表平台','Reference platform') + ' · ' + anchor)
+  title.href = 'STM32_REFERENCE.md'
+  wrap.append(title)
+  if (kind === 'reset') {
+    add(T('通用复位路径单独适配。原生平台的驱动授权与台架结论不适用。',
+          'Separate reset port. Native driver grants and board results do not apply.'))
+  } else if (kind === 'native_delta') {
+    add(T('原生平台有差异，需单独复核。','Native port with differences. Review separately.'))
+  } else if (part === anchor) {
+    add(T('本组的软件对照基准。实际受测固件与起步模板分别记录。',
+          'Baseline for this software comparison. The tested firmware and starter are recorded separately.'))
+  } else {
+    add(checked ? T('与代表的起步软件比对一致。已核对整个 BIN 和装载布局，单独保留各自的配置摘要。',
+      'Matched starter software. Full BIN and load layout compared, except for each verified configuration digest.') :
+      T('同组候选。尚无完整的软件比对记录。','Candidate only. Full comparison pending.'))
+  }
+  const labels = {
+    cpu:'CPU', fpu:'FPU', rust_target:'ABI', reset_source:T('复位源','Reset source'),
+    clock_hz:T('频率','Frequency'), ram_bytes:'RAM', irq_count:T('向量表','Vectors'),
+    compare:T('比较器绑定','Compare binding'), budget_timer:T('预算定时器','Budget timer'),
+    secondary_condition:T('第二核心','Secondary core'), template:T('模板','Starter'),
+    driver:T('驱动','Driver'), reset_port:T('通用适配','Reset port'),
+    line:T('子系列','Device line'), flash:'Flash'
+  }
+  if (delta.length) add(T('与代表的差异 · ','Differences · ')+delta.map(k=>labels[k] || k).join(' / '))
+  if (missing.length) add(T('本条目未列出 · ','Absent from this entry · ')+missing.join(', '))
+  if (extra.length) add(T('代表未列出 · ','Absent from reference · ')+extra.join(', '))
+  if (kind !== 'reset') add(T('只引用共用的软件路径。引脚、外设、DMA 和实际时限按项目核对。',
+    'Reuse is limited to shared software paths. Check pins, peripherals, DMA and timing per project.'))
+  return wrap
+}
 function explain(part, desc, representative) {
   const [tier,family,cpu,pkg,capacity,ram,hz,native,tpl,blocked,timer,irq,condition] = desc
   const detail = el('div','','detail')
@@ -190,6 +237,8 @@ function explain(part, desc, representative) {
       detail.append(el('small',T('构建 ELF','Build ELF')+' · SHA-256 '+hash))
     }
   }
+  const reuse = scopeDetail(part)
+  if (reuse) detail.append(reuse)
   const past = data.prior[part]
   if (past) {
     const [builtAs,run,hash] = past
@@ -207,7 +256,7 @@ function render() {
   const s = $('q').value.trim().toUpperCase(), f = $('family').value
   const filtered = data.parts.filter(([part,id]) => {
     const [tier,series] = data.definitions[id]
-    return (selected < 0 || tier === selected) && (!f || f === series) && match(part,s)
+    return (selected < 0 || tier === selected) && (!f || f === series) && match(part,s) && scopeMatch(part)
   })
   const pages = Math.max(1, Math.ceil(filtered.length/pageSize))
   page = Math.min(page, pages-1)
@@ -268,6 +317,17 @@ function translate() {
   $('family').setAttribute('aria-label',T('系列','Family'))
   for (const family of [...new Set(data.definitions.map(d=>d[1]))].sort()) $('family').add(new Option('STM32'+family,family))
   $('family').value = current
+  const scope = $('reuse').value
+  $('reuse').setAttribute('aria-label', T('代表验证范围','Reference evidence'))
+  $('reuse').replaceChildren(
+    new Option(T('全部范围','All scopes'),''),
+    new Option(T('F4、G4、H7','F4, G4, H7'),'area'),
+    new Option(T('同组候选','Reference group'),'common'),
+    new Option(T('起步软件已比对','Matched starters'),'same'),
+    new Option(T('原生有差异','Different native port'),'native_delta'),
+    new Option(T('三系列通用适配','Reset-only ports'),'reset'))
+  $('reuse').value = scope
+  $('scope').textContent = T('代表验证范围','Reference evidence')
   $('clear').textContent = T('清除筛选','Reset')
   $('columns').replaceChildren(...[T('订货引用','Order reference'),T('封装','Package'),T('内核','CPU'),
     T('代码 / RAM (KiB)','Code / RAM (KiB)'),T('起步能力','Starter class'),''].map(t=>el('span',t)))
@@ -288,7 +348,8 @@ function translate() {
 }
 $('q').oninput = reset
 $('family').onchange = reset
-$('clear').onclick = () => { selected = -1; $('family').value = ''; $('q').value = ''; reset(); $('q').focus() }
+$('reuse').onchange = reset
+$('clear').onclick = () => { selected = -1; $('family').value = ''; $('reuse').value = ''; $('q').value = ''; reset(); $('q').focus() }
 $('prev').onclick = () => { page--; opened = ''; render(); $('count').scrollIntoView() }
 $('next').onclick = () => { page++; opened = ''; render(); $('count').scrollIntoView() }
 $('lang').onclick = () => { en = !en; translate() }

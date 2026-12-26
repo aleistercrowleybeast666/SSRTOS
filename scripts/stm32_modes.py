@@ -12,6 +12,7 @@ import re
 import subprocess
 
 import stm32_observations
+import stm32_reference_view
 
 ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT / "tests/engineering"
@@ -303,7 +304,7 @@ def linked_orders(record, source, index, assignment):
     return rows
 
 
-def render(stock, index, builds, assignment, commit, additional):
+def render(stock, index, builds, assignment, commit, additional, reuse):
     definitions, ids, parts, prior = [], {}, [], {}
     for ref, row in sorted(index.items()):
         c = row["classification"]
@@ -326,7 +327,7 @@ def render(stock, index, builds, assignment, commit, additional):
     # capacity and tick remain labeled by their representative when shared.
     orders = {k: [v["flash"], v["ram"], v["model_checks"], v["elf"]] for k, v in additional.items()}
     data = json.dumps(dict(db=stock["database"], git=commit, parts=parts, definitions=definitions,
-                           prior=prior, builds=receipts, orders=orders, measured=stm32_observations.measured()), separators=(",", ":"), ensure_ascii=True)
+                           prior=prior, builds=receipts, orders=orders, reuse=reuse, measured=stm32_observations.measured()), separators=(",", ":"), ensure_ascii=True)
     template = Path(__file__).with_suffix(".html").read_text("utf8")
     require(template.count("<!--STM32_DATA-->") == 1, "missing data block")
     return template.replace("<!--STM32_DATA-->", data.replace("<", "\\u003c"))
@@ -422,7 +423,10 @@ def check(cli):
           changes, "native reports adjusted,",
           len(guard["results"]), "G474 plans,", rejected, "rejections,",
           proxies, "proxy cases incl. replay,", len(BOARDS), "historical references")
-    return {DOC: render(stock, index, images["results"], mapping, kit["git"], additional),
+    direct = {r["built"]: r for r in images["results"]}
+    reuse, scope = stm32_reference_view.summary(index, table, {**direct, **additional})
+    return {DOC: render(stock, index, images["results"], mapping, kit["git"], additional, reuse),
+            ROOT / "docs/STM32_REFERENCE.md": scope,
             ROOT / "docs/STM32_STARTERS.md": starter_table(stock, index, images["results"], additional, extra)}
 
 
