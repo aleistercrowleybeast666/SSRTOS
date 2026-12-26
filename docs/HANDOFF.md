@@ -1,6 +1,23 @@
 # SSRTOS 开发交接与离线复核
 
-2026-12-26 · 接收点 `8f9849f` · 本轮未连接开发板 · 本地工程预览，公开分发保持 HOLD
+2026-12-26 · 接收点 `8f9849f` · 交接时未连接开发板 · 本地工程预览，公开分发保持 HOLD
+
+## 四档选型的 Windows 预览
+
+`e5837c7` 的[工程复核记录](../tests/engineering/mode-kit.json)绑定 2,650 项的 Windows 套件。对照 `5f3646d` 的全表建项，2,442 个目录条目未变。另取 70 个条目，两版分别建立 69 个 Standard 和 52 个 Protected 工程，两份主配置摘要一致。此检查仅覆盖这些起步条件。
+
+| 本机相对位置 | 说明 |
+|---|---|
+| `dist/preview-e5837c7/` | 安装器、便携包、VSIX、SDK、示例和校验文件。安装器未签名 |
+| `dist/portable-e5837c7/dist/SSStudio.exe` | 从解压目录直接启动，可用[全系列表](STM32_STARTERS.md)核对后续进展 |
+| `dist/projects-e5837c7/g474re/` 与 `g474rc/` | 原生 Protected 两种容量的独立工程，复位 HSI、TIM5 CH1、无用户外设 |
+| `dist/projects-e5837c7/l476-ioc/` | IOC 仅作引脚参考，Protected 使用复位时钟和 TIM2 CH1，未授予 USART2 |
+
+从含中文和空格的目录创建，移动工程后只使用内置的 `ssrtos/` 及本机工具链。三个工程已交叉构建和独立复核，RE 与 L476 在 QEMU 上执行至第三次节拍。上述示例按普通起步地址链接，不能用于覆盖带引导程序的板卡。无线台架另见 [G474 应用通道](../tests/alpha/G474_APPLICATION.md)。要重做开发包检查，用下列命令指定待测解压目录、旧版和两个尚不存在的输出位置。
+
+```powershell
+python tests/engineering/mode_preview.py --sdk dist/portable-e5837c7 --prior dist/portable-5f3646d --projects dist/replay-projects --out target/mode-replay.json
+```
 
 ## 交接时的本地交付及复现
 
@@ -84,6 +101,8 @@ python tests/engineering/cubemx_universal.py
 python tests/engineering/vendor_cubemx_hal_ll.py
 ```
 
-## 下次实板复核清单
+## 交接时的实板复核清单
 
-当前未连接板卡。新 G474 优先确认丝印、启动区、供电、负载隔离、探针绑定和可覆盖扇区。先用有线接口验证适配，不复用旧板标识。其他板卡可用时，核对 G071 的 DAC1、LPTIM1/2 及共享中断，选一块实际通用芯片核对复位、向量、主 RAM 和时基，随后用已知负载检查 HAL 与 LL 的初始化、收发、错误退出和休眠恢复。按新镜像记录读回、配置、观测和失败。保持原板与新镜像结论分开。公开分发前仍需复核 [旧历史中未确认许可的文件](KNOWN_ISSUES.md) 和维护者批准。
+后续 F407、H743 与 G474 各站的执行情况分别见[有线台架](../tests/alpha/PORT_NIGHT.md)和[应用通道](../tests/alpha/G474_APPLICATION.md)。下列为交接时在板卡未接入条件下所留的建议。
+
+新 G474 优先确认丝印、启动区、供电、负载隔离、探针绑定和可覆盖扇区。先用有线接口验证适配，不复用旧板标识。其他板卡可用时，核对 G071 的 DAC1、LPTIM1/2 及共享中断，选一块实际通用芯片核对复位、向量、主 RAM 和时基，随后用已知负载检查 HAL 与 LL 的初始化、收发、错误退出和休眠恢复。按新镜像记录读回、配置、观测和失败。保持原板与新镜像结论分开。公开分发前仍需复核 [旧历史中未确认许可的文件](KNOWN_ISSUES.md) 和维护者批准。
