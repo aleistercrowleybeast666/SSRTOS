@@ -1,8 +1,10 @@
 # 已知边界
 
-## 当前预览增量（MIT 转换与 STM32 阶段 1–12）
+## 当前本地预览的使用限制
 
-**Tier B CubeMX Cortex-M（2,442 颗）仅支持 flat Standard 复位时钟与本地 HAL/LL 扩展**　本地 CubeMX DB.6.0.150 解析覆盖 2,442 个 Cortex-M MCU（拒绝 232 颗 Cortex-A `STM32MP1/MP2`），[跨系列离线验证](../tests/engineering/cubemx_universal.py)完成全 23 个系列 25 颗代表料号交叉构建与 `ss verify`，[实包扩展验证](../tests/engineering/vendor_cubemx_hal_ll.py)完成 7 组真实 Cube 包 HAL/LL、纯 LL 与 Mixed Rust+C 构建。Tier B 无内置原生外设数据库，**拒绝 Protected 模式（SS407）**，无任何新实板结果（`UNKNOWN` / `NOT RUN`）。不得将元数据解析或代表性交叉编译等同于全型号实测支持。另 SSRTOS 仅为 HAL 提供只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接，不提供 `HAL_RCCEx_Get*Freq`（如 H7 `HAL_UART_Init` 内部引用 `HAL_RCCEx_GetD3PCLK1Freq`/`GetPLL2/3ClockFreq` 时应改用 LL 或显式审阅外设时钟依赖）。
+**通用目标只支持 flat Standard**　DB.6.0.150 的 2,442 条 Cortex-M 引用中已有 215 条原生适配。其余 2,227 条包含 22 条 RAM 仅 2 KiB 的 L0 引用，低于当前 4 KiB 配置下限。通过配置检查仍可能在链接时超出容量。[29 个代表型号](../tests/engineering/cubemx-universal.json)和 [7 个 HAL/LL 工程](../tests/engineering/vendor-cubemx-hal-ll.json)只做离线交叉构建与 ELF 核查。通用目标使用复位时钟，没有原生外设和 Protected 适配，实板状态为 `NOT RUN`。
+
+**旧通用工程**　使用旧生成器的 F328、U5、H7R/S 工程应复查主 RAM 上限和起址。遇到 `SS203` 时，在新目录按原始型号和驱动包生成配置，逐条比较 `hardware.toml`，保留应用改动。旧快照缺少目标摘要会显示 `UNKNOWN`。串口等设备需要显式绑定。SSRTOS 仅为 HAL 提供只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接。依赖 `HAL_RCCEx_Get*Freq` 的 H7 初始化需另行评估，见[厂商驱动说明](STM32_VENDOR.md)。
 
 **历史 Git 提交中的 MAX6675 / TMP102 溯源限制**　17 个历史 `NOASSERTION` 相关文件（`MAX6675`、`TMP102` 及对应测试）已在 `87d0dd5` 从当前源码树彻底移除，且由 [withheld.json](withheld.json) 摘要表与 `kit_layout.eligible()` 在所有 SDK/发布包打包与核验中硬性拦截，当前工作树与分发制品均不含这些文件。但 `87d0dd5` 之前的 Git 历史提交（`e77ccea..bad8383`，含原远端 `origin/main` `e711c76`）仍保留历史对象；在维护者确认是否重写公开历史前，勿直接将含旧历史的仓库设为公开，详见 [LICENSE_REVIEW.md](LICENSE_REVIEW.md)。
 

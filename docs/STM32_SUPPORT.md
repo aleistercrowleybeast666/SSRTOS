@@ -2,16 +2,17 @@
 
 选择完整料号，使用 `ss assess --mcu <料号> --json` 预检，再用 `ss assess board.ioc --json` 或 `ss assess . --json` 核对具体工程。使用当前的编译器重新构建并运行 `ss verify .` 后，才有当前工程的制品结论。
 
-## 四级支持口径（严格区分，互不混同）
+## 目录、配置、制品与实板
 
 | 层级 | 数量与范围 | 实际能力边界 | 明确不宣称的内容 |
 |---|---:|---|---|
 | 原生已审阅型号（Tier A） | 215 个订货号 | 内置原生 Rust 外设数据库、引脚复用/DMA/时钟树求解；215 个支持 Standard minimal，165 个具备 Protected 适配条件（158 个支持 Protected 起步模板）；历史 ARM 构建覆盖 215 个 Standard、158 个 Protected | 不等于全型号实板验证；新增驱动与新修订均需按工程重新构建和实板验证 |
-| 可解析 CubeMX Cortex-M 型号（Tier B） | 2,442 个 Cortex-M MCU（23 个系列） | 基于本机 CubeMX DB.6.0.150（2,674 项目录，显式拒绝 232 颗 Cortex-A `STM32MP1/MP2`）生成项目内自包含 `[target]` 配置；提供 flat Standard 复位时钟启动 + 本地 STM32Cube HAL/LL 直接扩展及 Mixed Rust+C 工作流 | 无内置原生外设数据库；**拒绝 Protected（SS407）**；不分发 ST 数据库或固件包；元数据解析不等于全型号编译或实测支持 |
-| 代表性跨系列离线验证构建 | 25 个跨系列构建 + 7 组实包 HAL/LL 构建 | [cubemx_universal.py](../tests/engineering/cubemx_universal.py) 覆盖全部 23 个 Cortex-M 系列（M0/M0+/M3/M4/M7-SP/M7-DP/M33/M55）真实 ARM 交叉编译与 `ss verify`；[vendor_cubemx_hal_ll.py](../tests/engineering/vendor_cubemx_hal_ll.py) 使用本机 ST Cube 包验证 HAL/LL、纯 LL 与 Mixed Rust+C 构建及越权符号拒绝 | 仅证明静态配置与离线 ELF 一致性，不代表 2,442 个型号均已完成编译或硬件验证 |
+| 通用目标（Tier B） | 2,227 条原生目录以外的 Cortex-M 引用 | 2,205 条通过 Standard minimal 静态配置检查，22 条低于 4 KiB 下限 | 复位时钟、无原生外设适配，拒绝 Protected。HAL/LL 需匹配本地包 |
+| 代表性离线构建 | 25 个系列的 29 个目标，另有 STM32L476RGT6 IOC 工程 | [通用目标](../tests/engineering/cubemx-universal.json)构建与 ELF 核对，另有 [HAL/LL](../tests/engineering/vendor-cubemx-hal-ll.json) 6 个料号的 7 组本地包工程 | 结果绑定所列目标和制品，未推断全型号可链接或实板通过 |
 | 历史真实硬件验证型号 | 3 个参考板型号 | 仅 `STM32F407VET6`、`STM32G474RET6`（原记录按 `STM32G474RCT6` 限容构建）、`STM32H743ZIT6` 留存历史烧录、读回与台架观察记录，严格绑定原始固件与修订 | 不迁移至当前新增驱动、新封装或 Tier B 型号；本轮新增料号实板结论均为 `UNKNOWN` / `NOT RUN` |
 
-- 本机 CubeMX DB.6.0.150 的[目录抽样](../tests/engineering/port-inventory.json)有 2,674 个产品引用和 2,016 个 XML 分组。只计目录识别。厂商数据库不随软件分发。
+- CubeMX DB.6.0.150 [原始目录](../tests/engineering/port-inventory.json)共 2,674 条引用。按 Family 字段汇总，排除 232 条 Cortex-A，余下 2,442 条 Cortex-M 已包含 215 条原生引用。厂商数据库和固件包不随 SDK 分发。
+- [离线测试](../tests/engineering/cubemx_universal.py)逐条核对原生 IOC 身份或通用最小模板配置。对 29 个交叉构建样本逐项检查 Protected 拒绝，其中 4 个还验证了更改配置摘要后的 ELF 会被拒绝。通用工程首次建项及适配限制见[交接复核](HANDOFF.md)。
 - SDK 内置 215 个已审阅 Tier A 原生 STM32 料号，215 个可选 Standard minimal。165 个具备 Protected 适配条件，158 个可用当前通用或小容量 Protected 起步模板。模板预检不保证任意应用链接成功。
 - [按料号明细](stm32-support.json)记录 215 个 Standard 和 158 个 Protected 料号的既有 ARM 构建。每格定位到一个实际制品记录，跨修订计数。新增代码、其他封装和项目均不继承这些制品结论。
 - 55 个示例中，14 个模板提供 2,289 个可选的料号组合。其余示例保留固定接线或仿真条件。详见[驱动与 IOC](STM32_DRIVERS.md) 与 [HAL/LL 分层](STM32_VENDOR.md)。

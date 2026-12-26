@@ -80,7 +80,9 @@ def static_cases(root):
         (source.boundary, "core/src/lib.rs", "#![no_std]", "#![no_std]\nuse ss_stm32 as hw;", "target-specific"),
         (source.boundary, "kernel/src/time.rs", '"meter.rs"', '"../../arch/arm/io.rs"', "redirection"),
         (source.boundary, "kernel/src/lib.rs", "#![forbid(unsafe_code)]", "#![allow(unsafe_code)]", "crate policy"),
-        (source.profiles, chip, "irq_count: 82,", "irq_count: 81,", "STM32F407VET6.irq_count"),
+        # Scope the mutation to the F407 profile. The Tier B test fixture also uses 82 IRQs.
+        (source.profiles, chip, "ram_bytes: 131_072,\n    irq_count: 82,",
+         "ram_bytes: 131_072,\n    irq_count: 81,", "STM32F407VET6.irq_count"),
         (source.profiles, chip, 'mcu: "STM32G474RCT6",\n        flash_bytes: 256 * 1024,',
          'mcu: "STM32G474RCT6",\n        flash_bytes: 512 * 1024,', "STM32G474RCT6.flash_bytes"),
         (source.profiles, chip, 'base.protected && row.budget_timer != 0', 'base.protected', "budget timer"),

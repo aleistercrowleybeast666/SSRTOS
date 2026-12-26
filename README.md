@@ -10,6 +10,8 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 [开发文档](docs/README.md) · [Windows 工程包](docs/WINDOWS.md) · [示例](examples/README.md) · [公共 API](docs/API.md) · [STM32 料号与构建记录](docs/STM32_SUPPORT.md) · [移植](docs/PORTING.md) · [离线验收页](docs/acceptance/CURRENT.html) · [验收矩阵](docs/acceptance/MATRIX.md) · [四板验证与未决项](tests/alpha/CLOSEOUT.md) · [调度分析](docs/acceptance/ALPHA_SUPPLY.md) · [双向追踪](docs/acceptance/TRACEABILITY.md) · [历史结果](docs/acceptance/README.md) · [English](docs/QUICKSTART.en.md)
 
+使用 CubeMX 时，先执行 `ss assess board.ioc --json`。原生适配和通用 Standard 的支持范围见[料号表](docs/STM32_SUPPORT.md)。通用工程以复位时钟启动，外设在[工程与驱动](docs/STM32_VENDOR.md)页显式添加。见[本轮离线复核和迁移说明](docs/HANDOFF.md)。
+
 ## 快速开始
 
 首次使用建议选择 [Windows x64 开发包](docs/WINDOWS.md)。完整解压到短路径，进入含 `manifest.json` 的目录。用 Python 3.11 或更新版本运行 `python scripts/release.py --check-installed`。只需查结果时，可以直接打开[离线验收页](docs/acceptance/CURRENT.html)。

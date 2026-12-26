@@ -4,7 +4,7 @@
 
 **当前为本地候选版，公开分发暂缓。** 可在指定的 M4/M7 参考配置评估 Standard 和 Protected，试用 SSStudio、CLI 和 VS Code 扩展。受限的物理存储按 Experimental 处理。自研部分采用 [MIT](../LICENSE)，[第三方声明及排除范围](LICENSE_REVIEW.md)单独管理。没有正式标签、认证或产品级可靠性结论。
 
-> **当前分支增量口径**：本页保留 `v0.1.0-alpha.1`（`bad8383`）历史参考板与预检记录不作改写。后续在当前预览分支新增的 STM32 分层支持（215 颗原生 Tier A 料号、2,442 颗可解析 CubeMX Cortex-M Tier B Standard 工作流、25 颗跨系列代表构建、泛化 HAL/LL 与 G071 原生 DAC1/LPTIM1/2）均基于当前提交重新完成离线主机/配置/交叉编译验证与新制品打包，实板验证维持 3 颗历史参考板（原固件绑定），新增料号与新驱动实板为 `NOT RUN` / `UNKNOWN`，详见 [STM32_SUPPORT.md](STM32_SUPPORT.md)、[KNOWN_ISSUES.md](KNOWN_ISSUES.md) 与 [STATUS.md](STATUS.md)。
+> **当前分支**保留 `bad8383` 的历史参考板和预检记录。新一轮 [STM32 离线复核](HANDOFF.md)把目录身份、最小配置、交叉构建和实板证据分开。2,442 条 Cortex-M 引用中已含 215 个原生料号。其余 2,227 条中 2,205 条通过通用配置检查，22 条内存不足。按 CubeMX 的 Family 字段覆盖 25 个系列，完成 29 个代表目标、1 个额外混合 IOC 工程、7 个本地 HAL/LL 工程的 ARM 构建和 ELF 核查。新目标与新驱动实板均为 `NOT RUN`。详见[支持表](STM32_SUPPORT.md)和[使用限制](KNOWN_ISSUES.md)。
 
 ## 先运行一个工程
 

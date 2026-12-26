@@ -1284,3 +1284,7 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 
 - `tests/host/studio.cjs` 的 `--tier-b-pack`、`--tier-b`、`--vendor`、`--workbench --cube-db` 均通过。覆盖 F446 拒绝 TIM99、HAL GPIOA 和 LL TIM2 的预览失效、应用、ARM 构建、制品核对和撤销，另核对 L476 IOC 及 H743 已有流程。主机前端使用隔离浏览器与真实 CLI，未访问探针。
 - 工作区 `cargo test --frozen --workspace --all-features` 602 项通过，零失败或忽略。合并点同范围为 601。复核脚本 `scripts/check-review.py --all-services --assurance` 完成 5 个新 ARM 构建和 QEMU 运行，298 通过与 8 失败为历史重放原结论。A26 的 185 个归档保留原绑定。
+
+## 交接复核 13d · 证据与端口变异测试（2026-12-26）
+
+新增[交接索引和复查步骤](HANDOFF.md)。料号表从两份交叉构建记录校验来源、目标去重、系列、模式、配置计数和制品摘要。支持表回归拒绝 3,458 个原生与 18 个通用错误样本。端口静态测试在重复的 IRQ 数值上提前停止，限定到 F407 后，`port_static.py --rust --cross` 通过，拒绝 63 个源代码样本和 14 个汇编、链接错误。未更改端口实现。旧 Alpha 的 `check-alpha.py` 仍按原始输入拒绝当前树。未访问设备。
