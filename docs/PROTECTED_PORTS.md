@@ -98,6 +98,22 @@ node tests/host/stm32-modes.cjs
 - G071C6、G431C6 具备平台适配，当前 32 KiB 起步配置由 SS015 提前拒绝。把相同封装的 64 KiB 模板按 32 KiB 型号真实容量重建，静态配置成立，但预留 4 KiB 应用区后只余 28 KiB，链接均因内核代码和应用区重叠返回 SS503。G411C6 缺少适配该容量的起步布局，没有借用这两份链接记录。请按标称容量选型，不得扩大可写范围或关闭保护检查。
 - [CPU 代理](../tests/engineering/protected-proxies.json)覆盖 G0B1、F207、L496、F746 和 H563 的内存、权限、恢复和调度用例。首轮 19 例成功，H563 的计时用例发生主机超时。[保留失败及同制品复验](../tests/engineering/h563-host-wait.json)显示延长主机等待后正常完成。没有从 QEMU 主机耗时推导目标时间上界。
 
+## 逐个链接的增量复验
+
+[首批布局](../tests/engineering/protected-layouts.json)选了 102 个料号分别构建。[差异复查](../tests/engineering/port-recheck.json)对同一批 ELF 和 BIN 再次检查。其余同组成员可按下列方式逐个构建。该过程复用已有的 102 个代表，不把同组的检查结果记成其他型号的独立链接。需要本轮版本所用的 SDK 输入、同版校验器、CubeMX 索引、交叉工具链和 Lean。
+
+```powershell
+$env:SSRTOS_CLI = (Resolve-Path target/release/ss.exe).Path
+python tests/engineering/protected_orders.py --cache order-lab --plan
+python tests/engineering/protected_orders.py --cache order-lab --limit 2
+python tests/engineering/protected_orders.py --cache order-lab
+python tests/engineering/protected_orders.py --cache order-lab --out target/review.json
+```
+
+Windows 可用 `python tests/engineering/order_queue.py --cache order-lab` 代替不限数量的串行命令。并发上限为 2，按可用内存决定何时接收下一项。同一缓存只启动一个执行器。需要暂停时，在 `target/order-lab` 创建 `pause` 文件，等待当前项完成。移除该文件后用相同参数继续。缓存中的压缩包和失败详情只用于本地复验，不随 SDK 分发。
+
+每项保留两份配置、编译指令、工具信息、Lean 输入与结果、分区、影响报告及最终制品。逐项执行生成、交叉编译、向量检查、适用的比较器和 MPU 表项反例及独立验证。汇总时重开压缩包、复算摘要并复核地址与资源条件。缺份、失败或输入不一致时，禁止给出完整通过结论。某个型号即使通过交叉编译也仍需在实际板卡上核对时钟、MPU、比较器和接入的外设。
+
 ## 更换开发板时
 
 当前目录含 25 条 G474 引用，其中 18 条原生适配、7 条通用复位时钟适配。全部能选 Protected 起步模板。板卡型号未知时先查 `ss stm32 modes --filter G474 --json`。LQFP64 的 RC 和 RE 分别用 `g474rc` 和 `g474re`。对 RE 已增加[独立台架准备步骤](../tests/hardware/README.md#更换-g474-时的离线准备)。其他封装先核对对应适配，不能套用 RC 和 RE 的台架。

@@ -1,0 +1,91 @@
+"""Optional two-process budget for the long Windows port regression.
+
+Drives protected_orders.build unchanged. Reserve memory for the operator and
+data collection. A 'pause' file stops admission after current builds finish.
+Use protected_orders.py --out to independently validate the archive set.
+"""
+import argparse
+from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
+import ctypes
+import os
+import shutil
+import time
+import traceback
+
+import protected_orders as orders
+
+
+def free_mib():
+    # MEMORYSTATUSEX begins with two DWORDs, followed by seven DWORDLONGs.
+    stats = (ctypes.c_uint64 * 8)()
+    stats[0] = ctypes.sizeof(stats)
+    if not ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(stats)):
+        raise OSError("memory status unavailable")
+    return stats[2] >> 20, stats[4] >> 20
+
+
+def admit(free, committed, busy):
+    if busy == 0:
+        return free >= 1024 and committed >= 1800
+    return busy == 1 and free >= 1984 and committed >= 3072
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--cache", required=True)
+    args = p.parse_args()
+    if os.name != "nt":
+        p.error("use the serial protected_orders.py on other hosts")
+    root = orders.cache_path(args.cache)
+    pin = orders.inputs()
+    refs = orders.plan()
+    old = {f.stem for f in root.glob("*.zip")}
+    assert old <= refs.keys() and not any(root.glob("*-failure-*.txt"))
+    pending = [v for k, v in refs.items() if k not in old]
+    pending.reverse()
+    print(orders.stamp(), "cached", len(old), "new", len(pending), flush=True)
+    active = {}
+    failures = 0
+    completed = len(old)
+    issued = 0
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        while active or pending:
+            if failures >= 3 or (root/"pause").exists():
+                pending.clear()
+            if pending and len(active) < 2:
+                if shutil.disk_usage(root).free < 5 * 1024**3:
+                    raise OSError("disk reserve")
+                free, committed = free_mib()
+                if admit(free, committed, len(active)):
+                    if issued % 20 == 0:
+                        assert orders.inputs() == pin
+                    ref = pending.pop()
+                    job = pool.submit(orders.build, root, ref, pin)
+                    active[job] = ref["part"], time.perf_counter()
+                    issued += 1
+            if not active:
+                if pending:
+                    print(orders.stamp(), "memory reserve", free_mib(), flush=True)
+                    time.sleep(15)
+                continue
+            done, _ = wait(active, timeout=3, return_when=FIRST_COMPLETED)
+            for job in done:
+                name, started = active.pop(job)
+                try:
+                    result = job.result()
+                except Exception as exc:
+                    failures += 1
+                    report = root/(name+"-failure-"+str(time.time_ns())+".txt")
+                    with report.open("x", encoding="utf8") as stream:
+                        traceback.print_exc(file=stream)
+                    print("ERROR", orders.stamp(), name, type(exc).__name__, flush=True)
+                    continue
+                completed += 1
+                print("PASS", orders.stamp(), completed, name, result["flash"], result["ram"],
+                      round(time.perf_counter()-started, 2), len(active), free_mib(), flush=True)
+    assert orders.inputs() == pin
+    return 1 if failures or completed < len(refs) else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
