@@ -426,7 +426,7 @@ function importIoc() {
                 choiceLabels: {
                   minimal: 'Standard · C',
                   protected_app: 'Protected · C',
-                  protected_small: 'Protected · C · ' + tr('4 KiB 应用分区'),
+                  protected_small: 'Protected · C · ' + tr('小容量起步模板'),
                   rust_app: 'Standard · Rust',
                   mixed: 'Standard · C + Rust',
                   usb_cdc: 'Standard · USB CDC',

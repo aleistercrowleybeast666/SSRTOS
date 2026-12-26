@@ -124,6 +124,7 @@ async function message(p) {
   }
   const timing = p.action.startsWith('realtime')
   const args = p.action === 'port-check' ? ['port', 'check'] : [timing ? 'realtime' : p.action]
+  if (p.action === 'catalog' && p.compactDevices && !process.argv.includes('--legacy-catalog')) args.push('--compact-devices')
   if (!['catalog', 'doctor'].includes(p.action)) args.push(project)
   assert(!('dev' in p), 'the CLI reads the mode from the project')
   if (timing && p.action.includes('-matrix')) args.push('--matrix')

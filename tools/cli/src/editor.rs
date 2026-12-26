@@ -86,7 +86,53 @@ impl Text {
     }
 }
 
-pub(super) fn catalog(root: &Path) -> Fallible<Value> {
+// The same immutable controller description occurs in many packages. Only
+// use indices when the editor requests them. Keep the public catalog intact.
+fn add_devices(catalog: &mut Value, compact: bool) {
+    let mut devices = serde_json::Map::new();
+    let mut index = std::collections::HashMap::new();
+    let mut descriptions = Vec::new();
+    for part in ss_config::chip::PROFILES {
+        let installed = ss_config::hardware::installed(part.mcu);
+        let table = if compact {
+            let mut ids = serde_json::Map::new();
+            for (name, device) in installed {
+                let id = *index.entry(json!(device)).or_insert_with_key(|entry| {
+                    let next = descriptions.len();
+                    descriptions.push(entry.clone());
+                    next
+                });
+                ids.insert(name.clone(), Value::from(id));
+            }
+            Value::Object(ids)
+        } else {
+            json!(installed)
+        };
+        devices.insert(part.mcu.into(), table);
+    }
+    catalog["devices"] = Value::Object(devices);
+    if compact {
+        catalog["device_pool"] = Value::Array(descriptions);
+    }
+}
+
+#[test]
+fn compact_device_catalog_is_lossless_for_every_profile() {
+    let mut plain = json!({});
+    let mut packed = json!({});
+    add_devices(&mut plain, false);
+    add_devices(&mut packed, true);
+    assert!(plain.get("device_pool").is_none());
+    let pool = packed.as_object_mut().unwrap().remove("device_pool").unwrap();
+    for devices in packed["devices"].as_object_mut().unwrap().values_mut() {
+        for id in devices.as_object_mut().unwrap().values_mut() {
+            *id = pool[id.as_u64().unwrap() as usize].clone();
+        }
+    }
+    assert_eq!(packed, plain);
+}
+
+pub(super) fn catalog(root: &Path, compact: bool) -> Fallible<Value> {
     let mut templates = vec![];
     for entry in fs::read_dir(root.join("examples"))? {
         let entry = entry?;
@@ -123,12 +169,12 @@ pub(super) fn catalog(root: &Path) -> Fallible<Value> {
     }
     let stock = crate::stm32::modes::summary()?;
     adapters.insert("g431", json!({"dma":ss_config::flow::catalog("g431")}));
-    Ok(
-        json!({"stm32_modes":stock,"adapters":adapters,"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["clock_key"]=json!(c.clock_key());item["dma_key"]=json!(c.dma_key());item["i2c_filter"]=json!(c.i2c_filter_register());item["budget_timer"]=json!(c.budget_timer());item["protected_small_overflow"]=json!(super::project::starter_limit(c,"protected_small").is_some());item["sleep_controllers"]=json!(ss_config::clock::sleep_controllers(c));item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
+    let mut catalog = json!({"stm32_modes":stock,"adapters":adapters,"sdk":text(root),"version":env!("CARGO_PKG_VERSION"),"platforms":[ss_config::platform::stm32()],"profiles":ss_config::chip::PROFILES.iter().map(|c| {let mut item=json!(c);item["clock_key"]=json!(c.clock_key());item["dma_key"]=json!(c.dma_key());item["i2c_filter"]=json!(c.i2c_filter_register());item["budget_timer"]=json!(c.budget_timer());item["protected_small_overflow"]=json!(super::project::starter_limit(c,"protected_small").is_some());item["sleep_controllers"]=json!(ss_config::clock::sleep_controllers(c));item["cores"]=json!(c.cores());item["experimental"]=json!(c.bare());item["cpu_reference"]=json!(c.cpu_reference());item["simulation_only"]=json!(c.driver=="rvvirt");item["proxy_excludes_devices"]=json!(c.proxy_excludes_devices());item}).collect::<Vec<_>>(),
         "memory":ss_config::chip::PROFILES.iter().map(|c| (c.mcu,c.banks())).collect::<std::collections::BTreeMap<_,_>>(),
-        "devices":ss_config::chip::PROFILES.iter().map(|c| (c.mcu, ss_config::hardware::installed(c.mcu))).collect::<std::collections::BTreeMap<_,_>>(),"templates":templates,
-        "schema":ss_config::schemas()}),
-    )
+        "templates":templates,
+        "schema":ss_config::schemas()});
+    add_devices(&mut catalog, compact);
+    Ok(catalog)
 }
 
 fn inline(value: &Value) -> Option<toml_edit::Value> {

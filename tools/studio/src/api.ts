@@ -146,6 +146,7 @@ export type Packet = {
   op: string
   action?: string
   sim?: boolean
+  compactDevices?: boolean
   apply?: boolean
   choose?: boolean
   execute?: boolean

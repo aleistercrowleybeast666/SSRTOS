@@ -946,6 +946,30 @@ function render() {
     realtime: s.realtime?.theorems,
   })
 }
+async function loadCatalog(): Promise<Json> {
+  let value: Json
+  try {
+    value = await cli('catalog', { compactDevices: true })
+  } catch (error) {
+    // Workspaces may still pin a CLI that predates the transfer format.
+    if (!(error instanceof CliError && error.reply.code === 'SS003')) throw error
+    return cli('catalog')
+  }
+  const pool = value.device_pool
+  if (pool === undefined) return value
+  if (!Array.isArray(pool)) throw new Error(tr('设备目录索引无效，请核对 SDK 版本。'))
+  for (const table of Object.values<Json>(value.devices)) {
+    for (const [name, id] of Object.entries(table)) {
+      if (typeof id !== 'number' || !Number.isInteger(id) || !pool[id]) {
+        throw new Error(tr('设备目录索引无效，请核对 SDK 版本。'))
+      }
+      table[name] = structuredClone(pool[id])
+    }
+  }
+  delete value.device_pool
+  return value
+}
+
 async function start() {
   Object.assign(s, { render, status, schedule, navigate, command, confirm, loadProject: openProject })
   installWidgets()
@@ -1014,7 +1038,7 @@ async function start() {
   s.sidebar = !appearance.compact
   if (intro.host !== 'VS Code') signal('appearance', { ...appearance })
   s.host = intro.host
-  s.catalog = await cli('catalog')
+  s.catalog = await loadCatalog()
   if (intro.project) {
     try {
       await openProject()

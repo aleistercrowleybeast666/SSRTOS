@@ -213,6 +213,7 @@ namespace SSStudio
                 }
                 bool timing = action.StartsWith("realtime", StringComparison.Ordinal);
                 var args = action == "port-check" ? new List<string> {"port","check"} : new List<string>{timing ? "realtime" : action};
+                if (action == "catalog" && Flag(packet,"compactDevices")) args.Add("--compact-devices");
                 if (action != "catalog" && action != "doctor") {
                     NeedProject();
                     args.Add(project);

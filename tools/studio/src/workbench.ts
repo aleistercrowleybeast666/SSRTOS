@@ -59,15 +59,18 @@ function stockSupport(info: Json): string {
   const history = stock.historical_reference
   const reasons: Record<string, string> = {
     below_minimum_memory: tr('小于 4 KiB 的最小内存要求。'),
-    thumb1_port: tr('当前 Thumb-1 端口仅提供 Standard。'),
+    thumb1_port: tr('该 Cortex-M0 端口仅提供 Standard。'),
     second_core: tr('未覆盖此型号的第二核心启动和共享资源隔离。'),
-    pmsav8_port: tr('当前缺少适用的 Armv8-M 内存保护及定时器适配。'),
+    pmsav8_port: tr('尚未适配该 M55 的引导、内存保护和计时器。'),
     f1_compare: tr('当前 F1 端口缺少符合要求的 MPU 和 32 位预算比较组合。'),
     f3_mpu: tr('此型号的 MPU 和预算比较组合尚未适配。'),
     l1_compare: tr('此型号的 MPU 和预算比较组合尚未适配。'),
-    protected_starter_memory: tr('当前起步镜像需要至少 64 KiB 代码空间和 28 KiB 连续 RAM。'),
+    protected_starter_memory: tr('当前料号没有适合该容量的 Protected 起步布局。'),
     protected_image_overflow: tr('32 KiB Flash 放不下当前 Protected 起步镜像。'),
-    no_reviewed_binding: tr('核对芯片、数据库及设备头版本。'),
+    port_identity_mismatch: tr('核对芯片、数据库及设备头版本。'),
+    no_tim2: tr('此型号缺少适用的 32 位 TIM2。'),
+    timer_width: tr('该端口没有已适配的 32 位预算计时器。'),
+    no_reviewed_binding: tr('尚未核实该料号的 MPU 和预算计时器组合。'),
   }
   const label = modeLabels()[stock.key]
   if (!label) return ''
@@ -79,6 +82,10 @@ function stockSupport(info: Json): string {
         ? tag('Tick · ' + info.protected_starter.tick_hz + ' Hz') : '',
     ),
     reasons[stock.blocker] ? note(reasons[stock.blocker]) : '',
+    stock.protected_possible && info.protected_starter?.hardfault_only
+      ? note(tr('每个线程需预留 256 字节栈保护区。异常仅报告 HardFault。')) : '',
+    stock.protected_possible && info.protected_starter?.single_domain
+      ? note(tr('仅限单安全域启动。工具不会改写选项字节。')) : '',
     history
       ? note([tr('历史配置'), history.compiled_as, history.run,
           tr('历史记录仅适用于当时实物、配置和制品。当前板卡仍需单独验证。')].join(' · '))

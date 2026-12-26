@@ -194,6 +194,7 @@ export function toolArguments(action: string, project: string | undefined, optio
   }
   const timing = action.startsWith('realtime')
   const args = action === 'port-check' ? ['port', 'check'] : [timing ? 'realtime' : action]
+  if (action === 'catalog' && options.compactDevices === true) args.push('--compact-devices')
   if (!['catalog', 'doctor'].includes(action)) {
     if (!project) throw new Error('请先打开工程。')
     args.push(project)
