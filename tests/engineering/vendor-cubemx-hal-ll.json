@@ -1,0 +1,197 @@
+{
+  "cli": "5543dd4f007b0e29c1198418f0b727150079d68e4ce3a4f74f3dffe0302552e2",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "physical": "NOT RUN",
+  "rejected": [
+    "RCC=HAL",
+    "DMA1=HAL",
+    "NVIC=HAL",
+    "FLASH=HAL",
+    "EXTI=LL",
+    "CORTEX=HAL",
+    "shell_control = true",
+    "recovery = \"stop_app\""
+  ],
+  "results": [
+    {
+      "binary": "bc316fdd460691c76307f4b6b3c50cddf4bda63e5f88ef94d625e52a51b2b3d0",
+      "controllers": {
+        "TIM2": "LL"
+      },
+      "cpu": "cortex-m4",
+      "elf": "7a54a0fade2c05fc696987ece20c0e29f49d32c284fc94ab9bee69956c049e4f",
+      "family": "STM32F4",
+      "flash": 2512,
+      "fpu": "fpv4-sp-d16",
+      "header": "801bae2a07fb7d61ce78512cee4d0c761e7b6cc7a3c7c74437a59a05af70e58a",
+      "irq": 97,
+      "mcu": "STM32F446RET6",
+      "mode": "Standard",
+      "profile": "224559d572466d475051351cb7f49506c5d66fc2779a64fef185f60903b7b4f3",
+      "ram": 6544,
+      "ram_base": 536870912,
+      "ram_limit": 131072,
+      "reset_hz": 16000000,
+      "snapshot": "5649eb98130710f1aa7b35a8ad530a3892af76ee67de174f0558ecef92cbbcd1",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    },
+    {
+      "binary": "f70234948e126ec6121dc9bd1cf44d40ca700e0825d7713b58fe1182d0d0d9a0",
+      "controllers": {
+        "GPIOA": "HAL",
+        "TIM2": "LL",
+        "USART2": "HAL"
+      },
+      "cpu": "cortex-m4",
+      "elf": "0053070738ed66abd9ff868bcbf5476c60459c4d64889bca014cfaed7e3255c3",
+      "family": "STM32F4",
+      "flash": 2964,
+      "fpu": "fpv4-sp-d16",
+      "header": "801bae2a07fb7d61ce78512cee4d0c761e7b6cc7a3c7c74437a59a05af70e58a",
+      "irq": 97,
+      "mcu": "STM32F446RET6",
+      "mode": "Standard",
+      "profile": "224559d572466d475051351cb7f49506c5d66fc2779a64fef185f60903b7b4f3",
+      "ram": 6536,
+      "ram_base": 536870912,
+      "ram_limit": 131072,
+      "reserved_symbols_rejected": [
+        "HAL_Init",
+        "SystemClock_Config"
+      ],
+      "reset_hz": 16000000,
+      "snapshot": "05b94a6bcc3419425284f6552363a4066e563f3038305362d8c4e71b46b9d916",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    },
+    {
+      "binary": "af164217a7599075311d268ac064cb8e9b93ca741e744565fdd757b7c8924cf2",
+      "controllers": {
+        "CRC": "LL",
+        "GPIOA": "HAL"
+      },
+      "cpu": "cortex-m4",
+      "elf": "333d4329ac4c63a45515f586ff6c6f9372ea80f7961be85eec87a45d06e29614",
+      "family": "STM32F4",
+      "flash": 5864,
+      "fpu": "fpv4-sp-d16",
+      "header": "7fe1def02187c434d09c621a8216240f97f166a337c18acfc976d9bfb4ff2041",
+      "irq": 91,
+      "mcu": "STM32F429ZIT6",
+      "mode": "Standard",
+      "profile": "475b4bc93163e36162ed8ae85c2ff8ad47290943db39cc815a3d82319f17b566",
+      "ram": 6536,
+      "ram_base": 536870912,
+      "ram_limit": 196608,
+      "reset_hz": 16000000,
+      "snapshot": "1fc2007255e7bb321aa0a420cc0aad9b94ae82e67fa34b0346b82828b80da6bc",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    },
+    {
+      "binary": "1ddf297fb87004f9e98f0d8467ac2b44b0a7069438b7ee58d437c0e4c81254d7",
+      "controllers": {
+        "GPIOC": "HAL",
+        "USART1": "HAL"
+      },
+      "cpu": "cortex-m3",
+      "elf": "471545e80bc8546e7090ecb134e092f2c67ce8ee03a412ca36c1c70e2a491f63",
+      "family": "STM32F1",
+      "flash": 2692,
+      "fpu": null,
+      "header": "2104082df11b7e172ecf85461a72689b849e05b222a573e3cae0b2ab279800c3",
+      "irq": 60,
+      "mcu": "STM32F103ZET6",
+      "mode": "Standard",
+      "profile": "d8af87f1531c8ad213afd286fc50023270d22ae6d5ad2b8e0c80f6b11af10ad3",
+      "ram": 6536,
+      "ram_base": 536870912,
+      "ram_limit": 65536,
+      "reset_hz": 8000000,
+      "snapshot": "6bd204b2710c5532bfbdd556334aa60933166a5e98f896449cf10c9f39af374f",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    },
+    {
+      "binary": "53ba5171ff9559ff40cc02c59be18545e0a8511feeffeea3a4cd24de7f09d0ae",
+      "controllers": {
+        "GPIOB": "HAL",
+        "TIM6": "LL"
+      },
+      "cpu": "cortex-m7",
+      "elf": "a6971384a838e7c3e27419cde59877f5630203045f1e2b2de1cb82750ea0de50",
+      "family": "STM32H7",
+      "flash": 3084,
+      "fpu": "fpv5-d16",
+      "header": "19086af8741f4aab5c6aecc895bc98d997a752dc28b1cc74d059b03717005259",
+      "irq": 163,
+      "mcu": "STM32H723ZGT6",
+      "mode": "Standard",
+      "profile": "a9a2f04733096bf9c17a30cd0aeff5a50ecc6bf369e505654af0f4f2e8d04492",
+      "ram": 6536,
+      "ram_base": 603979776,
+      "ram_limit": 327680,
+      "reset_hz": 64000000,
+      "snapshot": "6e03b973793d0d7d9c70dde6d182ae984029f383d6d15b7902983234badef07f",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    },
+    {
+      "binary": "66d828074ae7f4a5a5f6f70750394255d9aa5d4f12fa2d07f226df2f2503cda8",
+      "controllers": {
+        "GPIOA": "HAL",
+        "TIM3": "LL"
+      },
+      "cpu": "cortex-m0plus",
+      "elf": "d471a9a8f9853a52d46efba9fc0412325bf3bdd699ad85a29aa32f7f55b0ddb7",
+      "family": "STM32C0",
+      "flash": 2456,
+      "fpu": null,
+      "header": "f248527a15425f6b51cfe0827c3c9da95566f9c7e0a059811d57959cdf8cd9ac",
+      "irq": 30,
+      "mcu": "STM32C091RCT6",
+      "mode": "Standard",
+      "profile": "2914171755b269e18b41ac86f4dd29a039eb27c3c3d3d0f8abf27384313d039e",
+      "ram": 6536,
+      "ram_base": 536870912,
+      "ram_limit": 36864,
+      "reset_hz": 12000000,
+      "snapshot": "abf970d17749464a293e31c015a0692bf804046729a16bb3129679e7190d8c22",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    },
+    {
+      "binary": "b5d47f73f53ef981b5690a93faf2d9a855b62eef1242d705d13a66bc0395e0db",
+      "controllers": {
+        "GPIOA": "HAL",
+        "TIM2": "LL"
+      },
+      "cpu": "cortex-m0plus",
+      "elf": "a5e59e735ef25de32b9e0547c1c2be6e348ecb1bbd519efc02704c3e39a5d7f3",
+      "family": "STM32G0",
+      "flash": 2456,
+      "fpu": null,
+      "header": "0c6827b0a4d1405b4ce4f4f547a9d60d3ab1124b18e0377c7f76c3ef8d8e8e7f",
+      "irq": 31,
+      "mcu": "STM32G0B1RET6",
+      "mode": "Standard",
+      "profile": "332263aa69dfa1319e186b19da56e6e345439aeab1b951f10c2fa741f7010e63",
+      "ram": 6536,
+      "ram_base": 536870912,
+      "ram_limit": 147456,
+      "reset_hz": 16000000,
+      "snapshot": "a88e752299deb373e2078e052a17ca589a301e6dade02e5ede75811177f747ef",
+      "source": "cubemx+cmsis",
+      "status": "PASS"
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "9938898fc1febb51ad368b81b9f019496e3db0d856be002639fb10ad22d88d6b",
+  "verifier": "02a76779b82e7e2db4494208bb79a1c0b25bfb533c17a3b26eb39d86ed131dc8"
+}

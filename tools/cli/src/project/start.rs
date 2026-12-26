@@ -129,6 +129,9 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
     if dest.components().any(|c|matches!(c,Component::Normal(s) if !s.to_str().is_some_and(ss_config::portable_component))){
         return Err("SS014 reserved or non-portable project folder name".into())
     }
+    if !args.has("--mcu") && !args.has("--ioc") && ["--db", "--pack", "--header"].iter().any(|key| args.has(key)) {
+        return Err("SS003 --db, --header and --pack require an MCU or IOC file".into());
+    }
     let fat = super::fat::options(args, template)?;
     let source = root.join("examples").join(template).canonicalize()?;
     if source.parent() != Some(root.join("examples").canonicalize()?.as_path()) {
@@ -163,11 +166,12 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         let source = fs::read_to_string(path)?;
         match ss_config::ioc::parse_board(
             &source,
-            args.value("--mcu"),
+            args.value("--mcu").map(super::requested_part),
             &ioc::enabled(args)?,
             ioc::board(args)?,
         ) {
             Ok(mut report) => {
+                super::native_inputs(args)?;
                 ioc::clock_choice(&mut report, args);
                 attach(&mut p, &report, args, template)?;
                 ioc::seed(&mut p.hardware)?;
@@ -183,7 +187,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                 super::cubemx_ioc_options(args)?;
                 let resolved = crate::stm32::resolve_target(
                     root,
-                    args.value("--mcu"),
+                    args.value("--mcu").map(super::requested_part),
                     Some(file),
                     args.value("--db"),
                     args.value("--header"),
@@ -235,8 +239,9 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         }) {
             return Err("SS003 board, device and clock options require --ioc".into());
         }
-        if let Some(part) = args.value("--mcu") {
+        if let Some(part) = args.value("--mcu").map(super::requested_part) {
             if let Some(c) = chip::profile(part) {
+                super::native_inputs(args)?;
                 if let Some(reason) = super::starter_limit(c, template) {
                     return Err(reason.into());
                 }

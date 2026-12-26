@@ -1,0 +1,118 @@
+{
+  "cases": {
+    "attach_GPIOK": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "attach_TIM2": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "attach_TIM99": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "attach_USART2": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "attach_USART99": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "f446": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "header_exact": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "header_sibling": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "misaligned_table": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "missing_pack": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "no_header": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "restored": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "stale_capacity": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_cpu": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_define": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_density": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_family": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_irq": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_other_series": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_package": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "stale_series": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    },
+    "wrong_pack": {
+      "allowed": true,
+      "expected": false,
+      "verdict": "FAIL"
+    }
+  },
+  "cli": "4670ea7c54883540e6ba357dfa3d31994ef499f140a3a94115782287bd16436c",
+  "phase": "inherited",
+  "schema": 1,
+  "scope": "host preview and validation only"
+}

@@ -35,6 +35,7 @@ HAL_MODULE_MAP = {
 }
 
 LL_MODULE_MAP = {
+    "i2s": "spi",
     "uart": "usart",
     "quadspi": "qspi",
     "octospi": "ospi",
@@ -52,6 +53,7 @@ SERIES_CORE_DEFAULT = {
     "stm32g4xx": "cm4",
     "stm32h5xx": "cm33",
     "stm32h7xx": "cm7",
+    "stm32h7rsxx": "cm7",
     "stm32l0xx": "cm0plus",
     "stm32l1xx": "cm3",
     "stm32l4xx": "cm4",
@@ -118,6 +120,35 @@ def _series_matches_part(series, part):
     return p.startswith(series[:7])
 
 
+def _check_instances(raw, targets):
+    """Check the selected CMSIS device's declarations, without running a preprocessor.
+    A macro cannot establish pin availability or the active #if branch.
+    """
+    source = re.sub(rb"/\*.*?\*/|//[^\r\n]*", b"", raw, flags=re.S)
+    names = {m.decode() for m in re.findall(rb"(?m)^\s*#\s*define\s+([A-Za-z][A-Za-z0-9_]*)\s+", source)}
+    aliases = {"I2S": "SPI", "QSPI": "QUADSPI", "OSPI": "OCTOSPI"}
+    used = set()
+    for requested in targets:
+        physical = requested
+        for alias, controller in aliases.items():
+            if physical.startswith(alias):
+                physical = controller + physical[len(alias):]
+                break
+        # Some lines spell a single controller DAC or CAN rather than DAC1/CAN1.
+        if physical in ("DAC1", "CAN1", "QUADSPI1") and physical not in names and physical[:-1] in names:
+            physical = physical[:-1]
+        if physical in ("DAC", "CAN", "QUADSPI") and (physical + "1") in names:
+            physical += "1"
+        if physical in ("FMC", "FSMC"):
+            present = any(name.upper().startswith(physical + "_BANK")
+                          or name == physical+"_R_BASE" for name in names)
+        else:
+            present = physical in names or physical + "_BASE" in names
+        require(present, "SS223 controller not declared by the selected CMSIS device: " + requested)
+        require(physical not in used, "SS223 duplicate physical controller " + physical)
+        used.add(physical)
+
+
 def snapshot(options):
     require(options.mcu and options.select, "missing MCU or instance map")
     spec = json.loads(options.select)
@@ -177,15 +208,24 @@ def snapshot(options):
         )
         files[key] = checked_file(origin)
 
-    # Resolve the exact device header from the series umbrella header if available;
-    # fall back to <define>.lower().h. Other packages and startup files are never exposed.
+    # A Tier B selection must match the same device chosen during target creation.
     dev_header = cpu.lower() + ".h"
-    if not (device / dev_header).is_file():
+    if spec.get("cubemx_standard") or not (device / dev_header).is_file():
         matched_def, matched_hdr = target_model.match_umbrella_define(device, name, part)
-        require(matched_hdr is not None and matched_def == cpu, "missing CMSIS device header for " + cpu)
+        require(matched_hdr is not None and matched_def == cpu,
+                "CMSIS macro mismatch for " + part + ". Recreate the profile with --pack and review hardware.toml")
         dev_header = matched_hdr
+    if options.header and options.header.is_file():
+        require(options.header.name.lower() == dev_header.lower(), "CMSIS header does not match this device")
     for leaf in [dev_header, name + ".h", "system_" + name + ".h"]:
         add("Device", device, leaf)
+
+    if spec.get("cubemx_standard"):
+        selected_header = files["Device/" + dev_header]
+        if spec.get("header_sha256"):
+            require(digest(selected_header) == spec["header_sha256"],
+                    "CMSIS header differs from the generated profile. Review the new pack before reuse")
+        _check_instances(selected_header, targets)
 
     core_name = CPU_TO_CMSIS_CORE.get(spec.get("cpu") or "") or SERIES_CORE_DEFAULT[name]
     for file in sorted(core.glob("*.h")):

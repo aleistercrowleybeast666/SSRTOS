@@ -140,7 +140,8 @@ def build(path, files, table=None, record=False):
     need(verified["verification"]["status"]=="PASS" and verified["verification"]["scope"]=="artifact" and
          verified["elf_sha256"]==sha(out/"firmware.elf") and verified["bin_sha256"]==sha(out/"firmware.bin")
          and assessment["physical"]["status"]=="UNKNOWN" and assessment["artifact"]["status"]=="PASS"
-         and assessment["protected_evidence"]["status"]==("PASS" if protected else "UNKNOWN"), str(assessment)[:1300])
+         and assessment["protected_evidence"]["status"]==("PASS" if protected else "UNKNOWN"),
+         {k: assessment.get(k) for k in ("part", "artifact", "diagnostic", "protected_evidence", "physical")})
     count=tamper(path,*table) if table else 0
     if record:
         source=path/next(n for n in files if n.endswith((".c",".rs")))

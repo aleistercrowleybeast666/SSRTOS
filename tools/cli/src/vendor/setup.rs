@@ -299,6 +299,8 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
                 "define": v.cpu_define_for(&p.hardware),
                 "family": v.family_name_for(&p.hardware),
                 "cpu": c.cpu,
+                "cubemx_standard": c.cubemx_standard(),
+                "header_sha256": p.hardware.target.as_ref().and_then(|t| t.header_sha256.as_deref()),
                 "selection": v.backends,
                 "managed": managed
             }))?;

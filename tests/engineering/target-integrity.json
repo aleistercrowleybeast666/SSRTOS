@@ -1,0 +1,118 @@
+{
+  "cases": {
+    "attach_GPIOK": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "attach_TIM2": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "attach_TIM99": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "attach_USART2": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "attach_USART99": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "f446": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "header_exact": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "header_sibling": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "misaligned_table": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "missing_pack": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "no_header": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "restored": {
+      "allowed": true,
+      "expected": true,
+      "verdict": "PASS"
+    },
+    "stale_capacity": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_cpu": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_define": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_density": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_family": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_irq": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_other_series": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_package": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "stale_series": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    },
+    "wrong_pack": {
+      "allowed": false,
+      "expected": false,
+      "verdict": "PASS"
+    }
+  },
+  "cli": "5543dd4f007b0e29c1198418f0b727150079d68e4ce3a4f74f3dffe0302552e2",
+  "phase": "fixed",
+  "schema": 1,
+  "scope": "host preview and validation only"
+}

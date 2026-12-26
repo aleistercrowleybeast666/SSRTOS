@@ -467,6 +467,7 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+ "sha2",
  "ss-core",
  "ss-stm32",
  "toml",

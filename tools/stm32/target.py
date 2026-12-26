@@ -5,6 +5,7 @@ or native peripheral MMIO map, and never embeds ST files in the SDK.
 """
 from pathlib import Path
 import re
+import json
 
 import cmsis
 import inventory
@@ -77,7 +78,7 @@ def _contiguous_ram_bytes(family, part, total_ram_kib):
         return 512 * 1024, "STM32N6 splits internal AXISRAM into 512 KiB code + 512 KiB RAM windows by default"
     if family == "STM32H7":
         if part.startswith(("STM32H7R", "STM32H7S")):
-            return min(total, 456 * 1024), "STM32H7R/S AXI SRAM conservative contiguous bound"
+            return min(total, 128 * 1024), "STM32H7R/S fixed AXI SRAM2 only, excludes configurable TCM windows"
         if part.startswith(("STM32H72", "STM32H73")):
             return min(total, 320 * 1024), "STM32H72x/73x AXI SRAM (0x2400_0000) conservative contiguous bound"
         if part.startswith(("STM32H7A", "STM32H7B")):
@@ -93,7 +94,7 @@ def _contiguous_ram_bytes(family, part, total_ram_kib):
             return total - 64 * 1024, "Excludes 64 KiB CCM (0x1000_0000) from contiguous SRAM1/2 at 0x2000_0000"
     if family == "STM32F3":
         # F303xB/C/D/E and F358/F398 include 8..16 KiB CCM at 0x1000_0000 in CubeMX Ram total.
-        if part.startswith(("STM32F303", "STM32F334", "STM32F358", "STM32F398")) and total >= 16 * 1024:
+        if part.startswith(("STM32F303", "STM32F328", "STM32F334", "STM32F358", "STM32F398")) and total >= 16 * 1024:
             ccm = 16 * 1024 if total >= 80 * 1024 else (8 * 1024 if total >= 40 * 1024 else 4 * 1024)
             return total - ccm, "Excludes CCM (0x1000_0000) from contiguous SRAM at 0x2000_0000"
     if family == "STM32G4":
@@ -104,9 +105,12 @@ def _contiguous_ram_bytes(family, part, total_ram_kib):
         if part.startswith(("STM32L47", "STM32L48")) and total >= 128 * 1024:
             return 96 * 1024, "Excludes separate 32 KiB SRAM2 (0x1000_0000) on STM32L47x/L48x"
     if family == "STM32U5":
-        # Keep conservative SRAM1+SRAM2 contiguous region at 0x2000_0000 (excludes SRAM4 at 0x2800_0000).
-        if total > 192 * 1024:
-            return total - 16 * 1024, "Excludes 16 KiB SRAM4 (0x2800_0000) from contiguous main SRAM"
+        # RM0456 / AN5766. The total also counts SRAM4 and backup SRAM,
+        # neither of which follows SRAM1/2/3[/5/6] at 0x2000_0000.
+        limits = {"U53": 256, "U54": 256, "U57": 768, "U58": 768,
+                  "U59": 2496, "U5A": 2496, "U5F": 3008, "U5G": 3008}
+        require(part[5:8] in limits, "review contiguous SRAM for " + part)
+        return min(total, limits[part[5:8]] * 1024), "Excludes low-power SRAM4 and backup SRAM"
     return total, None
 
 
@@ -115,6 +119,8 @@ def _default_cmsis_define(family, part):
     p = part.upper()
     if family == "STM32F1":
         density = p[10:11] if len(p) > 10 else "B"
+        if p.startswith("STM32F100") and density in ("4", "6"):
+            return "STM32F100xB"
         if p.startswith(("STM32F105", "STM32F107")):
             return p[:9] + "xC"
         group = {"4": "6", "6": "6", "8": "B", "B": "B", "C": "E", "D": "E", "E": "E", "F": "G", "G": "G"}.get(density, "B")
@@ -126,6 +132,8 @@ def _default_cmsis_define(family, part):
             return "STM32F411xE"
         if p.startswith(("STM32F410", "STM32F412")) and len(p) > 9:
             return p[:9] + p[9:10] + "x"
+    if p.startswith(("STM32H745", "STM32H747")) and p[10:11] == "G":
+        return p[:9] + "xG"
     if family == "STM32H7" and p.endswith("Q") and p[:9] in ("STM32H7A3", "STM32H7B3", "STM32H7B0", "STM32H730"):
         return p[:9] + "xxQ"
     if family == "STM32L0" and len(p) >= 9:
@@ -144,8 +152,8 @@ def match_umbrella_define(device_dir, series, part):
     umbrella = device_dir / (series + ".h")
     if not umbrella.is_file():
         return None, None
-    txt = checked_file(umbrella).decode("latin-1", errors="replace")
-    pairs = re.findall(r'defined\((STM32[A-Za-z0-9_]+)\)[\s\S]{0,160}?#include\s+"(stm32[a-z0-9_]+\.h)"', txt)
+    txt = inventory.c_source(umbrella)
+    pairs = re.findall(r'(?m)^\s*#\s*(?:if|elif)\s+defined\s*\(\s*(STM32[A-Za-z0-9_]+)\s*\)\s*#\s*include\s+["<](stm32[a-z0-9_]+\.h)[">]', txt)
     p = part.upper()
     # Exact 9-char prefix match, preferring density/package letter match then 'xx'.
     matches = []
@@ -153,7 +161,9 @@ def match_umbrella_define(device_dir, series, part):
         if not define.upper().startswith(p[:9]):
             continue
         suffix = define[9:]
-        if p.endswith("Q") and define.endswith("Q"):
+        if p.startswith("STM32F100") and p[10:11] in ("4", "6") and define == "STM32F100xB":
+            score = 5
+        elif p.endswith("Q") and define.endswith("Q"):
             score = 4
         elif not p.endswith("Q") and define.endswith("Q"):
             continue
@@ -179,6 +189,8 @@ def match_umbrella_define(device_dir, series, part):
     if not matches:
         return None, None
     matches.sort(key=lambda row: (-row[0], row[1]))
+    if len({(d, h) for score, d, h in matches if score == matches[0][0]}) != 1:
+        return None, None
     return matches[0][1], matches[0][2]
 
 
@@ -199,9 +211,57 @@ def _device_include_dir(series, pack=None, header=None):
     return None
 
 
-def resolve(db, requested, pack=None, header=None):
+def _profile_sha256(part, package, profile):
+    """Match TargetProfile::identity in ss-config. Only generated fields are bound."""
+    fields = [
+        "source", "family", "series", "cmsis_define", "cpu", "fpu", "flash_base",
+        "flash_max_bytes", "ram_base", "ram_max_bytes", "irq_count", "reset_clock_hz",
+        "db_version", "db_sha256", "header_sha256",
+    ]
+    values = ["ssrtos-cubemx-profile-1", part, package, *(profile.get(k) for k in fields)]
+    return digest(json.dumps(values, ensure_ascii=False, separators=(",", ":")).encode())
+
+
+def device_series(family, part):
+    if part.startswith(("STM32H7R", "STM32H7S")):
+        return "stm32h7rsxx"
+    return FAMILY_DEFAULTS[family]["series"]
+
+
+def device_header(series, part, family, pack=None, header=None):
+    """An explicit input must be usable for this device. A split header is allowed."""
+    require(not (pack and header), "choose either a Cube pack or a CMSIS header")
+    inc = _device_include_dir(series, pack=pack, header=header)
+    require(inc and inc.is_dir(), f"missing CMSIS device include directory for {series}")
+    define, leaf = match_umbrella_define(inc, series, part)
+    if not define:
+        require(not pack and not (inc / (series + ".h")).exists(),
+                f"cannot select an unambiguous device macro for {part} from {series}.h")
+        define = _default_cmsis_define(family, part)
+        leaf = define.lower() + ".h"
+    require(leaf and (inc / leaf).is_file(), "missing CMSIS device header for " + part)
+    if header and header.is_file():
+        require(header.name.lower() == leaf.lower(), "CMSIS header does not match the selected device")
+    return define, inc / leaf
+
+
+def _check_header(parsed, cpu_info):
+    """Check architecture as well as the name. Do not silently change the ABI."""
+    expected = "cm" + cpu_info["cpu"].removeprefix("cortex-m")
+    cores = re.findall(r'(?m)^\s*#\s*include\s*[<"]core_(cm\w+)\.h[>"]', parsed.text)
+    require(expected in cores, "CMSIS header does not match the selected core")
+    fpu, count = parsed.facts["fpu"], parsed.facts["irq_count_lower_bound"]
+    require(1 <= count <= (32 if expected in ("cm0", "cm0plus") else 240),
+            "CMSIS IRQ table missing or outside supported range")
+    if fpu == 0 and expected == "cm33":
+        cpu_info = dict(cpu_info, fpu=None, target="thumbv8m.main-none-eabi")
+    require(fpu == 1 if cpu_info["fpu"] else fpu in (0, None), "CMSIS FPU conflict")
+    return cpu_info
+
+
+def resolve(db, requested, pack=None, header=None, *, catalog=None):
     """Resolve any CubeMX STM32 part into a host target descriptor."""
-    part_row = inventory.lookup(inventory.products(db), requested)
+    part_row = inventory.lookup(inventory.products(db) if catalog is None else catalog, requested)
     part = requested.strip().upper()
     if "X" in part and part_row["part"].upper() == part:
         part = part_row["part"]
@@ -233,7 +293,12 @@ def resolve(db, requested, pack=None, header=None):
 
     defaults = FAMILY_DEFAULTS.get(family)
     require(defaults is not None, f"unmapped STM32 family {family} for {part}")
-    series = defaults["series"]
+    require(xml_sha and mcu_root is not None, f"missing local CubeMX device XML for {part}")
+    series = device_series(family, part)
+    ram_base = defaults["ram_base"]
+    if part.startswith(("STM32H7R", "STM32H7S")):
+        # RM0477 memory map. SRAM1/3 are configurable ITCM/DTCM windows.
+        ram_base = 0x2402_0000
     flash_kib = int(part_row["Flash"]) if part_row.get("Flash") and str(part_row["Flash"]).isdigit() else 0
     ram_kib = int(part_row["Ram"]) if part_row.get("Ram") and str(part_row["Ram"]).isdigit() else 0
     require(ram_kib > 0, f"missing RAM size in CubeMX database for {part}")
@@ -266,20 +331,15 @@ def resolve(db, requested, pack=None, header=None):
     source = "cubemx"
     header_info = None
 
-    inc_dir = _device_include_dir(series, pack=pack, header=header)
-    if inc_dir is not None:
-        matched_def, matched_hdr = match_umbrella_define(inc_dir, series, part)
-        hdr_path = header if (header and header.is_file()) else (inc_dir / matched_hdr if matched_hdr else None)
-        if matched_def:
-            cmsis_define = matched_def
-        if hdr_path and hdr_path.is_file():
-            parsed_hdr = cmsis.Header(hdr_path)
-            header_info = parsed_hdr.facts
-            if parsed_hdr.facts.get("irq_count_lower_bound"):
-                irq_count = max(16, int(parsed_hdr.facts["irq_count_lower_bound"]))
-            if parsed_hdr.facts.get("fpu") == 0:
-                cpu_info = dict(cpu_info, fpu=None)
-            source = "cubemx+cmsis"
+    if pack or header:
+        cmsis_define, hdr_path = device_header(series, part, family, pack, header)
+        parsed_hdr = cmsis.Header(hdr_path)
+        cpu_info = _check_header(parsed_hdr, cpu_info)
+        header_info = parsed_hdr.facts
+        irq_count = max(16, header_info["irq_count_lower_bound"])
+        source = "cubemx+cmsis"
+    else:
+        warnings.append("No CMSIS device header supplied. Confirm reset clock, vector count, FPU and linker regions before hardware use.")
 
     target = dict(
         source=source,
@@ -289,7 +349,7 @@ def resolve(db, requested, pack=None, header=None):
         cpu=cpu_info["cpu"],
         flash_base=defaults["flash_base"],
         flash_max_bytes=flash_max_bytes,
-        ram_base=defaults["ram_base"],
+        ram_base=ram_base,
         ram_max_bytes=ram_max_bytes,
         irq_count=irq_count,
         reset_clock_hz=defaults["reset_hz"],
@@ -298,6 +358,12 @@ def resolve(db, requested, pack=None, header=None):
     )
     if cpu_info["fpu"]:
         target["fpu"] = cpu_info["fpu"]
+    if header_info:
+        target["header_sha256"] = header_info["sha256"]
+    target["profile_sha256"] = _profile_sha256(part, part_row["package"], target)
+    reason = None
+    if ram_max_bytes < 4096 or flash_max_bytes < 4096:
+        reason = "SS203 recognized device below the 4096 byte minimum for RAM or code space"
 
     return dict(
         schema=1,
@@ -310,6 +376,7 @@ def resolve(db, requested, pack=None, header=None):
         multicore=len(cores) > 1,
         code_in_ram=code_in_ram,
         supported_mcu=True,
+        reason=reason,
         tier="cubemx_standard",
         rust_target=cpu_info["target"],
         driver=cpu_info["driver"],

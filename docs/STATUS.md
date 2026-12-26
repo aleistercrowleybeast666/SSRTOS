@@ -1269,3 +1269,11 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 
 - 在 DB.6.0.150 上用同组 14 个输入重放。基线出现 [11 项差异](../tests/engineering/handoff-ioc-before.json)，修正后 [14/14 符合预期](../tests/engineering/handoff-ioc.json)。对通用 Standard，同步核对料号、型号组、封装、物理引脚和源摘要，显式启用原生设备或覆盖复位时钟时给出拒绝原因。原生 IOC 也检查系列和容量组。SSStudio 标明参考引脚、复位时钟及 MPU 未适配，避免把识别出的设备显示成已启用。
 - 复跑 `tests/engineering/handoff_ioc.py`、`backend_assess.py`、`port_import.py --local`、`tests/host/ioc_roundtrip.py`、`studio.cjs --tier-b` 与 `--workbench --cube-db`。另以本机库中 215 个原生料号的身份字段逐一评估，均保留原生匹配。配置 crate 124 项通过。此处不授予外设能力、Protected 证据或实板结论，变更不涉及内核运行语义。
+
+## 交接复核 13b · 通用目标、厂商包与 G071（2026-12-26）
+
+- [22 个原始对照](../tests/engineering/target-integrity-before.json)在 12ce0ac 上有 17 项差异。[修复后复验](../tests/engineering/target-integrity.json)全部符合预期。通用目标绑定料号、封装、CPU、FPU、内存、IRQ、复位时钟、设备 XML 与已选 CMSIS 头。摘要用于发现配置混用，不是签名或硬件证明。按板级条件缩小可用内存仍然允许。旧工程无摘要时标明 UNKNOWN，已知会越界的旧布局要求复核重建。命令行 `ss assess` 与 `ss new` 支持相同的通用包输入。厂商直调复核头文件中声明的实例，未推断引脚、条件编译分支或运行效果。
+- 修正 F328 主 SRAM 窗口、U5 低功耗和备份 SRAM 排除、H7R/S 固定 SRAM2 和系列名，并补齐向量表对齐检查。依据见 ST [F328C8 数据手册](https://www.st.com/resource/en/datasheet/stm32f328c8.pdf#page=12)、[RM0456](https://www.st.com/resource/en/reference_manual/rm0456-stm32u575585-armbased-32bit-mcus-stmicroelectronics.pdf#page=149)、[RM0477](https://www.st.com/resource/en/reference_manual/rm0477-stm32h7rx7sx-armbased-32bit-mcus-stmicroelectronics.pdf#page=152) 和 [PM0214](https://www.st.com/resource/en/programming_manual/pm0214-stm32-cortexm4-mcus-and-mpus-programming-manual-stmicroelectronics.pdf#page=227)。未给出全型号复位、启动和存储映射保证。
+- [全库回放](../tests/engineering/cubemx-universal.json)以 Family 原字段重算，取代 12a–12d 的当前统计口径。2,674 条中排除 232 条 Cortex-A。2,442 条 Cortex-M 包含 215 条原生身份匹配、2,205 条通用最小配置通过及 22 条 2 KiB RAM 拒绝。25 个系列的 29 个通用目标实际交叉构建并复核 ELF，另有 1 个混合 IOC 工程、[7 组本机厂商包](../tests/engineering/vendor-cubemx-hal-ll.json)。未在实板运行。
+- 本机 CubeMX 与 CMSIS 复核 174 条实例路由、177 个实例的 1,177 个主信号和 378 个备选信号。通过 [G071 三工程](../tests/engineering/g071-dac-lptim.json)、[原生 DAC 六工程](../tests/engineering/handoff-dac.json)和 [LPTIM 六工程](../tests/engineering/handoff-lptim.json)。首次 DAC 重放在三个 Standard 通过后，Protected 的 assess 断言失败，旧错误输出被截断。同一时段 tools/stm32 输入有变化，原因未能唯一归因。改进测试诊断，固定源码复跑六项通过，原判据未改。三个 G071 目标只覆盖 Standard。调度、IPC、MPU、内核运行代码与 Lean 不变。
+- 主机配置工具复用已锁定的 sha2。重新核对现有 63 个 Cargo 包、133 份声明与五个 WebView2 相关文件，授权记录仅 Cargo.lock 和 tools/config/Cargo.toml 输入摘要改变。未改变 MIT 条款或分发决定。

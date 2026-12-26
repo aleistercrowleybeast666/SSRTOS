@@ -707,10 +707,22 @@
             "null"
           ]
         },
+        "header_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "irq_count": {
           "type": "integer",
           "format": "uint16",
           "minimum": 0.0
+        },
+        "profile_sha256": {
+          "type": [
+            "string",
+            "null"
+          ]
         },
         "ram_base": {
           "type": "integer",

@@ -12,15 +12,13 @@ Tests:
 
 Offline build and independent ELF verification only; physical behavior remains UNKNOWN.
 """
+import argparse
 import json
 import os
 from pathlib import Path
-import subprocess
 import tempfile
 
-ROOT = Path(__file__).resolve().parents[2]
-CLI = Path(os.environ.get("SSRTOS_CLI", ROOT / "target/debug/ss.exe"))
-DB = Path(os.environ.get("STM32CUBEMX_DB", r"D:\DevTools-System\STM32CubeMX\db\mcu"))
+from tier_b_lab import DB, evidence, run_ss, save
 
 
 def _find_pack(env_name, prefix):
@@ -31,7 +29,8 @@ def _find_pack(env_name, prefix):
     if os.environ.get("STM32CUBE_REPO"):
         roots.append(Path(os.environ["STM32CUBE_REPO"]))
     roots.append(Path.home() / "STM32Cube/Repository")
-    roots.append(Path(r"D:\Tools\Embedded\STM32\Repository"))
+    if os.environ.get("SS_TOOLS"):
+        roots.append(Path(os.environ["SS_TOOLS"]).parent/"Embedded/STM32/Repository")
     for repo in roots:
         if repo.is_dir():
             matches = sorted((m for m in repo.glob(f"{prefix}*") if m.is_dir()), reverse=True)
@@ -43,7 +42,7 @@ def _find_pack(env_name, prefix):
 _REF_DIR = Path(
     os.environ.get(
         "STM32_REF_DIR",
-        Path(os.environ.get("SS_TOOLS", r"D:\Tools\Environment")) / "STM32-Reference",
+        Path(os.environ.get("SS_TOOLS", Path.home())) / "STM32-Reference",
     )
 )
 PACK_F4 = _find_pack("STM32CUBE_F4", "STM32Cube_FW_F4_")
@@ -54,25 +53,6 @@ G0_HAL = _REF_DIR / "stm32g0xx-hal-driver/Inc"
 G0_DEV = _REF_DIR / "cmsis-device-g0/Include"
 G0_CORE = PACK_C0 / "Drivers/CMSIS/Core/Include"
 
-
-def run_ss(args, expect_ok=True):
-    env = dict(os.environ, SSRTOS_SDK=str(ROOT), STM32CUBEMX_DB=str(DB))
-    proc = subprocess.run(
-        [str(CLI), *args, "--json"],
-        cwd=ROOT,
-        env=env,
-        capture_output=True,
-        text=True,
-    )
-    try:
-        data = json.loads(proc.stdout)
-    except Exception as exc:
-        raise AssertionError(f"Non-JSON for {args}: rc={proc.returncode} out={proc.stdout!r} err={proc.stderr!r}") from exc
-    if expect_ok:
-        assert proc.returncode == 0 and data.get("ok") is True, f"Expected OK for {args}, got {data}"
-        return data["data"]
-    assert proc.returncode != 0 or data.get("ok") is False, f"Expected FAIL for {args}, got {data}"
-    return data
 
 
 def bump_stack(proj, bytes_needed=2048):
@@ -150,14 +130,19 @@ void Blink_Run(void)
     assert ver["verification"]["status"] == "PASS"
     assert ver["image"] == "IMAGE_CONSISTENT"
 
+    row = evidence(proj, built, ver)
     # Negative: attempting to define HAL_Init or SystemClock_Config in user C must fail SS513.
     orig_c = (proj / "blink.c").read_text(encoding="utf-8")
+    rejected = []
     for bad_fn in ("HAL_StatusTypeDef HAL_Init(void) { return HAL_OK; }\n", "void SystemClock_Config(void) {}\n"):
         (proj / "blink.c").write_text(orig_c + "\n" + bad_fn, encoding="utf-8")
         err = run_ss(["build", str(proj)], expect_ok=False)
         assert "SS513" in json.dumps(err), err
+        rejected.append(bad_fn.split()[1].split("(")[0])
+    row["reserved_symbols_rejected"] = rejected
     (proj / "blink.c").write_text(orig_c, encoding="utf-8")
     print(f"PASS STM32F446RET6 (M4F) HAL GPIO+UART+HAL_Delay + LL TIM2+Bus: flash={built['flash_programmed']} B ram={built['ram_reserved']} B")
+    return row
 
 
 def test_f429_mixed_rust_plus_c_hal_ll(tmp):
@@ -205,6 +190,7 @@ uint32_t Bsp_HalToggleAndCrc(uint32_t word)
     ver = run_ss(["verify", str(proj)])
     assert ver["verification"]["status"] == "PASS"
     print(f"PASS STM32F429ZIT6 (M4F) Mixed Rust + C HAL GPIO/LL CRC: flash={built['flash_programmed']} B ram={built['ram_reserved']} B")
+    return evidence(proj, built, ver)
 
 
 def test_f103ze_hal_uart(tmp):
@@ -250,6 +236,7 @@ void Blink_Run(void)
     ver = run_ss(["verify", str(proj)])
     assert ver["verification"]["status"] == "PASS"
     print(f"PASS STM32F103ZET6 (M3 HD) HAL GPIO+USART1: flash={built['flash_programmed']} B ram={built['ram_reserved']} B")
+    return evidence(proj, built, ver)
 
 
 def test_h723_c091_g0b1_hal_ll(tmp):
@@ -258,6 +245,7 @@ def test_h723_c091_g0b1_hal_ll(tmp):
         ("STM32C091RCT6", "stm32c0xx", "GPIOA=HAL,TIM3=LL", "GPIOA", "GPIO_PIN_5", "TIM3", PACK_C0, None),
         ("STM32G0B1RET6", "stm32g0xx", "GPIOA=HAL,TIM2=LL", "GPIOA", "GPIO_PIN_5", "TIM2", None, (G0_HAL, G0_DEV, G0_CORE)),
     ]
+    results = []
     for mcu, series, sel, gpio, pin, tim, pack, split in cases:
         proj = tmp / f"v_{mcu}"
         new_args = ["new", str(proj), "minimal", "--mcu", mcu, "--db", str(DB), "--shared-sdk"]
@@ -297,6 +285,8 @@ void Blink_Run(void)
         ver = run_ss(["verify", str(proj)])
         assert ver["verification"]["status"] == "PASS"
         print(f"PASS {mcu:15s} ({series}) {sel:18s}: flash={built['flash_programmed']:5d} B ram={built['ram_reserved']:5d} B")
+        results.append(evidence(proj, built, ver))
+    return results
 
 
 def test_pure_ll_system_core_clock(tmp):
@@ -330,17 +320,20 @@ void Blink_Run(void)
     ver = run_ss(["verify", str(proj)])
     assert ver["verification"]["status"] == "PASS"
     print(f"PASS STM32F446RET6 pure-LL TIM2 + SystemCoreClock: flash={built['flash_programmed']} B ram={built['ram_reserved']} B")
+    return evidence(proj, built, ver)
 
 
 def test_negative_system_ips(tmp):
     proj = tmp / "neg_sys"
     run_ss(["new", str(proj), "minimal", "--mcu", "STM32F446RET6", "--db", str(DB), "--pack", str(PACK_F4), "--shared-sdk"])
+    rejected = []
     for bad in ("RCC=HAL", "DMA1=HAL", "NVIC=HAL", "FLASH=HAL", "EXTI=LL", "CORTEX=HAL"):
         err = run_ss(
             ["vendor", str(proj), "--owner", "blink", "--select", bad, "--pack", str(PACK_F4)],
             expect_ok=False,
         )
         assert "SS223" in json.dumps(err), (bad, err)
+        rejected.append(bad)
     # Negative lifecycle/recovery guard on vendor owner
     attach_vendor(proj, "blink", "TIM2=LL", pack=PACK_F4)
     sys_toml = proj / "system.toml"
@@ -352,21 +345,25 @@ def test_negative_system_ips(tmp):
         )
         err = run_ss(["validate", str(proj)], expect_ok=False)
         assert "SS223" in json.dumps(err), (field, err)
+        rejected.append(field)
     sys_toml.write_text(orig_sys, encoding="utf-8")
     print("PASS negative system-owned IP and lifecycle/recovery rejections")
+    return rejected
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path)
+    args = parser.parse_args()
     for p in (DB, PACK_F4, PACK_F1, PACK_H7, PACK_C0, G0_HAL, G0_DEV, G0_CORE):
         assert p.exists(), f"Missing local ST reference path: {p}"
     with tempfile.TemporaryDirectory(prefix="ss-vendor-cubemx-") as td:
         tmp = Path(td)
-        test_negative_system_ips(tmp)
-        test_pure_ll_system_core_clock(tmp)
-        test_f446_hal_uart_and_ll_tim(tmp)
-        test_f429_mixed_rust_plus_c_hal_ll(tmp)
-        test_f103ze_hal_uart(tmp)
-        test_h723_c091_g0b1_hal_ll(tmp)
+        negative = test_negative_system_ips(tmp)
+        rows = [test_pure_ll_system_core_clock(tmp), test_f446_hal_uart_and_ll_tim(tmp),
+                test_f429_mixed_rust_plus_c_hal_ll(tmp), test_f103ze_hal_uart(tmp),
+                *test_h723_c091_g0b1_hal_ll(tmp)]
+    save(args.out, __file__, dict(results=rows, rejected=negative))
     print("PASS all Tier B HAL/LL direct-extension, pure-LL, Mixed Rust+C, and boundary checks")
 
 

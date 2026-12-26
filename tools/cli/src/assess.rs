@@ -129,11 +129,28 @@ fn from_project(root: &Path, path: &Path) -> Fallible<Value> {
             system: toml::from_str(&fs::read_to_string(path.join("system.toml"))?)?,
         },
     };
-    let Ok(chip) = project.hardware.chip() else {
-        return Ok(unknown(&project.hardware.mcu, "no installed adapter"));
+    let chip = match project.hardware.chip() {
+        Ok(chip) => chip,
+        Err(e) => {
+            let mut result = unknown(&project.hardware.mcu, &e.to_string());
+            result["diagnostic"] = json!(e);
+            result["source"] = json!("project");
+            if project.hardware.target.is_some() {
+                result["standard"]["configuration"] = json!("FAIL");
+                result["protected"]["configuration"] = json!("FAIL");
+            }
+            return Ok(result);
+        }
     };
     let mut result = describe(&chip, Some(&project), &[]);
     result["source"] = json!("project");
+    if let Some(t) = &project.hardware.target {
+        result["target_identity"] = if t.profile_sha256.is_some() {
+            json!({"status":"MATCH", "scope":"generated descriptor only", "hash":t.profile_sha256})
+        } else {
+            json!({"status":"UNKNOWN", "reason":"legacy unbound profile, review against local CubeMX metadata"})
+        };
+    }
     result["sdk"] = crate::sdk_link::status(root, path).unwrap_or_else(
         |e| json!({"status":"FAIL","reason":e.to_string(),"evidence_reuse":"invalidated"}),
     );
@@ -161,8 +178,7 @@ fn unknown(part: &str, reason: &str) -> Value {
 }
 
 fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
-    let mcu = options.value("--mcu");
-    let db = options.value("--db");
+    let mcu = options.value("--mcu").map(crate::project::requested_part);
     let enable = crate::ioc::enabled(options)?;
     if fs::metadata(path)?.len() > 4 * 1024 * 1024 {
         return Err("SS610 oversized IOC file".into());
@@ -170,14 +186,19 @@ fn from_ioc(root: &Path, path: &Path, options: &Args) -> Fallible<Value> {
     let raw = fs::read_to_string(path)?;
     let mut parsed =
         match ss_config::ioc::parse_board(&raw, mcu, &enable, crate::ioc::board(options)?) {
-            Ok(i) => i,
+            Ok(i) => {
+                crate::project::native_inputs(options)?;
+                i
+            },
             Err(error) if error.starts_with("SS612") => {
                 let mut args = vec!["--ioc", path.to_str().ok_or("SS610 expected a UTF-8 path")?];
                 if let Some(name) = mcu {
                     args.extend(["--mcu", name]);
                 }
-                if let Some(folder) = db {
-                    args.extend(["--db", folder]);
+                for key in ["--db", "--pack", "--header"] {
+                    if let Some(value) = options.value(key) {
+                        args.extend([key, value]);
+                    }
                 }
                 let mut result = unknown(mcu.unwrap_or(""), &error);
                 match stm32::host(root, "inspect", &args) {
@@ -327,6 +348,8 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
         &[
             "--mcu",
             "--db",
+            "--pack",
+            "--header",
             "--enable",
             "--endpoints",
             "--hse-hz",
@@ -343,16 +366,19 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     let specific = args
         .forward()
         .iter()
-        .any(|k| k.starts_with("--") && !matches!(*k, "--mcu" | "--db"));
+        .any(|k| k.starts_with("--") && !matches!(*k, "--mcu" | "--db" | "--header" | "--pack"));
     if args.words.is_empty() && args.has("--mcu") && !specific {
-        let part = args.value("--mcu").unwrap();
+        let part = crate::project::requested_part(args.value("--mcu").unwrap());
         if let Some(c) = chip::profile(part) {
+            crate::project::native_inputs(&args)?;
             return Ok(describe(c, None, &[]));
         }
         let mut info = unknown(part, "no installed adapter");
         let mut filters = vec!["--mcu", part];
-        if let Some(db) = args.value("--db") {
-            filters.extend(["--db", db]);
+        for key in ["--db", "--pack", "--header"] {
+            if let Some(value) = args.value(key) {
+                filters.extend([key, value]);
+            }
         }
         match stm32::host(root, "inspect", &filters) {
             Ok(catalog) => {
@@ -410,7 +436,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             .is_some_and(|ext| ext.eq_ignore_ascii_case("ioc"))
     {
         from_ioc(root, &path, &args)
-    } else if path.is_dir() && !args.has("--mcu") && !args.has("--db") && !specific {
+    } else if path.is_dir() && !args.has("--mcu") && !args.has("--db") && !args.has("--pack") && !args.has("--header") && !specific {
         from_project(root, &path)
     } else {
         Err("SS621 expected an SSRTOS project or CubeMX IOC file".into())

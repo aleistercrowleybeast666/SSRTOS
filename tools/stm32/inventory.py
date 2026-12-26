@@ -169,7 +169,7 @@ def hal_inventory(folder, detail=False):
 def summary(db, rows):
     return dict(format=1, version=database_version(db), count=len(rows),
                 packages=len(set(r["group"] for r in rows.values())),
-                families=dict(sorted(Counter(k[:7] for k in rows).items())),
+                families=dict(sorted(Counter(r["family"] for r in rows.values()).items())),
                 source="local STM32CubeMX db/mcu/families.xml",
                 sha256=digest(checked_file(db / "families.xml")),
                 terms="local vendor data, redistribution excluded")

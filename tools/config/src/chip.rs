@@ -26,9 +26,87 @@ pub struct TargetProfile {
     pub db_version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub db_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub header_sha256: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile_sha256: Option<String>,
 }
 
 impl TargetProfile {
+    /// Content identity of a generated descriptor, independent of the board's
+    /// smaller usable RAM/Flash limits. Keep the ordered tuple in sync with
+    /// tools/stm32/target.py. This detects stale inputs, it is not a signature.
+    fn identity(&self, mcu: &str, package: &str) -> String {
+        use sha2::{Digest, Sha256};
+        let fields = serde_json::json!([
+            "ssrtos-cubemx-profile-1", mcu, package, self.source, self.family, self.series,
+            self.cmsis_define, self.cpu, self.fpu, self.flash_base, self.flash_max_bytes,
+            self.ram_base, self.ram_max_bytes, self.irq_count, self.reset_clock_hz,
+            self.db_version, self.db_sha256, self.header_sha256
+        ]);
+        format!("{:x}", Sha256::digest(fields.to_string().as_bytes()))
+    }
+
+    fn check_identity(&self, mcu: &str, package: &str) -> Result<(), Diagnostic> {
+        let stale = || error("SS203", "target",
+            "CubeMX profile does not match this part, package or generated target. Regenerate with ss new in a separate directory and review hardware.toml");
+        let family = self.family.trim_end_matches('+');
+        let line = mcu.get(..9).ok_or_else(stale)?;
+        if !mcu.is_ascii() || !mcu.bytes().all(|b| b.is_ascii_alphanumeric())
+            || package.trim().is_empty() || package.len() > 64 || package.chars().any(char::is_control)
+            || !mcu.starts_with(family)
+            || !self.series.starts_with(&family.to_ascii_lowercase())
+            || !self.cmsis_define.starts_with(line)
+        {
+            return Err(stale());
+        }
+        let expected = match self.family.as_str() {
+            "STM32F0" => "cortex-m0",
+            "STM32C0" | "STM32G0" | "STM32L0" | "STM32U0" | "STM32WB0" | "STM32WL3" => "cortex-m0plus",
+            "STM32F1" | "STM32F2" | "STM32L1" => "cortex-m3",
+            "STM32F3" | "STM32F4" | "STM32G4" | "STM32L4" | "STM32L4+" | "STM32WB" | "STM32WL" => "cortex-m4",
+            "STM32F7" | "STM32H7" => "cortex-m7",
+            "STM32H5" | "STM32L5" | "STM32U3" | "STM32U5" | "STM32WBA" => "cortex-m33",
+            "STM32N6" => "cortex-m55",
+            _ => return Err(stale()),
+        };
+        if self.cpu != expected || (expected.starts_with("cortex-m0") && self.irq_count > 32) {
+            return Err(stale());
+        }
+        // Old generators counted non-contiguous banks in these windows.
+        // Do not keep an unsafe RAM ceiling when reopening such a project.
+        let limit_kib = match line {
+            "STM32F328" => 12,
+            "STM32U535" | "STM32U545" => 256,
+            "STM32U575" | "STM32U585" => 768,
+            "STM32U595" | "STM32U599" | "STM32U5A5" | "STM32U5A9" => 2496,
+            "STM32U5F7" | "STM32U5F9" | "STM32U5G7" | "STM32U5G9" => 3008,
+            _ if line.starts_with("STM32H7R") || line.starts_with("STM32H7S") => {
+                if self.ram_base != 0x2402_0000 || self.series != "stm32h7rsxx" {
+                    return Err(stale());
+                }
+                128
+            }
+            _ => u32::MAX / 1024,
+        };
+        if self.ram_max_bytes > limit_kib * 1024 {
+            return Err(stale());
+        }
+        // Pre-binding v1 projects keep the structural checks. Never infer a
+        // matching database or header for them from the MCU name alone.
+        if let Some(saved) = &self.profile_sha256 {
+            if self.db_version.is_none() || self.db_sha256.is_none()
+                || self.header_sha256.is_some() != (self.source == "cubemx+cmsis")
+                || saved != &self.identity(mcu, package)
+            {
+                return Err(stale());
+            }
+        } else if self.header_sha256.is_some() {
+            return Err(stale());
+        }
+        Ok(())
+    }
+
     pub fn resolve<'a>(&'a self, mcu: &'a str, package: &'a str) -> Result<Chip<'a>, Diagnostic> {
         let bad = |field: &str, msg: &str| error("SS203", format!("target.{field}"), msg);
         if !mcu.starts_with("STM32") || mcu.starts_with("STM32MP") {
@@ -102,7 +180,10 @@ impl TargetProfile {
                     ))
                 }
             };
-        let vtor_align = if self.irq_count > 112 { 1024 } else { 256 };
+        self.check_identity(mcu, package)?;
+        // VTOR must cover the complete table including system exceptions.
+        let bytes = (16 + u32::from(self.irq_count)) * 4;
+        let vtor_align = bytes.next_power_of_two().max(if cpu.starts_with("cortex-m0") { 256 } else { 512 });
         let Some(flash_end) = self.flash_base.checked_add(self.flash_max_bytes) else {
             return Err(bad("flash_base", "flash region overflows 32-bit address space"));
         };
@@ -788,6 +869,8 @@ mod tests {
             reset_clock_hz: 4_000_000,
             db_version: Some("DB.6.0.150".into()),
             db_sha256: None,
+            profile_sha256: None,
+            header_sha256: None,
         };
         let chip = valid.resolve("STM32L476RGT6", "LQFP64").unwrap();
         assert!(chip.cubemx_standard());
@@ -801,6 +884,31 @@ mod tests {
         let mut bad_cpu = valid.clone();
         bad_cpu.cpu = "cortex-a7".into();
         assert_eq!(bad_cpu.resolve("STM32L476RGT6", "LQFP64").unwrap_err().code, "SS203");
+        let mut bound = valid.clone();
+        bound.db_sha256 = Some("a".repeat(64));
+        bound.profile_sha256 = Some(bound.identity("STM32L476RGT6", "LQFP64"));
+        assert!(bound.resolve("STM32L476RGT6", "LQFP64").is_ok());
+        assert!(bound.resolve("STM32L476RET6", "LQFP64").is_err());
+        assert!(bound.resolve("STM32L476RGT6", "LQFP100").is_err());
+        bound.ram_max_bytes += 1024;
+        assert!(bound.resolve("STM32L476RGT6", "LQFP64").is_err());
+        let mut offset = valid.clone();
+        offset.flash_base += 256;
+        assert!(offset.resolve("STM32L476RGT6", "LQFP64").is_err());
+        offset.flash_base += 256;
+        assert!(offset.resolve("STM32L476RGT6", "LQFP64").is_ok());
+        offset.irq_count = 113;
+        assert!(offset.resolve("STM32L476RGT6", "LQFP64").is_err());
+        let mut u5 = valid.clone();
+        u5.family = "STM32U5".into();
+        u5.series = "stm32u5xx".into();
+        u5.cpu = "cortex-m33".into();
+        u5.fpu = Some("fpv5-sp-d16".into());
+        u5.cmsis_define = "STM32U575xx".into();
+        u5.ram_max_bytes = 770 * 1024;
+        assert!(u5.resolve("STM32U575ZIT6", "LQFP144").is_err());
+        u5.ram_max_bytes = 768 * 1024;
+        assert!(u5.resolve("STM32U575ZIT6", "LQFP144").is_ok());
         let mut bad_overlap = valid.clone();
         bad_overlap.ram_base = 0x0800_1000;
         assert_eq!(bad_overlap.resolve("STM32L476RGT6", "LQFP64").unwrap_err().code, "SS203");

@@ -13,6 +13,29 @@ pub(super) fn protected_template(part: &ss_config::chip::Chip<'_>) -> &'static s
     if part.g4_category() == 2 { "protected_small" } else { "protected_app" }
 }
 
+/// Normalize command-line part names only. Never rewrite an existing project.
+pub(crate) fn requested_part(name: &str) -> &str {
+    if !name.to_ascii_uppercase().starts_with("STM32") {
+        return name;
+    }
+    let mut matches = ss_config::chip::PROFILES.iter().filter(|c| {
+        c.mcu.eq_ignore_ascii_case(name) || name.strip_suffix('x').is_some_and(|prefix| {
+            c.mcu.len() == name.len() && c.mcu[..prefix.len()].eq_ignore_ascii_case(prefix)
+        })
+    });
+    match (matches.next(), matches.next()) {
+        (Some(c), None) => c.mcu,
+        _ => name,
+    }
+}
+
+pub(crate) fn native_inputs(args: &crate::args::Args<'_>) -> Fallible<()> {
+    if args.has("--pack") || args.has("--header") {
+        return Err("SS003 --pack and --header refine CubeMX Standard targets only. Use ss vendor after creating a native project".into());
+    }
+    Ok(())
+}
+
 /// This path carries pin annotations only. Never accept an explicit request
 /// to activate a peripheral or apply a custom clock and then discard it.
 pub(crate) fn cubemx_ioc_options(args: &crate::args::Args<'_>) -> Fallible<()> {
@@ -45,6 +68,9 @@ pub(crate) fn cubemx_hardware(
             .as_str()
             .unwrap_or("unsupported STM32 target");
         return Err(format!("SS015 {reason}").into());
+    }
+    if let Some(reason) = info["reason"].as_str() {
+        return Err(reason.to_string().into());
     }
     let target: ss_config::chip::TargetProfile = serde_json::from_value(info["target"].clone())?;
     let mcu = info["part"]

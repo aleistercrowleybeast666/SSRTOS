@@ -46,13 +46,19 @@ def match_profile(part, package):
     return policy
 
 
-def header_for(options, part):
+def header_for(options, part, family):
     header = options.header
     if not header:
         return None
     known = next((v for v in variants.entries() if v["mcu"] == part), None)
     if header.is_dir():
-        header = header / known["header"] if known else cmsis.header_candidate(header, part)
+        if known:
+            header = header / known["header"]
+        elif family in target_model.FAMILY_DEFAULTS:
+            series = target_model.device_series(family, part)
+            _, header = target_model.device_header(series, part, family, header=header)
+        else:
+            header = cmsis.header_candidate(header, part)
     # Density siblings can share one device header. Do not apply this rule across lines.
     stem = header.stem.lower()
     if stem.startswith("stm32"):
@@ -97,7 +103,7 @@ def collect(options):
         info = cube.details(db_path(options.db), part, options.hal)
     cube.validate_ioc(ioc, part, info["identity"], None if options.no_db else info["pads"])
     profile = match_profile(part, info["identity"])
-    header = header_for(options, part)
+    header = header_for(options, part, info['identity'].get('family'))
     svd, svd_info = svd_model.parse(options.svd) if options.svd else ({}, None)
     if profile and profile["startup"]=="g474":
         requested=quad_alias(info,ioc,requested,svd)

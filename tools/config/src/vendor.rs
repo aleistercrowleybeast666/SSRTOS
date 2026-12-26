@@ -246,6 +246,9 @@ impl Vendor {
             ));
         }
         let chip = p.chip()?;
+        if chip.cubemx_standard() && self.backends.is_empty() {
+            return Err(issue("backends", "CubeMX Standard needs an explicit HAL or LL mapping per physical controller"));
+        }
         let (family, _) =
             family_for(h).ok_or_else(|| issue("api", "no STM32 vendor adapter for target"))?;
         self.bridges(p)?;
