@@ -68,6 +68,26 @@ F4-B 于 2026-12-23 01:38:51 UTC 第 101 组的首快照中有 15/18 个字为 0
 
 WFI 对照的两侧 DHCSR 都未报告睡眠的 7 组也错读了参考值。两侧状态不代表中间的完整时间段，不能只用这个条件筛选。位定义可查 [Arm CMSIS](https://github.com/ARM-software/CMSIS_5/blob/develop/CMSIS/Core/Include/core_cm4.h)。独立串口帧与固件自检见[台架结果](FIELD30.md)。保持正式 WFI，原始结果和 C09 UNKNOWN 均保留。
 
+## 本轮移植后的诊断镜像
+
+旧版 Alpha 记录继续使用原来源和工具链。本轮单独启用 `--port-sdk`，只接受[当前清单](port-night-sdk.json)中的 460 个构建输入、对应工具链和[已核对的 CLI 与校验器](port_inputs.py)。清单包含 178 个新增和 116 个内容变化的输入，摘要与 1b15c2d 的 SDK 一致。首次直接复用原脚本时，旧快照在 `Cargo.lock` 处如期拒绝。没有覆盖旧快照。此试验不适用于其它 SDK 或任意便携包。
+
+在本轮工程工作区执行以下命令。每次选择新的空目录。它们只建立诊断工程并复核计划，不能访问探针。
+
+```powershell
+. .\scripts\env.ps1
+$env:SSRTOS_CLI = (Resolve-Path 'target/release/ss.exe').Path
+$root = 'target/port-night'
+foreach ($part in 'f407ve','h743zi') {
+    python tests/alpha/diagnostic.py $part "$root/diag_$part" --build --port-sdk
+    if ($LASTEXITCODE) { throw '检查本轮工具和源码摘要' }
+}
+python tests/alpha/port_preflight.py --parent $root
+python tests/alpha/night.py --parent $root --port-sdk --select F4-C --seconds 120 --period 20
+```
+
+[本轮预检](../engineering/port-night-preflight.json)覆盖两个无外设镜像。配置使用 96 或 128 MHz，保留 HSI、PLL、TIM5 CH1 和复位账本，限制在内部 Flash 前 128 KiB。真实运行须沿用下文私有绑定与现场前提，在诊断工程和采集器调用中都明确增加 `--port-sdk`。每个探针与 UID 在上电后及擦除前分别校验。新的区间格式为 `ssrtos-port-monitor-1`，每个区间携带独立清单摘要。单独用 `night.py --replay <interval.json>` 可验证原始判据。硬件观察、连续采集、主机进度误差依旧分开解释。不同测试区间不能拼接。
+
 ## 复现
 
 先按[台架准备](../hardware/README.md)设置工具和 `SSRTOS_CLI`。每份工程必须使用新目录。隔离 SDK 的诊断钩子不会进入产品固件。新版采集器接受 F407VE 和 H743ZI 的任意子集及同型号多实例。G474 的历史轨迹仍可离线回放，本次不接入。

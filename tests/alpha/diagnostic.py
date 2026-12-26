@@ -10,6 +10,7 @@ import subprocess
 import alpha_support as c
 from alpha_support import require, identity, swd
 import mix
+import port_inputs
 
 # RCC_CSR/RCC_RSR, remove flags, cold-power flags, software reset flag, ledger ID.
 # The silicon family and the diagnostic layout version are both included in this ID.
@@ -39,16 +40,24 @@ def entry(board):
     return text.replace(mark, mark + patch).encode("ascii")
 
 
-def inputs(board, *, archived=False):
-    sdk = c.lineage.campaign() if archived else c.lineage.current()
+def inputs(board, *, archived=False, ports=False):
+    require(not (archived and ports), "mixed diagnostic revisions")
+    if ports:
+        require(board in ("f407ve", "h743zi"), "no port monitor for this board")
+        sdk = port_inputs.inputs()
+    else:
+        sdk = c.lineage.campaign() if archived else c.lineage.current()
     return {**sdk, ENTRY: sha256(entry(board)).hexdigest()}
 
 
-def stage(path, board):
+def stage(path, board, *, ports=False):
     require(board in PARTS and not path.exists(), "use a fresh empty destination")
     sdk = path / "sdk"
     # A physically separate tree avoids accidental inclusion in a released SDK.
-    for key in c.lineage.current():
+    source = inputs(board, ports=ports)
+    if ports:
+        port_inputs.check_host()
+    for key in source:
         file = sdk / key
         file.parent.mkdir(exist_ok=True, parents=True)
         if key != ENTRY:
@@ -73,10 +82,19 @@ def fixture_for(board, pll, duplex):
     return c.describe(duplex_can.make, duplex)
 
 
-def checked(path, board, verify=True, *, edges=False, duplex=None):
+def matching_tools(board, toolchain, ports):
+    if ports:
+        return port_inputs.toolchain(board, toolchain)
+    return toolchain in c.read(c.board_delta.BUILDS)["tools"]
+
+
+def checked(path, board, verify=True, *, edges=False, duplex=None, ports=False):
     require(not (duplex and edges), "separate experimental images")
     sdk, project = path / "sdk", path / "project"
-    expected = inputs(board)
+    require(not (ports and edges), "separate timing and port images")
+    if ports:
+        port_inputs.check_host()
+    expected = inputs(board, ports=ports)
     if edges:
         from edges import inputs as measured_inputs
         expected = measured_inputs(board)
@@ -89,7 +107,8 @@ def checked(path, board, verify=True, *, edges=False, duplex=None):
     image, ev = (c.read(out / (n + ".json")) for n in ("image", "evidence"))
     require(ev["inputs"] == dict(sdk=expected, project=fixture) and image["mode"] == "Protected"
             and not image["simulation"] and image["outcome"] == "IMAGE_CONSISTENT"
-            and ev["toolchain"] in c.read(c.board_delta.BUILDS)["tools"], "wrong image")
+            and matching_tools(board, ev["toolchain"], ports)
+            and ev["toolchain"] == ev["files"]["toolchain.json"], "wrong image")
     for f in ("firmware.elf", "firmware.bin", "firmware.hex", "commands.json", "image.json",
               "toolchain.json", "report.json"):
         require(ev["files"][f] == c.digest(out / f), "altered " + f)
@@ -120,17 +139,18 @@ def binding(out):
                 segments=[[hex(x["lma"]), x["file_bytes"]] for x in image["segments"] if x["file_bytes"]])
 
 
-def check_binding(board, meta, flashed, *, pll=True, edges=False, archived=False, duplex=None):
+def check_binding(board, meta, flashed, *, pll=True, edges=False, archived=False, duplex=None, ports=False):
     model = c.prepare.BOARDS[board][0]
     dev = swd.DEVICES[model]
     clock = mix.profile(board)
     project, _, _ = fixture_for(board, pll, duplex)
-    sdk = inputs(board, archived=archived)
+    require(not (ports and edges), "separate timing and port images")
+    sdk = inputs(board, archived=archived, ports=ports)
     if edges:
         from edges import inputs as measured_inputs
         sdk = measured_inputs(board, archived=archived)
     require(meta["inputs"] == identity(dict(sdk=sdk, project=project))
-            and meta["toolchain"] in c.read(c.board_delta.BUILDS)["tools"]
+            and matching_tools(board, meta["toolchain"], ports)
             and all(c.replay.digest(meta[k]) for k in ("elf", "kernel", "commands", "image", "config"))
             and meta["verified"] == "PASS" and meta["lean"] > 0
             and 0 < meta["ram"] <= 1024 * (c.prepare.BOARDS[board][-1] - 16)
@@ -170,10 +190,11 @@ if __name__ == "__main__":
     parser.add_argument("board", choices=PARTS)
     parser.add_argument("path", type=Path)
     parser.add_argument("--build", action="store_true", help="create, build and verify (no flash)")
+    parser.add_argument("--port-sdk", action="store_true", help="pinned post-Alpha bench source and release tools")
     args = parser.parse_args()
     path = args.path.resolve()
     if args.build:
-        stage(path, args.board)
+        stage(path, args.board, ports=args.port_sdk)
         command(path, "build")
-    out, image, _ = checked(path, args.board)
+    out, image, _ = checked(path, args.board, ports=args.port_sdk)
     print("PASS diagnostic", args.board, image["elf_sha256"], identity(inputs(args.board)))

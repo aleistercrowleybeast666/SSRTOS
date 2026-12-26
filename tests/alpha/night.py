@@ -18,6 +18,7 @@ import alpha_support as c
 from alpha_support import swd, require
 import capture
 import diagnostic as diag
+import port_inputs
 import mix
 
 FIELDS = ('magic commit failure rounds tick restarts faults budgets pulses log_overwrites worker_free '
@@ -73,24 +74,26 @@ def boot(board, words):
     return dict(number=words[1], flags=hex(words[3]), cleared=hex(words[4]), previous=words[6:])
 
 
-def preflight(board, parent, serial, *, edges=False, duplex=None):
+def preflight(board, parent, serial, *, edges=False, duplex=None, ports=False):
     path = parent / ("diag_" + (duplex or board))
     sdk = path / "sdk"
     hw, system = c.config(path / "project")
-    out, image, segments = diag.checked(path, board, edges=edges, duplex=duplex)
+    out, image, segments = diag.checked(path, board, edges=edges, duplex=duplex, ports=ports)
     for py in (c.ROOT / 'tests/hardware').glob('*.py'):
         require(c.digest(sdk / 'tests/hardware' / py.name) == c.digest(py), "different bench runner")
     require(set(p.name for p in (sdk / "tests/hardware").iterdir() if p.is_file()) ==
             {p.name for p in (c.ROOT / 'tests/hardware').glob('*.py')}, "unexpected bench code")
     model = c.prepare.BOARDS[board][0]
     require(serial and hw["mcu"] == model and hw["board"] == "SWD-PLL", "unapproved board")
-    return dict(board=board, edges=edges, duplex=duplex, project=path / "project", sdk=sdk, probe=serial,
+    return dict(board=board, edges=edges, duplex=duplex, ports=ports, project=path / "project", sdk=sdk, probe=serial,
                 test=system["name"], model=model, confirm=model + '@SWD-PLL', ranges=segments,
                 code=image["elf_sha256"], config=image["configuration_sha256"], hz=mix.profile(board).counter,
                 binding=diag.binding(out))
 
 
 def command(ctx, execute=False):
+    if ctx.get("ports"):
+        port_inputs.check_host()
     env = dict(os.environ, SSRTOS_SDK=str(ctx["sdk"]), SSRTOS_BENCH_ELF=ctx["code"])
     cmd = [env.get("SSRTOS_CLI", "ss"), "flash", str(ctx["project"]), "--adapter", "cmsis-dap",
            "--probe", ctx["probe"], "--confirm", ctx["confirm"], "--json"]
@@ -334,13 +337,13 @@ def installed(ctx, receipt):
               "write_protection", "elf", "verified", "status", "lean_theorems",
               "artifact", "mode", "config", "segments", "observed_utc")
     flash = {k: receipt[k] for k in fields}
-    diag.check_binding(ctx["board"], ctx["binding"], flash, duplex=ctx.get("duplex"))
+    diag.check_binding(ctx["board"], ctx["binding"], flash, duplex=ctx.get("duplex"), ports=ctx.get("ports", False))
     require(receipt.get("instance") == ctx["instance"] and
             c.replay.utc(flash["observed_utc"]) <= c.replay.utc(c.now()), "different earlier program")
     return dict(flash, checked_in_place=True)
 
 
-def run_instance(parent, label, item, output, seconds, period, reset, lock, duplex=None, receipt=None):
+def run_instance(parent, label, item, output, seconds, period, reset, lock, duplex=None, receipt=None, ports=False):
     """One ledger, monotonic clock, append-only journal and terminal verdict per MCU."""
     output.mkdir(exist_ok=False)
     events = output / "events.jsonl"
@@ -350,11 +353,11 @@ def run_instance(parent, label, item, output, seconds, period, reset, lock, dupl
         # Verification may touch the build directory. Only serialize users of the
         # same image, not live capture, time bases or the other MCU families.
         with lock:
-            ctx = sites.bind(preflight(b, parent, item["probe"], duplex=duplex), label, item)
+            ctx = sites.bind(preflight(b, parent, item["probe"], duplex=duplex, ports=ports), label, item)
             sites.check_live(ctx)
             phase = "program" if receipt is None else "installed"
             flash = sites.program(ctx) if receipt is None else installed(ctx, receipt)
-            diag.check_binding(b, ctx["binding"], flash, duplex=duplex)
+            diag.check_binding(b, ctx["binding"], flash, duplex=duplex, ports=ports)
             flash["instance"] = label
             write_event(events, dict(phase=phase, board=label, sample=flash))
         print("verified", label, ctx["code"][:12], flush=True)
@@ -395,6 +398,8 @@ def run_instance(parent, label, item, output, seconds, period, reset, lock, dupl
         data = dict(schema="ssrtos-monitor-2", profile=b, instance=label, before=previous,
                     bindings={b: ctx["binding"]}, seconds=seconds, elapsed_ms=elapsed_ms, period=period,
                     programs={b: flash}, start={b: start}, samples={b: samples}, finish={b: finish})
+        if ports:
+            data.update(schema=port_inputs.SCHEMA, source=port_inputs.PIN)
         if duplex:
             data["duplex"] = duplex
         c.write_new(output / "interval.json", data)
@@ -421,7 +426,7 @@ def run_instance(parent, label, item, output, seconds, period, reset, lock, dupl
         return False
 
 
-def run(parent, probes, output, seconds, period, reset, select=None, can_pair=False, receipt=None):
+def run(parent, probes, output, seconds, period, reset, select=None, can_pair=False, receipt=None, ports=False):
     jobs = select_instances(probes, select)
     require(receipt is None or (len(jobs) == 1 and not reset and not can_pair),
             "monitor one installed CPU diagnostic without commanded reset")
@@ -443,7 +448,7 @@ def run(parent, probes, output, seconds, period, reset, select=None, can_pair=Fa
         with ThreadPoolExecutor(max_workers=len(jobs)) as pool:
             tasks = {label: pool.submit(run_instance, parent, label, item, output / label,
                                          seconds, period, reset, locks[item["profile"]],
-                                         label if label in external else None, receipt)
+                                         label if label in external else None, receipt, ports)
                      for label, item in jobs.items()}
             passed = {label: task.result() for label, task in tasks.items()}
         require(all(passed.values()), "one or more intervals incomplete, inspect per-board journals")
@@ -457,7 +462,10 @@ def validate(data):
     require(type(seconds) is int and type(period) is int and
             30 <= seconds <= 43200 and 5 <= period <= min(300, seconds//2), "invalid interval")
     duplex = data.get("duplex")
-    if data["schema"] == "ssrtos-monitor-2":
+    ports = data["schema"] == port_inputs.SCHEMA
+    if ports:
+        require(data.get("source") == port_inputs.PIN, "wrong port diagnostic inputs")
+    if ports or data["schema"] == "ssrtos-monitor-2":
         require(duplex is None or duplex == data["instance"], "wrong CAN role")
         require(data["profile"] in sites.UID_BASE and sites.LABEL.fullmatch(data["instance"]),
                 "unknown monitor profile or instance")
@@ -472,7 +480,7 @@ def validate(data):
     for board in boards:
         program = data["programs"][board]
         diag.check_binding(board, data["bindings"][board], program, duplex=duplex,
-                           archived=data["schema"] == "ssrtos-monitor-1")
+                           archived=data["schema"] == "ssrtos-monitor-1", ports=ports)
         start, final = data["start"][board], data["finish"][board]
         require(not start["commanded_reset"], "restart inside interval")
         if data["before"]:
@@ -484,7 +492,7 @@ def validate(data):
                     and c.replay.utc(program["observed_utc"]) <= c.replay.utc(before["utc"])
                     < c.replay.utc(start["utc"]), "lost reset or retained context")
         points = data["samples"][board]
-        if data["schema"] == "ssrtos-monitor-2":
+        if ports or data["schema"] == "ssrtos-monitor-2":
             require(program["instance"] == data["instance"], "wrong site")
             require(all(2 <= row.get("unit_matches", 0) <= 64 for row in points), "identity observation gap")
         require(len(points) == n and all(row["index"] == i and
@@ -508,6 +516,7 @@ def validate(data):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
+    parser.add_argument("--port-sdk", action="store_true", help="use the separately pinned post-Alpha diagnostic build")
     parser.add_argument("--parent", type=Path, default=Path("target/alpha"))
     parser.add_argument("--targets", type=Path, help="private JSON mapping names to profile, probe and uid")
     parser.add_argument("--select", nargs="+", help="only the named instances (default all declared)")
@@ -523,13 +532,15 @@ if __name__ == '__main__':
     args = parser.parse_args()
     if args.replay:
         require(not args.program_and_run, "replay is offline")
-        validate(c.read(args.replay))
+        data = c.read(args.replay)
+        require(not args.port_sdk or data.get("schema") == port_inputs.SCHEMA, "not a port interval")
+        validate(data)
         print("PASS recorded interval")
     elif args.program_and_run or args.observe_installed:
         require(args.targets and args.output, "need private board mapping and new output directory")
         run(args.parent.resolve(), c.read(args.targets), args.output.resolve(), args.seconds,
             args.period, args.prove_reboot, args.select, args.can_pair,
-            c.read(args.observe_installed) if args.observe_installed else None)
+            c.read(args.observe_installed) if args.observe_installed else None, ports=args.port_sdk)
     else:
         print("Plan only", args.select or tuple(sites.UID_BASE), args.seconds, "s every", args.period,
               "s. Prepare diag_BOARD using diagnostic.py. No probe accessed.")
