@@ -42,7 +42,9 @@ ss verify demo
 | `protected_image_overflow` | 13 | G0、G4 的这些 32 KiB 目标放不下当前 O0 镜像。 |
 | `no_tim2` | 7 | [G070](https://www.st.com/resource/en/datasheet/stm32g070cb.pdf#page=24)、[G0B0](https://www.st.com/resource/en/datasheet/stm32g0b0re.pdf#page=23) 的现有计时器不能直接套用 TIM2 方案。 |
 
-上述限制跟随本版移植和内置数据库。将来若支持其他计时器、启动方式或更小布局，需在配置、链接、实测层分别更新相应证据。维护者可在仓库根目录使用本机已编译的 CLI 对照复核。
+上述限制跟随本版移植和内置数据库。将来若支持其他计时器、启动方式或更小布局，需在配置、链接、实测层分别更新相应证据。在 F407VE 和 G474RE 条目中可分开查看起步配置、B3 历史镜像和后续混合负载观测。链接指向完整 SDK 或仓库内的相对路径。另见 [F407 三站记录](../tests/alpha/PORT_NIGHT.md)与 [G474 独立应用台架](../tests/alpha/G474_APPLICATION.md)。后者经已存在的无线应用接收接口更新，仅取得板内校验摘要，不能替代 SWD 全量读回。H743 旧记录仍以原始工况为限。
+
+维护者可在仓库根目录使用本机已编译的 CLI 对照复核。
 
 ```powershell
 python scripts/stm32_modes.py --check --cli target/release/ss.exe

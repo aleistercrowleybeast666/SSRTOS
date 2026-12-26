@@ -45,6 +45,12 @@ button:hover:not(:disabled),select:hover{border-color:var(--brand)}
 .detail p{max-width:940px}
 .detail code{display:block;padding:9px 12px;background:var(--paper);border-radius:6px;font-family:Consolas,monospace;user-select:all;white-space:pre-wrap;overflow-wrap:anywhere}
 .detail small{font-size:12px}
+.runs{background:var(--paper);padding:14px 16px;margin:14px 0;border:1px solid var(--border);border-radius:8px}
+.runs a{color:var(--brand);text-underline-offset:3px}
+.runTitle{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.runs p{font-size:13px;color:var(--soft);margin:4px 0 10px}
+.run{display:grid;grid-template-columns:130px 1fr auto;gap:8px;align-items:center;border-top:1px solid var(--border);padding:7px 0;font-size:13px;font-variant-numeric:tabular-nums}
+@media(max-width:590px){.runs{padding:10px}.run{grid-template-columns:1fr auto;gap:2px 6px}.run span{grid-column:1/-1;grid-row:2}}
 .pager{justify-content:center;margin:18px 0}.pager span{padding:0 8px}
 footer{border-top:1px solid var(--border);padding-top:17px}
 footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
@@ -107,6 +113,43 @@ function commandPart(part) {
 function match(part, s) {
   return part.toUpperCase().includes(s) || (commandPart(part) !== part && !!s)
 }
+function observations(part) {
+  const info = data.measured[part]
+  if (!info) return null
+  const wired = info.method === 'SWD'
+  const wrap = el('aside', '', 'runs')
+  const link = el('a', T('试验方法', 'Method'))
+  link.href = '../tests/alpha/' + (wired ? 'PORT_NIGHT.md' : 'G474_APPLICATION.md')
+  const label = wired ? T('SWD · 读回后分站观测', 'SWD · Separate stations after readback') :
+    T('无线应用 · 板内校验摘要', 'Wireless application · Status summaries')
+  const title = el('div', '', 'runTitle')
+  title.append(el('strong', label + ' · ' + info.cpu / 1000000 + ' MHz'),link)
+  wrap.append(title)
+  wrap.append(el('p', wired ?
+    T('先保留采集迟到与缺帧的首轮，再单列复测。各区间独立计时。',
+      'The first run retains late and missing samples. Each repeat has its own interval.') :
+    T('独立 RE 工装，保留引导程序。重启数由端点轮次换算。未用 SWD 读回，不继承早期 RC 配置的结论。',
+      'Separate RE fixture with a resident loader. Restarts are derived from endpoint counters. No SWD readback or inheritance from the RC profile.')))
+  for (const s of info.runs) {
+    const row = el('div', '', 'run')
+    const duration = s.seconds === 43200 ? '12 h' : s.seconds + ' s'
+    const station = el('a', s.site + ' · ' + duration)
+    station.href = '../tests/engineering/' + s.source + '.json'
+    const details = [s.groups + '/' + s.planned + T(' 组',' groups')]
+    if (s.status === 'PASS') {
+      details.push(s.rounds.toLocaleString('en-US') + T(' 轮',' rounds'))
+      details.push(s.restarts.toLocaleString('en-US') + T(' 次重启',' restarts'))
+    } else if (wired && s.source === 'port-short-first') {
+      details.push(s.site === 'F4-C' ? T('无有效在线帧','No valid live frames') : T('采集迟到','Late samples'))
+    }
+    if (s.seconds === 43200 && wired) details.push(T('原判','Original')+' '+s.original)
+    const status = (s.seconds === 43200 && wired ? T('复核 ','Review ') : '') + s.status
+    row.append(station,el('span',details.join(' · ')),el('b',status,s.status==='PASS' ? 'ok' : 'dim'))
+    wrap.append(row)
+  }
+  wrap.append(el('small',T('实测 ELF','Fixture ELF')+' · SHA-256 '+info.elf))
+  return wrap
+}
 function explain(part, desc, representative) {
   const [tier,family,cpu,pkg,capacity,ram,hz,native,tpl,blocked,timer,irq,condition] = desc
   const detail = el('div','','detail')
@@ -131,8 +174,8 @@ function explain(part, desc, representative) {
       const [flash,used,proofs,guard,stack,tick,hash] = data.builds[representative]
       const direct = representative === part
       add((direct ? T('本条目实际构建','Built for this entry') :
-        T('同布局代表构建，未逐型号链接','Group representative only'))+' · '+representative+' · '+tick+' Hz')
-      add(T('代表镜像占用','Representative image')+' · Flash '+flash+' B · RAM '+used+' B · '+
+        T('本页仅列同布局代表构建','Group representative only'))+' · '+representative+' · '+tick+' Hz')
+      add((direct ? T('本型号起步镜像','Starter image') : T('代表镜像占用','Representative image'))+' · Flash '+flash+' B · RAM '+used+' B · '+
           T('栈保护','Guard')+' '+guard+' B · '+proofs+' '+T('项模型检查','model checks'))
       add(T('扣除保护区与最大现场后的各线程栈容量','Per-thread capacity after guard and maximum context')+' · '+stack.join(' / ')+' B')
       detail.append(el('small',T('构建 ELF','Build ELF')+' · SHA-256 '+hash))
@@ -145,6 +188,8 @@ function explain(part, desc, representative) {
     if (builtAs !== part) add(T('当时按 RC 限容，未覆盖 RE 全容量。新板须重新确认。','RC-sized image on an RE. No full RE capacity check. Recheck a replacement board.'))
     detail.append(el('small',T('历史 ELF','Historical ELF')+' · SHA-256 '+hash))
   }
+  const detailRuns = observations(part)
+  if (detailRuns) detail.append(detailRuns)
   add(T('当前板卡状态为 UNKNOWN。核对实际料号、启动和供电条件。','Current board status is UNKNOWN. Confirm the exact part, boot and power conditions.'))
   detail.append(el('code','ss assess --mcu '+commandPart(part)+' --json'))
   return detail
@@ -223,8 +268,8 @@ function translate() {
   $('support').textContent = T('分系列统计','Family totals')
   $('records').textContent = T('代表构建','Link records')
   $('quota').textContent = T('历史计费观测','Historical quota observations')
-  $('note').textContent = T('小写 x 只代表订货号的等级占位。代码和 RAM 列为配置窗口，容量以芯片与板级约束为准。离线构建、仿真和模型检查均不能代替实板验证。',
-    'A lowercase x marks only the grade position. Code and RAM are configuration windows. Check board limits. Link, simulation and model results do not establish hardware operation.')
+  $('note').textContent = T('小写 x 只代表订货号的等级占位。代码和 RAM 列为配置窗口，容量以芯片与板级约束为准。离线构建、仿真和模型检查均不能代替实板验证。文件链接按完整 SDK 或仓库目录解析。',
+    'A lowercase x marks only the grade position. Code and RAM are configuration windows. Check board limits. Link, simulation and model results do not establish hardware operation. File links use the SDK or repository layout.')
   $('revision').textContent = data.db+T('  ·  选型测试 CLI ','  ·  Catalog CLI ')+data.git.slice(0,7)+'  ·  '+Object.keys(data.builds).length+
     T(' 份代表构建  ·  本地预览',' representative builds  ·  Local preview')
   render()

@@ -11,6 +11,8 @@ from pathlib import Path
 import re
 import subprocess
 
+import stm32_observations
+
 ROOT = Path(__file__).resolve().parents[1]
 LAB = ROOT / "tests/engineering"
 DOC = ROOT / "docs/STM32_MODES.html"
@@ -278,7 +280,7 @@ def render(stock, index, builds, assignment, commit):
     receipts = {r["built"]: [r["flash"], r["ram"], r["model_checks"], r["guard"],
                             r["stack_user_capacity"], r["tick"], r["elf"]] for r in builds}
     data = json.dumps(dict(db=stock["database"], git=commit, parts=parts, definitions=definitions,
-                           prior=prior, builds=receipts), separators=(",", ":"), ensure_ascii=True)
+                           prior=prior, builds=receipts, measured=stm32_observations.measured()), separators=(",", ":"), ensure_ascii=True)
     template = Path(__file__).with_suffix(".html").read_text("utf8")
     require(template.count("<!--STM32_DATA-->") == 1, "missing data block")
     return template.replace("<!--STM32_DATA-->", data.replace("<", "\\u003c"))

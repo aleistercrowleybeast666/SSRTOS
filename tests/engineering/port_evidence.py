@@ -112,7 +112,50 @@ def main():
     n += negative(lambda data: catalog.portable(data, stock), kit, [
         (("created", "Protected"), 0), (("physical",), "PASS"), (("source",), "external"),
     ])
-    print("PASS four filters, grade, suffix, historical boundary and", n, "negative controls")
+    import stm32_observations as bench
+    plan = bench.read("port-night-preflight")
+    repeated = bench.read("port-short-repeat")
+    initial = bench.read("port-short-first")
+    def review(value):
+        return bench.wired(value, plan, "f407ve", 150, 30, "port-short-repeat")
+    ref = repeated["results"][0]
+    n += negative(review, repeated, [
+        (("version",), "0"*64), (("test",), "a"*64),
+        (("monitor_at_review",), "b"*64),
+        (("results", 1, "site"), ref["site"]),
+        (("results", 1, "journal"), ref["journal"]),
+        (("results", 0, "model"), "STM32G474RET6"),
+        (("results", 0, "elf"), "a"*64),
+        (("results", 0, "toolchain"), "c"*64),
+        (("results", 0, "sdk"), "c"*64),
+        (("results", 0, "period"), 40),
+        (("results", 0, "endpoints", "finish_utc"), ref["endpoints"]["start_utc"]),
+        (("results", 0, "endpoints", "boots", 0), 1),
+        (("results", 0, "endpoints", "unchanged_boot_record"), False),
+        (("results", 0, "delta", "missed"), 1),
+        (("results", 0, "delta", "budgets"), 0),
+        (("results", 0, "groups"), 2),
+        (("results", 0, "accepted_frames"), 0),
+        (("results", 0, "field_review", "status"), "PASS"),
+    ])
+    n += negative(lambda x: bench.wired(x, plan, "f407ve", 120, 24, "port-short-first"),
+                  initial, [(("results", i, "original", "status"), "PASS") for i in range(3)])
+    app = bench.read("g474-application")
+    record = bench.read("g474-application-short")
+    n += negative(lambda x: bench.radio(x, app, "short", "radio"), record, [
+        (("application", "updater"), "uncertain"),
+        (("application", "source_binary"), "e"*64),
+        (("observation", "status"), "UNKNOWN"),
+        (("observation", "first"), 1),
+        (("observation", "from_validated_rounds", "restarts"), 0),
+        (("samples", 0, "samples", 0, "same_session"), False),
+        (("samples", 1, "samples", 1, "tag"), 0xDB000024),
+    ])
+    n += negative(lambda x: bench.radio(record, x, "short", "radio"), app, [
+        (("mcu",), "STM32G474RCT6"), (("physical",), "PASS"),
+        (("application_start",), 0x08000000), (("guard",), "2"*64),
+    ])
+    print("PASS four filters, grade, suffix, board evidence and", n, "negative controls")
 
 
 if __name__ == "__main__":
