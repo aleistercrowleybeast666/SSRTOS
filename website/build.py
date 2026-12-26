@@ -74,6 +74,10 @@ def build(opts):
         for name in GUIDES:
             path = "docs/" + name + ".md"
             write(target, "manual/" + path, (ROOT / path).read_bytes())
+        if opts.draft:
+            import preview
+            for name, raw in preview.assets():
+                write(target, name, raw)
         for key, table in site_data.export(data).items():
             write(target, "data/" + key, table)
         write(target, "data/snapshot.json", json.dumps(data, separators=(",", ":"), ensure_ascii=False, sort_keys=True))
@@ -98,7 +102,7 @@ def build(opts):
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     cli.add_argument("--out", type=Path, default=ROOT / "target/website")
-    cli.add_argument("--draft", action="store_true", help="internal layout checks only, keeps missing checks UNKNOWN")
+    cli.add_argument("--draft", action="store_true", help="offline platform preview alongside historical Alpha measurements, no downloads")
     cli.add_argument("--assets", type=Path, help="local release package folder")
     cli.add_argument("--event", type=Path, help="published GitHub Release event JSON, requires --assets and approval")
     options = cli.parse_args()

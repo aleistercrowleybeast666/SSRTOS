@@ -193,6 +193,9 @@ def project():
 
 
 def snapshot(meta, git, draft):
+    if draft:
+        import preview
+        return preview.snapshot(meta, git, project())
     require(meta["firmware_sdk"] == c.identity(c.lineage.current()), "different active firmware SDK")
     rows, refs, modes = matrix(draft)
     paths = [pll.RESULT, pll_reuse.DATA, c.RECORDS / "timing.json", ROOT / "docs/acceptance/ALPHA_TIMING.md",
@@ -219,17 +222,19 @@ def export(data):
     buf = StringIO()
     writer = csv.writer(buf, lineterminator="\n")
     keys = ("mean", "p99", "p999", "maximum")
-    writer.writerow(["tag", "mcu", "sample_mcu", "mode", "mhz", "icache", "dcache", "metric", "samples", "unit", *keys, "elf_sha256"])
+    fields = ["git", "firmware_sdk"] if data["draft"] else []
+    source = [data["history"]["git"], data["history"]["firmware"]] if fields else []
+    writer.writerow(["tag", "mcu", "sample_mcu", "mode", "mhz", "icache", "dcache", "metric", "samples", "unit", *keys, "elf_sha256", *fields])
     for case in data["profiles"]:
         for code, measurements in case["values"].items():
             for unit in ("cycles", "us"):
                 writer.writerow([data["tag"], case["model"], case["sample_mcu"], "Standard", case["mhz"], int(case["cache"]), 0, code,
-                                 measurements["count"], unit, *[measurements[unit][k] for k in keys], case["elf"]])
+                                 measurements["count"], unit, *[measurements[unit][k] for k in keys], case["elf"], *source])
     performance = buf.getvalue()
     buf.seek(0)
     buf.truncate()
-    writer.writerow(["tag", "criterion", "section", "status", "zh", "en", "related_boards", "history", "evidence"])
+    writer.writerow(["tag", "criterion", "section", "status", "zh", "en", "related_boards", "history", "evidence", *fields])
     for row in data["criteria"]:
         writer.writerow([data["tag"], row["id"], row["section"], row["status"], *row["title"], " ".join(row["boards"]),
-                         " ".join(t["id"] for t in row["history"]), " ".join(e[0] for e in row["evidence"])])
+                         " ".join(t["id"] for t in row["history"]), " ".join(e[0] for e in row["evidence"]), *source])
     return {"performance.csv": performance, "verification.csv": buf.getvalue()}

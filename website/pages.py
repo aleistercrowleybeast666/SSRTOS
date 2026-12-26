@@ -24,6 +24,49 @@ DRY = """$probe = Read-Host 'CMSIS-DAP serial'
 ss flash $p --adapter cmsis-dap --probe $probe"""
 
 
+def selector_link(p):
+    if not p.data["draft"]:
+        return ""
+    path = p.prefix + "manual/docs/STM32_MODES.html" + ("?lang=en" if p.lang else "")
+    label = p.t("按完整料号查证据", "Look up a part number")
+    return f'<a class="plain" data-selector href="{path}">{label}{icon("arrow")}</a>'
+
+
+def port_scope(p):
+    if not p.data["draft"]:
+        return ""
+    t = p.t
+    data = p.data["platforms"]
+    cards = []
+    path = p.prefix + "manual/docs/STM32_MODES.html?lang=" + t("zh", "en") + "&amp;part="
+    for row in data["rows"]:
+        family, board = row["family"], row["board"]
+        line, shared, subset = row["line"], row["shared"], row["same_line"]
+        matched, ready, total = row["checked"], row["ready"], row["total"]
+        reset = row["reset_line"]
+        cards.append(f"""<article><h3>{board}</h3><p>Protected · {row["mhz"]} MHz</p>
+<p>{t(f'{board[5:9]} 共 {line} 项，{subset} 项共用原生移植，{reset} 项仅复用内核配置。',
+       f'{board[5:9]} has {line} entries. {subset} use the reference port and {reset} share only the core settings.')}</p>
+<p>{t(f'{family} 共 {total} 项，{ready} 项可创建 Protected 工程。已比对 {matched} 个起步镜像，其中 {shared} 个与代表型号一致。',
+       f'{ready} of {total} {family} entries support a Protected starter. {matched} images checked, {shared} matched the reference starter.')}</p>
+<a class="plain" data-board="{board}" href="{path}{board}">{t('查看实板记录', 'See board records')}{icon('arrow')}</a></article>""")
+    title = t("哪些型号做过 Protected 实板验证？", "Which parts have Protected board evidence?")
+    note = t("第四档按实测芯片、对应配置和镜像认定。同组可以复用共同的软件检查。换封装、存储布局、时钟或外设时，按差异复验。",
+             "Tier 4 covers each recorded part, configuration and image. Reuse checks for shared software and retest differences in package, memory, clocks or peripherals.")
+    return f"""<section id="platforms" class="guidebox">
+<div class="eyebrow">{data["db"]} <i></i> {data["total"]} {t("个料号", "parts")}</div>
+<h2>{title}</h2><p>{note}</p><div class="topics">{"".join(cards)}</div>
+{selector_link(p)}　<a class="plain" href="{p.prefix}manual/docs/STM32_REFERENCE.md">{t("复用依据", "Scope and method")}{icon("down")}</a>
+</section>"""
+
+
+def matrix_heading(p):
+    if not p.data["draft"]:
+        return ""
+    revision = esc(p.data["history"]["git"][:8])
+    return f'<h2>{p.t("原 Alpha 验收记录", "Historical Alpha checks")} · {revision}</h2>'
+
+
 def home(p):
     t = p.t
     first = p.data["profiles"][0]
@@ -58,7 +101,7 @@ def home(p):
 <div class="live-read" aria-live="polite"><span><b id="part">{first["sample_mcu"]}</b> · <span id="frequency">{first["mhz"]}</span> MHz</span>
 <span>{t('上下文选择均值','Mean context selection')} <strong id="switch">{first["values"]["switch"]["us"]["mean"]:.2f}</strong> µs</span></div></div>
 </div></section>
-<div class="features">{cards}</div>
+<div class="features">{cards}</div>{selector_link(p)}
 <section class="start"><div><div class="eyebrow">01 <i></i> {t("创建第一个工程","Your first project")}</div>
 <h2>{t("先在电脑上运行", "Start on your computer")}</h2>
 <p>{t("在准备好工具链的 Windows 开发包中加载环境，创建一个 C 和 Rust 混合工程。验证与仿真都不需要探针。",
@@ -157,7 +200,7 @@ def docs(p):
     for symbol, label, path, text in topics:
         cards += (f'<article>{icon(symbol)}<h3>{label}</h3><p>{text}</p>'
                   f'<a class="path" href="{p.prefix}manual/{path}" download>{icon("down")} {path}</a></article>')
-    return intro + f"""<article class="guidebox">
+    return intro + port_scope(p) + f"""<article class="guidebox">
 <div class="eyebrow">dual_storage <i></i> Protected</div>
 <h2>{t("三个应用怎样共享 CPU", "How three applications share the CPU")}</h2>
 <p>{t("配置为 500 Hz，每帧 60 tick。每个色块是允许调度的窗口，右侧为应用和线程的预算，单位均为 tick。",
@@ -348,7 +391,7 @@ def verification(p):
 <b class="state {status.replace('/', '')}">{status}</b>{icon('right')}</summary>
 <div class="sources"><p>{t("公共参考范围","Core scope")}　{subset}　 {t("关联样例","Related targets")}　{links}</p>{before}<ul>{details}</ul>
 <a class="plain" href="#{code}">{icon('external')} {t("此项链接","Direct link")}</a></div></details>""")
-    return intro + f"""<div class="totals">{modes}</div>
+    return intro + port_scope(p) + matrix_heading(p) + f"""<div class="totals">{modes}</div>
 <p class="boundary">{t("公共参考检查不包含每种可选外设。Protected 原生存储 B13h 仍为 UNKNOWN。选择实物介质、DMA 或具体时限时还须核查相关依赖。",
 "Core checks exclude optional devices. Native Protected storage B13h remains UNKNOWN. Include the relevant dependencies for physical media, DMA and declared deadlines.")}</p>
 <a class="plain" href="#bench">{icon("pulse")} {t("查看四板短测","See four-board trials")}</a> ·
@@ -411,5 +454,5 @@ def downloads(p):
 <p>{t("对照校验表核查压缩包，解压后再核对包内清单。CLI 与 VSIX 的组件版本为 0.1.0，预发布身份以本页版本、Git 提交和清单为准。",
        "Compare each archive with the checksum file. Verify the installed manifest after extraction. CLI and VSIX use component version 0.1.0. The preview is identified by tag, commit and manifest.")}</p>
 {p.code(verify)}
-<div class="ids"><code>Git　{origin}</code><code>SDK　{esc(meta["firmware_sdk"])}</code></div>
+<div class="ids"><code>Git　{origin}</code><code>SDK　{esc(p.data["firmware"])}</code></div>
 <a class="plain" href="{p.prefix}data/snapshot.json" download>{icon("down")} {t("本站数据快照","Site data snapshot")} · JSON</a></section>"""

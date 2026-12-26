@@ -90,7 +90,10 @@ class Page:
             state = t("预发布", "Pre-release") if self.meta["prerelease"] else t("正式版", "Release")
         note = ""
         if self.data["draft"]:
-            note = f'<p class="draft">{t("工作稿 · 验收索引更新中", "Working draft · evidence index under review")}</p>'
+            port = esc(self.data["git"][:8])
+            old = esc(self.data["history"]["git"][:8])
+            note = (f'<p class="draft">{t("本地预览 · 当前移植", "Local preview · Current ports")} {port}'
+                    f' · {t("历史性能与验收", "Historical timing and checks")} {old}</p>')
         sha = esc((self.data["git"] or t("未绑定", "Unbound"))[:12])
         return f"""<!doctype html>
 <html lang="{lang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

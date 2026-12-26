@@ -38,8 +38,13 @@ def check(site):
     site = site.resolve()
     meta = binding.ident()
     snapshot = load(site / "data/snapshot.json")
+    original = snapshot["history"] if snapshot["draft"] else snapshot
     require(snapshot["tag"] == meta["tag"] and snapshot["git"] == binding.revision()
-            and snapshot["firmware"] == meta["firmware_sdk"], "release identity changed")
+            and original["firmware"] == meta["firmware_sdk"], "release identity changed")
+    if snapshot["draft"]:
+        import preview
+        for name, raw in preview.assets():
+            require((site / name).read_bytes() == raw, "stale platform evidence " + name)
     for k, digest in snapshot["inputs"].items():
         require(binding.digest(binding.ROOT / k) == digest, "stale website source " + k)
     expected_data = site_data.snapshot(meta, snapshot["git"], snapshot["draft"])
@@ -100,6 +105,22 @@ def controls():
             return
         raise AssertionError("accepted altered publication")
 
+    if (binding.ROOT / "tests/engineering/site-history.json").is_file():
+        from argparse import Namespace
+        import build
+        import preview
+        deny(preview.snapshot, meta, git, site_data.project())
+        deny(preview.snapshot, dict(meta, publication="hold", firmware_sdk="f"*64), git, site_data.project())
+        deny(build.links, Namespace(assets=Path("."), event=None, draft=True), git, meta)
+        deny(build.links, Namespace(assets=None, event=Path("."), draft=True), git, meta)
+        _, stock = preview.selector()
+        for key in ("measured", "prior", "reuse"):
+            changed = deepcopy(stock)
+            changed[key].pop(next(iter(changed[key])))
+            deny(preview.platforms, changed)
+        changed = deepcopy(stock)
+        changed["reuse"][next(iter(changed["measured"]))][2] = False
+        deny(preview.platforms, changed)
     with tempfile.TemporaryDirectory() as tmp:
         base = Path(tmp)
         packages = {}

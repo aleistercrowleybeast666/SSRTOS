@@ -76,7 +76,7 @@ footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
 const $ = id => document.getElementById(id)
 const data = JSON.parse($('data').textContent)
 const pageSize = 30
-let en = false, selected = -1, page = 0, opened = ''
+let en = new URLSearchParams(location.search).get('lang') === 'en', selected = -1, page = 0, opened = ''
 const T = (zh, english) => en ? english : zh
 function el(tag, text, cls) {
   const n = document.createElement(tag)
@@ -264,7 +264,7 @@ function explain(part, desc, representative) {
   }
   const detailRuns = observations(part)
   if (detailRuns) detail.append(detailRuns)
-  add(T('当前板卡状态为 UNKNOWN。核对实际料号、启动和供电条件。','Current board status is UNKNOWN. Confirm the exact part, boot and power conditions.'))
+  add(T('新工程的实板状态默认为 UNKNOWN。核对实际料号、启动和供电条件。','Hardware status for a new project is UNKNOWN. Confirm the exact part, boot and power conditions.'))
   detail.append(el('code','ss assess --mcu '+commandPart(part)+' --json'))
   return detail
 }
@@ -373,6 +373,12 @@ $('lang').onclick = () => { en = !en; translate() }
 $('theme').onclick = () => {
   const root = document.documentElement
   root.className = getComputedStyle(root).colorScheme === 'dark' ? 'light' : 'dark'
+}
+// A link can select only an exact catalog entry. The query never becomes a command or markup.
+const requested = new URLSearchParams(location.search).get('part')
+if (requested && data.parts.some(([part]) => part === requested)) {
+  $('q').value = requested
+  opened = requested
 }
 translate()
 </script>

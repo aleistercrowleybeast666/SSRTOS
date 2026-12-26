@@ -132,6 +132,10 @@ article h3+p { margin-top:9px; font-size:15px; line-height:1.8 }
 .guidebox { padding:36px }
 .guidebox p { max-width:840px }
 .guidebox .plain { margin-top:20px }
+#platforms { margin-bottom:36px }
+#platforms .topics { margin-top:18px }
+#platforms .topics .plain { margin-top:auto; padding-top:10px }
+#platforms + h2 { margin-bottom:18px }
 .timeline { margin:28px 0; padding:20px 24px; background:var(--panel); border-radius:14px }
 .axis,.lane { display:grid; align-items:center; grid-template-columns:144px minmax(0,1fr) 110px; gap:20px; font-variant-numeric:tabular-nums }
 .lane { padding-top:12px }

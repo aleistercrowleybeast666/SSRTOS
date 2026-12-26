@@ -3,10 +3,14 @@
 使用与验证工具相同的 Python 3.12 以上环境。只依赖标准库和仓库文件。输出是中英两套页面、自绘矢量图、样式、浏览器脚本、可下载的指南、JSON 和 CSV。无运行时服务、外部字体或浏览器遥测。中文是默认首页，英文入口在 `en/index.html`。
 
 ```powershell
-python website/build.py --out target/site
+python website/build.py --draft --out target/site
 python website/check.py --site target/site
 node website/check.cjs target/site
 ```
+
+开发预览把当前 [STM32 选型](../docs/STM32_MODES.html)和历史验收分列。先用匹配版本的 CLI 跑 `python scripts/stm32_modes.py --check --cli target/release/ss.exe`。选型页支持按完整料号筛选，当前实板记录会链接到独立摘要。历史性能和原验收来自 `bad8383e`，两个 CSV 中的 Git 和 SDK 也属于该历史版本。快照中 `history.inputs` 保留原始摘要，顶层 `inputs` 记录生成预览时的实际文件。开发者可在完整 Git 克隆中运行 `python tests/engineering/replay_site.py` 复算[历史投影](../tests/engineering/site-history.json)，无需再上板。
+
+`--draft` 只用于本地查看，生成时拒绝下载附件、发布事件或已批准发布的配置。公开版仍要求绑定可复核的同版制品及验收输入。
 
 生成时使用不存在的目录。浏览器测试复用开发环境的 `playwright-core` 和本机 Edge，可用 `SS_BROWSER` 指定其他已装的 Chromium 通道。四种宽度、两种语言和两种主题共 96 组显示检查，并操作导航、过滤器、单位和深链接。可直接打开 `target/site/index.html`，或运行 `python -m http.server 8080 --bind 127.0.0.1 --directory target/site` 仅在本机浏览。
 

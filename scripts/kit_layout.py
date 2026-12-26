@@ -19,7 +19,7 @@ TOP.update({"tests/alpha/sector7/cleanup.inc", "tests/alpha/sector7/trace.inc"})
 TOP.update({"tests/alpha/can/duplex.inc", "tests/alpha/links/usart3.inc", "tests/alpha/vcp/emit.inc"})
 TOP.update("website/" + name for name in (
     "README.md", "app.js", "binding.py", "build.py", "check.cjs", "check.py", "layout.py",
-    "mark.svg", "pages.py", "release.json", "requirements.en.txt", "silicon.py", "site_data.py",
+    "mark.svg", "pages.py", "preview.py", "release.json", "requirements.en.txt", "silicon.py", "site_data.py",
     "style.css", "theme.js"))
 RUST = {".rs", ".toml"}
 PROJECT = {".c", ".h", ".md"} | RUST

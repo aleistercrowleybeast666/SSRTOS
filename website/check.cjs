@@ -144,6 +144,30 @@ async function exercise(browser, root, output) {
           assert.ok(await tab.isVisible('#C09 .sources'));
         }
       }
+      if (data.draft) {
+        await tab.goto(file('verification'));
+        const ref = tab.locator('#platforms a[data-selector]');
+        for (const {board} of data.platforms.rows) {
+          const link = tab.locator('#platforms [data-board="' + board + '"]');
+          assert.ok((await tab.innerText('#platforms')).includes(board));
+          await link.click();
+          assert.ok(await tab.isVisible('[data-mcu="' + board + '"][aria-expanded="true"]'));
+          assert.ok(await tab.isVisible('.runs'));
+          await tab.goto(file('verification'));
+        }
+        await ref.click();
+        await tab.waitForSelector('#choices button');
+        assert.equal(await tab.getAttribute('html', 'lang'), locale === 'en' ? 'en' : 'zh-Hans');
+        await tab.locator('#choices button').last().click();
+        const parts = await tab.locator('.entry').evaluateAll(rows => rows.map(x => x.dataset.mcu));
+        assert.deepEqual(parts, data.platforms.rows.map(r => r.board));
+        for (const board of parts) {
+          await tab.click('[data-mcu="' + board + '"]');
+          assert.ok(await tab.isVisible('.runs'));
+          const links = await tab.locator('a[href]').evaluateAll(all => all.map(a => a.href));
+          for (const url of links) assert.ok(fs.existsSync(fileURLToPath(url)), 'missing receipt ' + url);
+        }
+      }
     }
     await context.close();
     console.log('CHECK',width,'12 pages, light and dark');
