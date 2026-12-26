@@ -220,6 +220,53 @@ pub(super) fn embedded(part: &str) -> Option<Value> {
 mod tests {
     use super::*;
     #[test]
+    fn reset_clock_ioc_digest_has_no_device_authority() {
+        use crate::Project;
+        let root =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/protected_app");
+        let mut p = Project::read(&root).unwrap();
+        let t = embedded("STM32L476RGT6").unwrap();
+        let hw = project::cubemx_hardware(
+            &t,
+            "CubeMX-IOC-Standard",
+            BTreeMap::from([("PA2".to_owned(), "USART2_TX".to_owned())]),
+        )
+        .unwrap();
+        project::cubemx_starter("protected_app", &mut p, hw).unwrap();
+        crate::ioc::seed(&mut p.hardware).unwrap();
+        p.validate().unwrap();
+        assert!(p.hardware.devices.is_empty() && p.system.apps[0].permissions.is_empty());
+        for (k, v) in [
+            ("ioc.baseline", "x".repeat(64)),
+            ("ioc.baseline", "a".repeat(63)),
+            ("ioc.other", "0".repeat(64)),
+            ("USART2", "0".repeat(64)),
+        ] {
+            let mut changed = p.clone();
+            changed.hardware.external.insert(k.into(), v);
+            assert!(changed
+                .validate()
+                .unwrap_err()
+                .to_string()
+                .contains("SS407"));
+        }
+        let mut bound = p.clone();
+        bound
+            .hardware
+            .bindings
+            .insert("serial".into(), "USART2".into());
+        assert!(bound.validate().unwrap_err().to_string().contains("SS407"));
+        {
+            let mut changed = p;
+            changed.hardware.icache = true;
+            assert!(changed.validate().is_err());
+            changed.hardware.icache = false;
+            changed.hardware.dcache = true;
+            assert!(changed.validate().is_err());
+        }
+    }
+
+    #[test]
     fn catalog_matches_actual_starter_admission_for_every_order() {
         let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
         let load = |template: &str| crate::Project::read(&examples.join(template)).unwrap();

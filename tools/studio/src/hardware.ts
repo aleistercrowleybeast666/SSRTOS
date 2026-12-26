@@ -304,7 +304,7 @@ export function hardware() {
   const tiles = `<div class="overview-stats">${stat(virtual || esp ? tr('计时基准') : tr('主频'), hw.cpu_hz / 1e6 + ' MHz', reference ? tr('标称仿真时钟') : virtual ? 'CLINT' : esp ? 'XTAL · TIMG' : (hw.clock?.source ?? tr('参考复位时钟')))}${stat(virtual || reference ? tr('代码空间') : tr('可用 Flash'), bytes(hw.flash_bytes), hex(c.flash || 0))}${stat(esp ? tr('片内 DRAM') : tr('连续 RAM'), bytes(hw.ram_bytes), hex(selected?.base ?? c.ram ?? 0))}${esp ? stat(tr('指令 IRAM'), bytes(128 * 1024), '0x40380000') : stat(tr('外设实例'), String(hw.devices.length), `${active} ${tr('个启用 ·')} ${assigned} ${tr('个引脚')}`)}</div>`
   return stack(
     `<section class="board-banner"><div class="board-copy"><small>${tr('MCU 型号')}　/　${esc(c.driver?.toUpperCase())}</small><div class="part-title">${esc(hw.mcu)}</div>
-    <div class="features">${[cpu, hw.package, c.cubemx_standard ? tr('MPU 未适配') : c.mpu ? 'MPU' : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
+    <div class="features">${[cpu, hw.package, c.mpu ? 'MPU' : c.cubemx_standard ? tr('MPU 未适配') : tr('无 MPU'), c.fpu ? 'FPU' : tr('软浮点')].map((x) => `<b>${esc(x)}</b>`).join('')}</div>
     <p>${esc(hw.board)}　·　${virtual || reference ? tr('仅限仿真') : tr('板级状态见移植检查')}</p></div><div class="chip-silhouette">${reference ? '<strong>' + esc(cpu) + '</strong>' : virtual ? '<strong>RV32 × 2</strong>' : packageDrawing(parseInt(hw.package.replace(/\D/g, '')) || 64)}</div></section>`,
     tiles,
     selected?.ccm_alias
@@ -316,6 +316,9 @@ export function hardware() {
             ' · ' +
             tr('连续 RAM 已包含 CCM 别名。请勿把直接地址区重复加入链接脚本。'),
         )
+      : '',
+    c.cubemx_standard && c.protected
+      ? note(tr('本适配仅提供处理器、MPU 和专用预算定时器。引脚仅供参考，未开放 Protected 外设。'))
       : '',
     c.protected_small_overflow
       ? note(
@@ -966,7 +969,7 @@ function defaults() {
     }
     for (const app of sys.apps) {
       // Only fill unset values. Never shrink an existing partition or stack.
-      const compact = chip.ram_bytes <= 32768
+      const compact = chip.ram_bytes <= 32768 || chip.protected_template === 'protected_small'
       if (!app.ram_bytes) app.ram_bytes = compact ? 4096 : 16384
       if (!app.flash_bytes) app.flash_bytes = compact ? 4096 : 65536
       if (!app.budget_ticks) {

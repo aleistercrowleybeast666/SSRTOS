@@ -137,7 +137,8 @@ export function home() {
   const targets: string[] = selected?.starter_mcus ?? []
   const customStm32 =
     !!s.starterMcu &&
-    selected?.mode === 'Standard' &&
+    (selected?.mode === 'Standard' ||
+      (selected?.mode === 'Protected' && ['protected_small', 'protected_app'].includes(s.template))) &&
     targets.length > 0 &&
     /^STM32[A-Z0-9]+$/i.test(s.starterMcu) &&
     !s.starterMcu.toUpperCase().startsWith('STM32MP')

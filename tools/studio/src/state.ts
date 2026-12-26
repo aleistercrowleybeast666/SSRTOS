@@ -121,6 +121,8 @@ export const profile = (): Json => {
   if (known) return known
   const t = hw?.target
   if (!t) return {}
+  const port = state.preview?.reset_adapter
+  const match = port?.mcu === hw.mcu && port?.profile_sha256 === t.profile_sha256 && !!t.profile_sha256
   return {
     mcu: hw.mcu,
     package: hw.package,
@@ -134,8 +136,10 @@ export const profile = (): Json => {
       : t.ram_max_bytes,
     irq_count: t.irq_count,
     fpu: t.fpu ?? null,
-    mpu: false,
-    protected: false,
+    mpu: match && port?.mpu === true,
+    protected: match && port?.protected === true,
+    budget_timer: match ? port?.timer : null,
+    protected_template: match ? state.preview?.classification?.protected_template : null,
     cores: 1,
     driver: 'cubemx',
     cubemx_standard: true,

@@ -1,0 +1,107 @@
+{
+  "cases": {
+    "conflicting_mcu": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "custom_clock": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "custom_pin": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "double_pin": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "endpoint": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "explicit_native": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "family": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "group": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "model": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "native_as_tier_b": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "package": {
+      "assessment_allowed": false,
+      "expected": false,
+      "preview_allowed": false,
+      "protected_allowed": false,
+      "verdict": "PASS"
+    },
+    "plain": {
+      "assessment_allowed": true,
+      "expected": true,
+      "preview_allowed": true,
+      "protected_allowed": true,
+      "verdict": "PASS"
+    },
+    "reset_clock": {
+      "assessment_allowed": true,
+      "expected": true,
+      "preview_allowed": true,
+      "protected_allowed": true,
+      "verdict": "PASS"
+    },
+    "wildcard": {
+      "assessment_allowed": true,
+      "expected": true,
+      "preview_allowed": true,
+      "protected_allowed": true,
+      "verdict": "PASS"
+    }
+  },
+  "cli": "a9a9924904d9cd3d3c56afd73700f1aa5e0960d644cae6c7448b4647b63f5bcb",
+  "db": "DB.6.0.150",
+  "phase": "fixed",
+  "schema": 1,
+  "scope": "local host and fresh shared-SDK templates only"
+}

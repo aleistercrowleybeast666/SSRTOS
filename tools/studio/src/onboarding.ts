@@ -3,7 +3,7 @@ import { Json } from './api'
 import { tr } from './locale'
 import { state as s, info } from './state'
 import { btn, esc, field, grid, note, panel, row, stack, table, tag, tabbar, toggle, tools } from './widgets'
-import { audit, detail, layoutChoice, studio, task, stateTag } from './workbench'
+import { audit, detail, layoutChoice, modeLabels, studio, task, stateTag } from './workbench'
 import { environment, detect } from './environment'
 
 const boardDefaults = () => ({
@@ -351,7 +351,7 @@ function importIoc() {
         hasFile ? boardFields : '',
         inventory ? '<div class="ioc-choices">' + inventory + '</div>' : '',
         generic
-          ? `<div data-id="ioc-reference">${note(tr('通用 Standard 工程只保留参考引脚，按复位时钟启动。外设尚未启用，可在建项后显式添加本地 HAL 或 LL。不支持 Protected。'), 'warn')}${row(tag(tr('参考复位时钟') + ' · ' + current?.clock?.hz + ' Hz'), tag(tr('仅供参考') + ' · ' + (current?.reference_only?.instances?.join(', ') || '—')))}</div>`
+          ? `<div data-id="ioc-reference">${note(tr('通用适配按复位时钟启动，只保留参考引脚。外设尚未启用。仅平坦 Standard 可显式添加 HAL 或 LL。'), 'warn')}${row(tag(tr('参考复位时钟') + ' · ' + current?.clock?.hz + ' Hz'), tag(tr('仅供参考') + ' · ' + (current?.reference_only?.instances?.join(', ') || '—')))}</div>`
           : '',
         hasFile && nativeControls
           ? grid(
@@ -426,7 +426,7 @@ function importIoc() {
                 choiceLabels: {
                   minimal: 'Standard · C',
                   protected_app: 'Protected · C',
-                  protected_small: 'Protected · C · 4 KiB RAM',
+                  protected_small: 'Protected · C · ' + tr('4 KiB 应用分区'),
                   rust_app: 'Standard · Rust',
                   mixed: 'Standard · C + Rust',
                   usb_cdc: 'Standard · USB CDC',
@@ -466,7 +466,7 @@ function importIoc() {
   )
 }
 
-const localDb = { filter: 'STM32F407V', mcu: 'STM32F407VET6', select: '', generation: '' }
+const localDb = { supportClass: '', filter: 'STM32F407V', mcu: 'STM32F407VET6', select: '', generation: '' }
 let parts: Json | null = null,
   chosen: Json | null = null,
   details: Json | null = null,
@@ -508,7 +508,20 @@ function chips() {
     target?.adapter &&
     (target.tier === 'cubemx_standard' ||
       s.catalog.templates.some((t: Json) => t.id === 'minimal' && t.starter_mcus?.includes(localDb.mcu)))
-  const listed = (s.catalog.profiles as Json[]).filter((p) => p.mcu.startsWith('STM32'))
+  const stock = s.catalog.stm32_modes
+  const groups: Record<string, string[]> = stock?.classes ?? {}
+  const labels = modeLabels()
+  const all: string[] = stock
+    ? Object.values(groups).flat().sort()
+    : s.catalog.profiles.filter((p: Json) => p.mcu.startsWith('STM32')).map((p: Json) => p.mcu)
+  const listed = groups[localDb.supportClass] ?? all
+  const protectedTemplate = target?.classification?.protected_template
+  const use = (template: string) => {
+    s.template = template
+    s.starterMcu = localDb.mcu
+    tab = 'templates'
+    s.render()
+  }
   return stack(
     panel(
       tr('已安装平台'),
@@ -521,9 +534,22 @@ function chips() {
             },
             render: true,
           }),
+          field(tr('起步能力'), localDb, 'supportClass', {
+            local: true,
+            choices: ['', ...Object.keys(labels).filter((key) => groups[key])],
+            choiceLabels: {
+              '': tr('全部料号') + ' · ' + all.length,
+              ...Object.fromEntries(Object.entries(groups).map(([k, parts]) => [k, labels[k] + ' · ' + parts.length])),
+            },
+            onChange: (key) => {
+              const matches = groups[key] ?? all
+              if (matches.length && !matches.includes(localDb.mcu)) select(matches[0])
+            },
+            render: true,
+          }),
           field(tr('直接选择'), { part: '' }, 'part', {
             local: true,
-            choices: ['', ...listed.map((p) => p.mcu)],
+            choices: ['', ...listed],
             onChange: (v) => {
               if (v) select(v)
             },
@@ -531,23 +557,20 @@ function chips() {
         ),
         row(
           btn(tr('评估型号'), () => query('assess-chip'), { id: 'assess-chip', kind: 'primary' }),
-          canStart
-            ? btn(
-                tr('用此型号新建'),
-                () => {
-                  s.template = 'minimal'
-                  s.starterMcu = localDb.mcu
-                  tab = 'templates'
-                  s.render()
-                },
-                { kind: 'soft', id: 'use-chip' },
-              )
+          canStart && target?.classification?.standard_possible !== false
+            ? btn(tr('新建 Standard 工程'), () => use('minimal'), { kind: 'soft', id: 'use-chip' })
+            : '',
+          canStart && target?.protected?.adapter && target.classification?.protected_possible &&
+          ['protected_small', 'protected_app'].includes(protectedTemplate)
+            ? btn(tr('新建 Protected 工程'), () => use(protectedTemplate), {
+                kind: 'soft', id: 'use-protected-chip',
+              })
             : '',
         ),
         target ? audit(target) : '',
       ),
       tag(String(listed.length) + ' STM32'),
-      tr('选择已安装的适配，或输入需要分析的新料号。'),
+      tr('按起步能力筛选料号，或输入完整订货号后评估。实际支持范围以工程检查为准。'),
     ),
     panel(
       tr('本地 CubeMX 数据库'),

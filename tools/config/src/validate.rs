@@ -343,7 +343,12 @@ impl Project {
             if chip.compare_bank().is_none() {
                 return Err(error("SS407", "target", "no reviewed compare bank for this exact part"));
             }
-            if !h.devices.is_empty() || !h.bindings.is_empty() || !h.external.is_empty()
+            // The IOC three-way merge stores one digest after starter preflight.
+            // This reference does not select a peripheral or grant access.
+            let external = h.external.iter().any(|(k, v)| {
+                k != "ioc.baseline" || v.len() != 64 || !v.bytes().all(|b| b.is_ascii_hexdigit())
+            });
+            if !h.devices.is_empty() || !h.bindings.is_empty() || external
                 || h.vendor.is_some() || h.sdram.is_some() || h.icache || h.dcache || !h.remap.is_empty()
             {
                 return Err(error("SS407", "devices",

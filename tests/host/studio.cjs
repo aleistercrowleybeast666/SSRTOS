@@ -472,6 +472,11 @@ async function main() {
       assert.deepEqual(errors,[])
       return
     }
+    if (process.argv.includes('--stm32-modes')) {
+      await require('./studio_modes.cjs')({...form,command,idle,current:()=>project})
+      assert.deepEqual(errors,[])
+      return
+    }
     if (process.argv.includes('--tier-b')) {
       await require('./studio_tier_b.cjs')({...form,command,idle,current:()=>project})
       assert.deepEqual(errors,[])

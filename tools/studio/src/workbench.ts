@@ -1,7 +1,7 @@
 import { Json, request } from './api'
 import { tr } from './locale'
 import { state as s, showError, log } from './state'
-import { bind, esc, note, row, tag } from './widgets'
+import { bind, esc, note, row, stack, tag } from './widgets'
 
 export function studio(action: string, data: Json = {}, options: { choose?: boolean; apply?: boolean } = {}) {
   return request<Json | null>('studio', { action, data, ...options })
@@ -44,6 +44,50 @@ export function layoutChoice() {
     true,
   )}><span>${tr('共享 SDK')}</span><small>${s.sharedSdk ? tr('迁移时需要注册相同版本') : tr('默认随工程复制源码和依赖')}</small></label>`
 }
+export function modeLabels(): Record<string, string> {
+  return {
+    unavailable: tr('当前无法搭载'),
+    standard_only: tr('仅 Standard'),
+    protected_capable: tr('可搭载 Protected'),
+    protected_board_verified: tr('Protected 有历史实板记录'),
+  }
+}
+
+function stockSupport(info: Json): string {
+  const stock = info.classification
+  if (!stock?.key) return ''
+  const history = stock.historical_reference
+  const reasons: Record<string, string> = {
+    below_minimum_memory: tr('小于 4 KiB 的最小内存要求。'),
+    thumb1_port: tr('当前 Thumb-1 端口仅提供 Standard。'),
+    second_core: tr('未覆盖此型号的第二核心启动和共享资源隔离。'),
+    pmsav8_port: tr('当前缺少适用的 Armv8-M 内存保护及定时器适配。'),
+    f1_compare: tr('当前 F1 端口缺少符合要求的 MPU 和 32 位预算比较组合。'),
+    f3_mpu: tr('此型号的 MPU 和预算比较组合尚未适配。'),
+    l1_compare: tr('此型号的 MPU 和预算比较组合尚未适配。'),
+    protected_starter_memory: tr('当前起步镜像需要至少 64 KiB 代码空间和 28 KiB 连续 RAM。'),
+    protected_image_overflow: tr('32 KiB Flash 放不下当前 Protected 起步镜像。'),
+    no_reviewed_binding: tr('核对芯片、数据库及设备头版本。'),
+  }
+  const label = modeLabels()[stock.key]
+  if (!label) return ''
+  return stack(
+    row(
+      tag(tr('起步能力') + ' · ' + label, stock.protected_possible ? 'green' : 'amber'),
+      stock.protected_template ? tag(stock.protected_template) : '',
+      info.protected_starter?.tick_hz && stock.protected_possible
+        ? tag('Tick · ' + info.protected_starter.tick_hz + ' Hz') : '',
+    ),
+    reasons[stock.blocker] ? note(reasons[stock.blocker]) : '',
+    history
+      ? note([tr('历史配置'), history.compiled_as, history.run,
+          tr('历史记录仅适用于当时实物、配置和制品。当前板卡仍需单独验证。')].join(' · '))
+      : '',
+    info.protected_scope === 'reset_cpu_mpu_compare'
+      ? note(tr('本适配仅提供处理器、MPU 和专用预算定时器。引脚仅供参考，未开放 Protected 外设。')) : '',
+  )
+}
+
 export function audit(info: Json, selected?: string) {
   const display = (mode: string) => {
     const proposal = info[mode.toLowerCase()] ?? {}
@@ -74,19 +118,20 @@ export function audit(info: Json, selected?: string) {
         '<strong class="mono">' + esc(info.part) + '</strong>',
         tag(info.recognized ? tr('已识别') : tr('未识别'), info.recognized ? 'green' : 'amber'),
         info.tier === 'cubemx_standard'
-          ? tag(tr('CubeMX 标准适配'), 'amber')
+          ? tag(tr('复位时钟适配'), 'amber')
           : info.tier === 'unsupported_mpu'
             ? tag(tr('非 Cortex-M'), 'failed')
             : '',
         info.cpu ? tag(info.cpu) : '',
         info.package ? tag(info.package) : '',
         info.tier === 'cubemx_standard'
-          ? tag(tr('MPU 未适配'))
+          ? tag(info.mpu ? 'MPU' : tr('MPU 未适配'))
           : info.mpu != null
             ? tag(info.mpu ? 'MPU' : tr('无 MPU'))
             : '',
         info.budget_timer ? tag(tr('预算时钟') + ' · ' + info.budget_timer[0]) : '',
       )}
+      ${stockSupport(info)}
       <div class="mode-pair">${display('Standard')}${display('Protected')}</div>
       ${row(stateTag(info.artifact?.status, tr('目标制品')), stateTag(info.protected_evidence?.status, tr('Protected 制品证据')), stateTag(info.physical?.status, tr('实板')))}
       ${info.target_identity ? row(stateTag(info.target_identity.status, tr('生成配置摘要'))) : ''}

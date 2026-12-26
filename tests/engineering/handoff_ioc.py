@@ -62,7 +62,12 @@ def run(before, db):
             if before:
                 continue
             need(results[key]["verdict"] == "PASS", (key, results[key], q.get("inventory_error"), p.get("message")))
-            need(q.get("protected", {}).get("starter", {}).get("status") != "PASS", key)
+            isolated = q.get("protected", {}).get("starter", {})
+            need((isolated.get("status") == "PASS") == expect, (key, isolated))
+            pargs = ("new", work/(key+"_protected"), "protected_app", "--ioc", source, "--shared-sdk", *opts)
+            plan = invoke(*pargs, "--preview")
+            need(("review" in plan) == expect, (key, plan.get("message")))
+            results[key]["protected_allowed"] = "review" in plan
             need(q.get("protected_evidence", {}).get("status") != "PASS", key)
             need(q.get("physical", {}).get("status") != "PASS", key)
             if expect:
@@ -79,10 +84,18 @@ def run(before, db):
                 need(made.get("created") and (target/"cubemx/board.ioc").read_bytes() == source.read_bytes(), key)
                 verify = invoke("assess", target)
                 need(verify["standard"]["configuration"] == "PASS" and
-                     verify["protected"]["adapter"] is False and verify["artifact"]["status"] != "PASS", key)
+                     verify["protected"]["adapter"] is True and verify["artifact"]["status"] != "PASS", key)
+                need(verify["protected"]["configuration"]=="FAIL", key)
+                created=invoke(*pargs, "--review", plan["review"])
+                need(created.get("created"), key)
+                actual=invoke("assess", work/(key+"_protected"))
+                need(actual["protected"]["configuration"]=="PASS" and not actual["devices"],key)
+                need(actual["physical"]["status"]=="UNKNOWN" and actual["artifact"]["status"]=="UNKNOWN",key)
             else:
                 actual = invoke(*argv)
                 need(actual.get("ok") is False and not target.exists(), "invalid project materialized")
+                rejected=invoke(*pargs)
+                need(rejected.get("ok") is False and not (work/(key+"_protected")).exists(),key)
     return {"schema": 1, "scope": "local host and fresh shared-SDK templates only",
             "phase": "inherited" if before else "fixed", "cli": sha(EXE),
             "db": database_version(db), "cases": results}

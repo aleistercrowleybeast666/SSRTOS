@@ -58,7 +58,8 @@ impl Text {
                     value["classification"] = crate::stm32::modes::classification(&c);
                     if c.cubemx_standard() {
                         value["reset_adapter"] = json!({"mcu":c.mcu,"mpu":c.mpu,"protected":c.protected,
-                            "timer":c.budget_timer(),"reset_source":c.reset_source(),"clock_hz":c.clock_hz});
+                            "timer":c.budget_timer(),"reset_source":c.reset_source(),"clock_hz":c.clock_hz,
+                            "profile_sha256":project.hardware.target.as_ref().and_then(|t| t.profile_sha256.as_deref())});
                     }
                 }
                 value["memory_limits"] = json!(crate::memory::limits(&project, false));

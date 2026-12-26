@@ -125,6 +125,8 @@ export type Model = {
   }
 }
 export type Snapshot = {
+  reset_adapter?: Json
+  classification?: Json
   path: string
   revision: string
   raw: Raw
