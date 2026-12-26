@@ -103,9 +103,14 @@ impl Project {
         };
         k.compact_stack
             && s.mode == Mode::Standard
-            && self
-                .chip()
-                .is_ok_and(|chip| matches!(chip.driver, "f103" | "f407" | "g474" | "h743"))
+            && self.chip().is_ok_and(|chip| {
+                matches!(chip.driver, "f103" | "f407" | "g474" | "h743")
+                    || (chip.cubemx_standard()
+                        && chip.ram_bytes == 4096
+                        && matches!(chip.cpu, "cortex-m0" | "cortex-m3")
+                        && app.threads.len() == 1
+                        && self.hardware.vendor.is_none())
+            })
             && s.build.opt == "s"
             && s.build.lto
             && !k.mpu

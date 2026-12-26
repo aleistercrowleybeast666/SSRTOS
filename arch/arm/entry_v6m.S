@@ -24,6 +24,17 @@ ss_arch_vectors:
 .thumb_func
 Reset_Handler:
     cpsid i
+#ifdef SS_COMPACT_STACK
+    /* Same sentinel as entry.S. No stack access before the first call. */
+    ldr r0, =__msp_floor
+    ldr r1, =__msp_top
+    ldr r2, =0xa55a3cc3
+.Lpaint_msp:
+    str r2, [r0]
+    adds r0, #4
+    cmp r0, r1
+    blo .Lpaint_msp
+#endif
 #ifdef __ARM_ARCH_8M_BASE__
     ldr r0, =__msp_floor
     msr msplim, r0
