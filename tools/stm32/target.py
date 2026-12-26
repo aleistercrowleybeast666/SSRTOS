@@ -137,6 +137,8 @@ def _contiguous_ram_bytes(family, part, total_ram_kib):
 def _default_cmsis_define(family, part):
     """Best-effort ST CMSIS device macro; refined from stm32*xx.h when --pack/--header is supplied."""
     p = part.upper()
+    if family == "STM32WBA":
+        return p[:10] + "xx"
     if family == "STM32F1":
         density = p[10:11] if len(p) > 10 else "B"
         if p.startswith("STM32F100") and density in ("4", "6"):
@@ -187,8 +189,8 @@ def match_umbrella_define(device_dir, series, part):
     txt = inventory.c_source(umbrella)
     pairs = re.findall(r'(?m)^\s*#\s*(?:if|elif)\s+defined\s*\(\s*(STM32[A-Za-z0-9_]+)\s*\)\s*#\s*include\s+["<](stm32[a-z0-9_]+\.h)[">]', txt)
     p = part.upper()
-    if p[5:7] in ("F3", "L1", "F7", "G4"):
-        expected = _default_cmsis_define("STM32" + p[5:7], part)
+    if p[5:7] in ("F3", "L1", "F7", "G4") or p.startswith("STM32WBA"):
+        expected = _default_cmsis_define("STM32WBA" if p.startswith("STM32WBA") else p[:7], part)
         exact = {(d, h) for d, h in pairs if d == expected}
         if len(exact) == 1:
             return next(iter(exact))
@@ -371,7 +373,16 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
         )
 
     cmsis_define = _default_cmsis_define(family, part)
-    irq_count = 102 if part.startswith(("STM32F413", "STM32F423")) else defaults["irq_count"]
+    # Keep every implemented vector even when no device driver is enabled.
+    irq_count = defaults["irq_count"]
+    if part.startswith(("STM32F413", "STM32F423")):
+        irq_count = 102
+    if part.startswith(("STM32U599", "STM32U5A9")):
+        irq_count = 139
+    if part.startswith(("STM32U5F", "STM32U5G")):
+        irq_count = 141
+    if part.startswith("STM32WBA6"):
+        irq_count = 82
     source = "cubemx"
     header_info = None
 

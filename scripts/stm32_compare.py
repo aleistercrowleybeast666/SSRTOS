@@ -33,12 +33,21 @@ BANKS = {
     "H7rs": (0x58024548, 0x58024490, 0x5c00103c),
     "Wle": (0x58000058, 0x58000038, 0xe004203c),
     "Wb": (0x58000058, 0x58000038, 0xe004203c),
+    "H503": (0x44020c9c, 0x44020c74, 0x44024008),
+    "H5": (0x44020c9c, 0x44020c74, 0x44024008),
+    "L5": (0x40021058, 0x40021038, 0xe0044008),
+    "U5": (0x46020c9c, 0x46020c74, 0xe0044008),
+    "U3": (0x40030c9c, 0x40030c74, 0xe0044008),
+    "Wba": (0x46020c9c, 0x46020c74, 0xe0044008),
+    "Wba50": (0x46020c9c, 0x46020c74, 0xe0044008),
 }
 FAMILIES = {
     "F2": ("F407", 5, 50), "F3": ("F3", 2, 28), "F4": ("F407", 5, 50),
     "F7": ("F407", 5, 50), "G4": ("G474", 2, 28), "H7": ("H743", 5, 50),
     "L1": ("L1", 5, 46), "L4": ("L4", 2, 28), "L4+": ("L4", 2, 28),
     "WB": ("Wb", 2, 28), "WL": ("Wle", 2, 27),
+    "H5": ("H5", 2, 45), "U3": ("U3", 2, 45), "U5": ("U5", 2, 45),
+    "L5": ("L5", 2, 45), "WBA": ("Wba", 2, 41),
 }
 
 
@@ -46,6 +55,10 @@ def selection(r):
     mcu, family = r["part"], r["family"][5:]
     if family not in FAMILIES or len(r["cores"]) != 1:
         return None
+    if mcu.startswith("STM32H503"):
+        return "H503", 2, 45
+    if mcu.startswith("STM32WBA50"):
+        return "Wba50", 2, 41
     if mcu.startswith(("STM32H7A", "STM32H7B")):
         return "H7ab", 5, 50
     if mcu.startswith(("STM32H7R", "STM32H7S")):
@@ -76,20 +89,75 @@ def includes(ref, series):
     return ref / ("cmsis-device-" + family) / "Include"
 
 
+def review_m33(h, clock, bank):
+    """Check the single-domain STM32 alias only. No TrustZone transition or provisioning."""
+    label = h.path.name
+    rcc = h.types.get("RCC")
+    if not rcc and clock == "Wba":
+        # WBA54/55/5M have a conditional silicon-cut suffix after PRIVCFGR.
+        # Parse only the common unconditional prefix up to that directive.
+        [body] = re.findall(r"typedef\s+struct\s*\{([^{}]+)\}\s*RCC_TypeDef\s*;", h.text)
+        prefix, sep, rest = body.partition("#")
+        require(sep and "STM32WBAXX_SI_CUT1_0" in rest and "PRIVCFGR" in prefix,
+                label + ": review WBA RCC branch")
+        rcc = cmsis.structs("typedef struct {" + prefix + "} RCC_TypeDef;")["RCC"]
+    base = h.macros.number("RCC_BASE_NS")
+    h5 = clock in ("H5", "H503")
+    enable, reset = ("APB1LENR", "APB1LRSTR") if h5 else ("APB1ENR1", "APB1RSTR1")
+    for field, suffix, address in [(enable, "EN", bank[0]), (reset, "RST", bank[1])]:
+        require(base + rcc[field]["offset"] == address and rcc[field]["bits"] == 32 and
+                h.macros.number(f"RCC_{field}_TIM2{suffix}_Msk") == 1, label + ": TIM2 gate")
+    if clock != "L5":
+        for k, n in (("CR", 0), ("CFGR1", 0x1c), ("CFGR2", 0x20)):
+            require(rcc[k]["offset"] == n, label + ": RCC." + k)
+        require(h.macros.number("RCC_CFGR2_HPRE") == (7 if clock.startswith("Wba") else 15) and
+                h.macros.number("RCC_CFGR2_PPRE1") == 0x70, label + ": divider")
+    else:
+        require(rcc["CR"]["offset"] == 0 and rcc["CFGR"]["offset"] == 8 and rcc["CSR"]["offset"] == 0x94,
+                label + ": L5 RCC")
+    if clock in ("U5", "U3"):
+        require(rcc["ICSCR1"]["offset"] == 8 and rcc["CSR"]["offset"] == (0xf4 if clock=="U5" else 0x114),
+                label + ": MSI selection")
+    masks = {
+        "U3": {"CR_MSISON":1, "CR_MSISRDY":4, "ICSCR1_MSIRGSEL":0x800000, "CSR_MSISDIVS":0x3000},
+        "U5": {"CR_MSISON":1, "CR_MSISRDY":4, "ICSCR1_MSIRGSEL":0x800000, "CSR_MSISSRANGE":0xf000},
+        "L5": {"CR_MSION":1, "CR_MSIRDY":2, "CR_MSIRGSEL":8, "CSR_MSISRANGE":0xf00,
+               "CFGR_HPRE":0xf0, "CFGR_PPRE1":0x700},
+        "H5": {"CR_HSION":1, "CR_HSIRDY":2, "CR_HSIDIV":0x18},
+        "Wba": {"CR_HSION":0x100, "CR_HSIRDY":0x400},
+    }
+    for name, mask in masks["H5" if h5 else "Wba" if clock.startswith("Wba") else clock].items():
+        require(h.macros.number("RCC_"+name)==mask, label + ": " + name)
+    tz = h.macros.number("FLASH_OPTSR2_TZEN_Msk" if h5 else "FLASH_OPTR_TZEN_Msk")
+    if clock in ("H503","Wba50"):
+        require(tz is None, label + ": unexpected TZEN")
+    else:
+        reg, offset, mask = ("OPTSR2_CUR", 0x70, 0xff000000) if h5 else ("OPTR", 0x40, 0x80000000)
+        require(h.macros.number("FLASH_R_BASE_NS") == 0x40022000 and
+                h.types["FLASH"][reg]["offset"] == offset and tz == mask, label + ": TZEN")
+    require(h.macros.number("FLASH_BASE_NS")==0x08000000 and h.macros.number("SRAM1_BASE_NS")==0x20000000,
+            label + ": memory aliases")
+
+
 @lru_cache(maxsize=None)
 def review(path, clock, instance, irq, cpu, fpu):
     h = cmsis.Header(path)
     target._check_header(h, {"cpu": cpu, "fpu": fpu})
-    require(h.facts["mpu"] == 1 and h.macros.number("__NVIC_PRIO_BITS") == 4, f"{path.name}: MPU or priority")
+    require(h.facts["mpu"] == 1 and h.macros.number("__NVIC_PRIO_BITS") == (3 if clock=="L5" else 4), f"{path.name}: MPU or priority")
     name = f"TIM{instance}"
     base, bit = (0x40000000, 0) if instance == 2 else (0x40000c00, 3)
     bank = BANKS[clock]
-    require(h.irq.get(name) == irq and h.macros.number(name + "_BASE") == base, f"{path.name}: {name} IRQ/base")
-    require(re.search(r"(?m)^\s*#define\s+IS_TIM_32B_COUNTER_INSTANCE\b[^\n]*?\b"+name+r"\b", h.text),
+    ns = cpu == "cortex-m33"
+    suffix = "_NS" if ns else ""
+    require(h.irq.get(name) == irq and h.macros.number(name + "_BASE"+suffix) == base, f"{path.name}: {name} IRQ/base")
+    require(re.search(r"(?m)^\s*#define\s+IS_TIM_32B_COUNTER_INSTANCE\b[^\n]*?\b"+name+suffix+r"\b", h.text),
             f"{path.name}: {name} 32-bit declaration")
-    for op, address in zip(("enable", "reset"), bank):
-        actual = [(p["address"], p["bit"]) for p in h.rcc[name][op] if not p["register"].startswith("C2")]
-        require(actual == [(address, bit)], f"{path.name}: {name} {op} {actual}")
+    if ns:
+        review_m33(h, clock, bank)
+    else:
+        for op, address in zip(("enable", "reset"), bank):
+            actual = [(p["address"], p["bit"]) for p in h.rcc[name][op] if not p["register"].startswith("C2")]
+            require(actual == [(address, bit)], f"{path.name}: {name} {op} {actual}")
     debug = h.macros.number("DBGMCU_BASE")
     require(any(debug + v["offset"] == bank[2] and "APB1" in reg for reg, v in h.types["DBGMCU"].items())
             and any(re.search(r"^DBGMCU_APB1\w*_TIM" + str(instance) + r"(_STOP)?_Msk$", k)
@@ -97,7 +165,8 @@ def review(path, clock, instance, irq, cpu, fpu):
     for key, offset in dict(CR1=0, DIER=12, SR=16, EGR=20, CCMR1=24, CCER=32, CNT=36, PSC=40, ARR=44, CCR1=52).items():
         field = h.types["TIM"][key]
         require((field["offset"], field["bits"]) == (offset, 32), f"{path.name}: TIM.{key}")
-    for reg, mask in [("RCC_CFGR_SWS", 0x38 if clock.startswith("H7") else 12),
+    sws = "RCC_CFGR1_SWS" if ns and clock!="L5" else "RCC_CFGR_SWS"
+    for reg, mask in [(sws, 0x38 if clock.startswith("H7") else 0x18 if clock.startswith("H5") else 12),
                       ("TIM_DIER_CC1IE", 2), ("TIM_SR_CC1IF", 2)]:
         require(h.macros.number(reg) == mask, f"{path.name}: {reg} mask")
     if clock in ("Wle", "L4", "Wb"):

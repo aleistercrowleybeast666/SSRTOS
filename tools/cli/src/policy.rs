@@ -24,7 +24,7 @@ struct Profile {
     lean_commit: String,
     libraries: BTreeMap<String, String>,
     libgcc: BTreeMap<String, String>,
-    soft_float: BTreeMap<String, BTreeMap<String, String>>,
+    alternate_targets: BTreeMap<String, BTreeMap<String, String>>,
 }
 const POLICY: &str = include_str!("../../profiles/protected-v1.toml");
 /// This selection is independent of the command generator in build.rs.
@@ -52,6 +52,15 @@ fn protected_abi(chip: &ss_config::chip::Chip) -> Fallible<Abi> {
                 "-mthumb",
                 "-mcpu=cortex-m4",
                 "-mfpu=fpv4-sp-d16",
+                "-mfloat-abi=hard",
+            ],
+        ),
+        ("cortex-m33", Some("fpv5-sp-d16"), "thumbv8m.main-none-eabihf") => (
+            "cortex-m33",
+            &[
+                "-mthumb",
+                "-mcpu=cortex-m33",
+                "-mfpu=fpv5-sp-d16",
                 "-mfloat-abi=hard",
             ],
         ),
@@ -242,7 +251,7 @@ pub(super) fn inspect(root: &Path, dir: &Path, p: &Project, sim: bool) -> Fallib
         .clone();
     if chip.target != profile.target {
         profile.libraries = profile
-            .soft_float
+            .alternate_targets
             .remove(chip.target)
             .ok_or("SS443 missing Rust ABI library identities")?;
     }
@@ -358,7 +367,11 @@ pub(super) fn check_command(
     let response = args.iter().any(|a| a.starts_with('@'));
     let bad = match tool {
         "rustc" => {
-            let cpu = (chip.cpu == "cortex-m7").then_some("-Ctarget-cpu=cortex-m7");
+            let cpu = match chip.cpu {
+                "cortex-m7" => Some("-Ctarget-cpu=cortex-m7"),
+                "cortex-m33" => Some("-Ctarget-cpu=cortex-m33"),
+                _ => None,
+            };
             let feature = (abi.key == "cortex-m7-sp").then_some("-Ctarget-feature=-fp64");
             ![
                 "-Copt-level=0",
@@ -479,6 +492,7 @@ mod tests {
             ("STM32L476RGT6", "cortex-m4", "thumbv7em-none-eabihf"),
             ("STM32F746ZGT6", "cortex-m7-sp", "thumbv7em-none-eabihf"),
             ("STM32H7S3Z8T6", "cortex-m7", "thumbv7em-none-eabihf"),
+            ("STM32H563ZIT6", "cortex-m33", "thumbv8m.main-none-eabihf"),
         ] {
             let (package, descriptor) = reset::reference(part).unwrap();
             let chip = descriptor.resolve(part, package).unwrap();
@@ -501,8 +515,8 @@ mod tests {
                 "-Clto=off".into(),
                 format!("--target={target}"),
             ];
-            if chip.cpu == "cortex-m7" {
-                rust.push("-Ctarget-cpu=cortex-m7".into());
+            if matches!(chip.cpu, "cortex-m7" | "cortex-m33") {
+                rust.push(format!("-Ctarget-cpu={}", chip.cpu));
             }
             if expected_key == "cortex-m7-sp" {
                 assert!(check_command("rustc", &rust, &chip).is_err());

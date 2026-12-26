@@ -4,13 +4,14 @@ from .source import attrs, compact, field, item, number, require_sequence, singl
 
 
 def constants(timer, line):
-    alt = line in (27, 28)
+    alt = line in (27, 28, 41, 45)
     values={"u32::MAX":0xffffffff}
     blocks=[n for n in timer.named_children if n.type=="mod_item" and text(field(n,"name"))=="wiring"]
     require([attrs(n) for n in blocks]==[['#[cfg(not(feature="budget-tim2"))]'],['#[cfg(feature="budget-tim2")]']],
             "invalid budget wiring choice")
     require("usewiring::*;" in compact(timer),"missing budget wiring")
-    expected_lines = ([(27,'#[cfg(ss_budget_irq="27")]'), (28,'#[cfg(not(ss_budget_irq="27"))]')] if alt else
+    expected_lines = ([(27,'#[cfg(ss_budget_irq="27")]'), (41,'#[cfg(ss_budget_irq="41")]'), (45,'#[cfg(ss_budget_irq="45")]'),
+        (28,'#[cfg(not(any(ss_budget_irq="27",ss_budget_irq="41",ss_budget_irq="45")))]')] if alt else
         [(46,'#[cfg(ss_budget_irq="46")]'), (54,'#[cfg(ss_budget_irq="54")]'),
          (50,'#[cfg(not(any(ss_budget_irq="46",ss_budget_irq="54")))]')])
     found = []
@@ -32,7 +33,9 @@ def constants(timer, line):
     expected={"BASE":base,"CR1":base,"DIER":base+0xc,"SR":base+0x10,
               "CNT":base+0x24,"CCR1":base+0x34,"CC1":2}
     if alt:
-        expected.update(GATE=1,ISER=0xe000e100,ISPR=0xe000e200,ICPR=0xe000e280,IPR=0xe000e400+line,IRQ=1<<line)
+        offset = 4*(line//32)
+        expected.update(GATE=1,ISER=0xe000e100+offset,ISPR=0xe000e200+offset,
+                        ICPR=0xe000e280+offset,IPR=0xe000e400+line,IRQ=1<<(line%32))
     else:
         expected.update(GATE=8,ISER=0xe000e104,ISPR=0xe000e204,ICPR=0xe000e284,IPR=0xe000e400+line,IRQ=1<<(line-32))
     for name,want in expected.items():
@@ -46,7 +49,7 @@ def clocks(tree, timer):
                 if compact(field(n, "name")) == "CLOCK"]
     names = ("f407", "g474", "h743")
     selectors = [([f"#[cfg(ss_{driver})]"], f"Clock::{driver.upper()}") for driver in names]
-    selectors.append((["#[cfg(any(ss_v7m,ss_v7em))]"], "super::RESET_COMPARE"))
+    selectors.append((["#[cfg(any(ss_v7m,ss_v7em,ss_v8m))]"], "super::RESET_COMPARE"))
     require(variants == selectors and "staticCOMPARE:[u32;8]=CLOCK.binding();" in compact(cfg),
             "Cortex-M clock selector mismatch")
     addresses = {}
@@ -71,6 +74,10 @@ def clocks(tree, timer):
                       "Self::L1": (0x40023824, 0x40023818, 0xe0042008),
                       "Self::L4": (0x40021058, 0x40021038, 0xe0042008),
                       "Self::H7ab|Self::H7rs": (0x58024548, 0x58024490, 0x5c00103c),
+                      "Self::H503|Self::H5": (0x44020c9c, 0x44020c74, 0x44024008),
+                      "Self::L5": (0x40021058, 0x40021038, 0xe0044008),
+                      "Self::U5|Self::Wba|Self::Wba50": (0x46020c9c, 0x46020c74, 0xe0044008),
+                      "Self::U3": (0x40030c9c, 0x40030c74, 0xe0044008),
                       "Self::Wle|Self::Wb": (0x58000058, 0x58000038, 0xe004203c)},
             "budget timer clock/reset bank drift")
     require_sequence(item(cfg, "periods_due"), ["ss_stm32::clock::matches(&mutio::Io,&CLOCK_CHECKS)",
@@ -123,7 +130,7 @@ def edge(timer):
 
 def check(tree):
     timer = tree("platform/stm32/src/budget.rs")
-    for line in (27, 28, 46, 50, 54):
+    for line in (27, 28, 41, 45, 46, 50, 54):
         init(timer, constants(timer, line))
     edge(timer)
     clocks(tree, timer)
@@ -132,5 +139,5 @@ def check(tree):
                                                "write(0xe000_ed20,0x80ff_0000)", "quota::init()"])
     require_sequence(item(rt, "ss_arch_switch"), ["rt.end_interval(quota::End::Switch)", "rt.choose()"])
     require_sequence(item(rt, "ss_arch_tick"), ["rt.end_interval(quota::End::Tick)", "rt.periods_due()"])
-    return {"irq": 50, "alternate_g4_irq":28, "reviewed_irqs":[27,28,46,50,54], "channel": 1, "counter_bits": 32,
+    return {"irq": 50, "alternate_g4_irq":28, "reviewed_irqs":[27,28,41,45,46,50,54], "channel": 1, "counter_bits": 32,
             "priority_bytes": {"svc": 64, "budget": 96, "systick": 128, "pendsv": 255}}

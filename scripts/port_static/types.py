@@ -46,7 +46,7 @@ def compile_lib(root, tmp, target, folder, features, enabled, irq=None):
              "--check-cfg", "cfg(test)", "-Ldependency=."]
     if folder == "platform/stm32":
         declared = pkg["lints"]["rust"]["unexpected_cfgs"]["check-cfg"]
-        require(declared == ['cfg(ss_budget_irq, values("27", "46", "54"))'], "unexpected budget selector")
+        require(declared == ['cfg(ss_budget_irq, values("27", "41", "45", "46", "54"))'], "unexpected budget selector")
         flags.extend(["--check-cfg", declared[0]])
         if irq is not None:
             flags.extend(["--cfg", f'ss_budget_irq="{irq}"'])
@@ -79,8 +79,8 @@ def check(root, target):
                 options[package] = features
                 compile_lib(root, Path(tmp), target, package, features, features)
             if package == "platform/stm32":
-                for irq in (27, 46, 54):
-                    selected = ["budget-tim2"] if irq == 27 else []
+                for irq in (27, 41, 45, 46, 54):
+                    selected = ["budget-tim2"] if irq in (27, 41, 45) else []
                     compile_lib(root, Path(tmp), target, package, features, selected, irq)
     return {"rustc": compiler, "target": target, "libraries": list(LIBRARIES),
             "default_and_all_features": options, "emit": "metadata"}

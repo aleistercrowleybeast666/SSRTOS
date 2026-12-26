@@ -275,6 +275,12 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool)
             check(word(rows, i * 4) == mask, "supervisor mask mismatch")?;
         }
     }
+    let pmsav8 = if p.system.kernel.mpu && p.chip()?.driver == "v8m" {
+        Some(image.table("PMSA8", expected * 32)?)
+    } else {
+        check(image.symbol("ss_table_PMSA8").is_err(), "unexpected PMSAv8 map")?;
+        None
+    };
     if p.system.kernel.mpu {
         let parts = p.partitions_for(sim)?;
         let rows = image.table("REGIONS", parts.len() * 20)?;
@@ -290,6 +296,24 @@ pub(super) fn verify(p: &Project, image: &Image<'_>, entries: &[u32], sim: bool)
             )?;
             for addr in &part.stacks {
                 check(word(stacks, j * 4) == *addr, "MPU stack mismatch")?;
+                if let Some(map) = pmsav8 {
+                    // Independently derive four disjoint inclusive ranges from
+                    // the configured partitions. RBAR contains AP and XN.
+                    let expected = [
+                        part.flash | 6,
+                        (part.flash + (part.flash_bytes - 32)) | 1,
+                        part.ram | 3,
+                        (addr - 32) | 1,
+                        addr | 1,
+                        addr | 1,
+                        (addr + 32) | 3,
+                        (part.ram + (part.ram_bytes - 32)) | 1,
+                    ];
+                    check(
+                        expected.iter().enumerate().all(|(i, x)| word(map, j * 32 + i * 4) == *x),
+                        "PMSAv8 thread map differs from configured code, data or guard",
+                    )?;
+                }
                 j += 1;
             }
         }

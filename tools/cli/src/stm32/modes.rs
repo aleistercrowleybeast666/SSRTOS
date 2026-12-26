@@ -320,7 +320,7 @@ mod tests {
             seen[0] += 1;
             seen[1] += usize::from(protected.is_ok());
         }
-        assert_eq!(seen, [2420, 1099, 22]);
+        assert_eq!(seen, [2420, 1457, 22]);
     }
 
     #[test]
@@ -329,8 +329,8 @@ mod tests {
         assert_eq!(v["count"], 2442);
         assert_eq!(
             v["totals"],
-            json!({"unavailable":22,"standard_only":1321,
-            "protected_capable":1096,"protected_board_verified":3})
+            json!({"unavailable":22,"standard_only":963,
+            "protected_capable":1454,"protected_board_verified":3})
         );
         for r in v["matches"].as_array().unwrap() {
             let c = &r["classification"];

@@ -204,8 +204,8 @@ def profiles(tree):
                     "H742","H743","H750","H753") else 0)
         require(expected_id==timer_id, code+" wrong budget timer")
     selector=compact(item(tree("tools/cli/src/gen/selection.rs"),"features"))
-    require('(mode==Mode::Protected&&matches!(p.chip()?.budget_timer(),Some(("TIM2",27|28))),"budget-tim2")' in selector
-            and 'Some(("TIM2",n@27)|("TIM5",n@(46|54)))=>flags.push(format!("ss_budget_irq=\\"{n}\\""))' in selector,
+    require('(mode==Mode::Protected&&matches!(p.chip()?.budget_timer(),Some(("TIM2",27|28|41|45))),"budget-tim2")' in selector
+            and 'Some(("TIM2",n@(27|41|45))|("TIM5",n@(46|54)))=>flags.push(format!("ss_budget_irq=\\"{n}\\""))' in selector,
             "TIM2 or alternate IRQ binding not derived from the protected timer")
     reset = tree("tools/config/src/chip/reset.rs")
     require('returnreset::timer(self);' in compact(timer)

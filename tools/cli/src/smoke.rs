@@ -155,8 +155,7 @@ fn timed_records(
 }
 
 pub(super) fn run(b: &Builder) -> Fallible<String> {
-    let chip =
-        ss_config::chip::profile(&b.p.hardware.mcu).ok_or("SS506 unknown simulation target")?;
+    let chip = b.p.chip()?;
     let machine = chip
         .simulation
         .ok_or("SS506 no applicable simulation for target")?;

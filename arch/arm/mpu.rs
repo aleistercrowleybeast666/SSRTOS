@@ -8,7 +8,31 @@ const TYPE: usize = 0xe000_ed90;
 const CTRL: usize = 0xe000_ed94;
 const RNR: usize = 0xe000_ed98;
 const RBAR: usize = 0xe000_ed9c;
-const RASR: usize = 0xe000_eda0;
+// RASR on PMSAv7, RLAR on PMSAv8.
+const REGION_CONTROL: usize = 0xe000_eda0;
+#[cfg(ss_v8m)]
+const MAIR0: usize = 0xe000_edc0;
+
+// Derived exclusively from immutable application regions and thread stacks.
+// Keep splitting, alignment checks and arithmetic out of the masked switch.
+// The independent ELF reader checks every RBAR/RLAR word for every thread.
+#[cfg(ss_v8m)]
+#[used]
+#[export_name = "ss_table_PMSA8"]
+#[link_section = ".ss.table.PMSA8"]
+static PMSA8: [[u32; 8]; THREAD_COUNT] = {
+    let mut rows = [[0; 8]; THREAD_COUNT];
+    let mut i = 0;
+    while i < THREAD_COUNT {
+        let app = REGIONS[THREADS[i].app as usize];
+        rows[i] = match ss_arm::pmsav8::encode(app.code, app.data, STACK_BASE[i] as u32) {
+            Ok(row) => row,
+            Err(_) => panic!("invalid PMSAv8 region"),
+        };
+        i += 1;
+    }
+    rows
+};
 const MMFAR: usize = 0xe000_ed34;
 const BFAR: usize = 0xe000_ed38;
 
@@ -19,10 +43,10 @@ pub(super) struct RegionPair {
     pub data: Region,
     pub restart: bool,
 }
-fn region(slot: u32, base: u32, rasr: u32) {
+fn region(slot: u32, base: u32, control: u32) {
     write(RNR, slot);
     write(RBAR, base);
-    write(RASR, rasr);
+    write(REGION_CONTROL, control);
 }
 
 fn check_layout(attrs: &mut [Attributes; APP_COUNT]) {
@@ -69,15 +93,21 @@ fn check_layout(attrs: &mut [Attributes; APP_COUNT]) {
 
 pub(super) fn init(attrs: &mut [Attributes; APP_COUNT]) {
     check_layout(attrs);
-    if (read(TYPE) >> 8) & 255 < 3 {
+    #[cfg(ss_v8m)]
+    let required = ss_arm::pmsav8::SLOTS;
+    #[cfg(not(ss_v8m))]
+    let required = 3;
+    if (read(TYPE) >> 8) & 255 < required {
         fatal(0x600);
     }
     barriers();
     write(CTRL, 0);
     for i in 0..((read(TYPE) >> 8) & 255) {
         write(RNR, i);
-        write(RASR, 0);
+        write(REGION_CONTROL, 0);
     }
+    #[cfg(ss_v8m)]
+    write(MAIR0, ss_arm::pmsav8::MAIR);
     for (i, part) in REGIONS.iter().enumerate() {
         unsafe {
             core::ptr::write_bytes(part.data.base as *mut u8, 0, part.data.size as usize);
@@ -92,12 +122,24 @@ pub(super) fn activate(next: usize, attrs: &[Attributes; APP_COUNT]) {
     barriers();
     write(CTRL, 0);
     if next != IDLE {
-        let app = THREADS[next].app as usize;
-        let part = &REGIONS[app];
-        let rule = &attrs[app];
-        region(0, part.code.base, rule.code);
-        region(1, part.data.base, rule.data);
-        region(2, STACK_BASE[next] as u32, rule.guard);
+        #[cfg(not(ss_v8m))]
+        {
+            let app = THREADS[next].app as usize;
+            let part = &REGIONS[app];
+            let rule = &attrs[app];
+            region(0, part.code.base, rule.code);
+            region(1, part.data.base, rule.data);
+            region(2, STACK_BASE[next] as u32, rule.guard);
+        }
+        #[cfg(ss_v8m)]
+        {
+            let _ = attrs;
+            let row = &PMSA8[next];
+            region(0, row[0], row[1]);
+            region(1, row[2], row[3]);
+            region(2, row[4], row[5]);
+            region(3, row[6], row[7]);
+        }
         write(CTRL, 5);
     }
     barriers();

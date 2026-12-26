@@ -26,15 +26,20 @@ mod wiring {
 mod wiring {
     pub(super) const BASE: u32 = 0x4000_0000;
     pub(super) const GATE: u32 = 1 << 0;
-    pub(super) const ISER: u32 = 0xe000_e100;
-    pub(super) const ISPR: u32 = 0xe000_e200;
-    pub(super) const ICPR: u32 = 0xe000_e280;
     #[cfg(ss_budget_irq = "27")]
     const LINE: u32 = 27;
-    #[cfg(not(ss_budget_irq = "27"))]
+    #[cfg(ss_budget_irq = "41")]
+    const LINE: u32 = 41;
+    #[cfg(ss_budget_irq = "45")]
+    const LINE: u32 = 45;
+    #[cfg(not(any(ss_budget_irq = "27", ss_budget_irq = "41", ss_budget_irq = "45")))]
     const LINE: u32 = 28;
+    const OFFSET: u32 = (LINE >> 5) << 2;
+    pub(super) const ISER: u32 = 0xe000_e100 + OFFSET;
+    pub(super) const ISPR: u32 = 0xe000_e200 + OFFSET;
+    pub(super) const ICPR: u32 = 0xe000_e280 + OFFSET;
     pub(super) const IPR: u32 = 0xe000_e400 + LINE;
-    pub(super) const IRQ: u32 = 1 << LINE;
+    pub(super) const IRQ: u32 = 1 << (LINE & 31);
 }
 use wiring::*;
 
@@ -45,7 +50,7 @@ const CNT: u32 = BASE + 0x24;
 const CCR1: u32 = BASE + 0x34;
 const CC1: u32 = 1 << 1;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 #[repr(u32)]
 pub enum Clock {
     F407 = 1,
@@ -58,6 +63,13 @@ pub enum Clock {
     H7rs = 8,
     Wle = 9,
     Wb = 10,
+    H503 = 11,
+    H5 = 12,
+    L5 = 13,
+    U5 = 14,
+    U3 = 15,
+    Wba = 16,
+    Wba50 = 17,
 }
 
 // L4 and WLE choose the reset range in CSR until MSIRGSEL switches
@@ -70,6 +82,26 @@ fn msi4(io: &mut impl Registers, rcc: u32, has_csr: bool) -> bool {
         (cr >> 4) & 15
     };
     cr & 3 == 3 && range == 6 && io.read(rcc + 8) & 0x7fc == 0
+}
+
+// Single-domain boot only. These are reads of the current option latches,
+// never changes to boot or security policy. No secure aliases are used.
+fn single_domain(io: &mut impl Registers) -> bool {
+    io.read(0x4002_2040) & (1 << 31) == 0
+}
+
+fn m33_clock(io: &mut impl Registers, rcc: u32, sw: u32, div: u32) -> bool {
+    io.read(rcc + 0x1c) & sw == 0 && io.read(rcc + 0x20) & div == 0
+}
+
+fn m33_msi(io: &mut impl Registers, base: u32, csr: u32, mask: u32, expected: u32) -> bool {
+    // Require the unmodified reset range selected in CSR. Do not infer
+    // the timer rate after another program hands over a changed MSI/PLL.
+    single_domain(io)
+        && io.read(base) & 5 == 5
+        && io.read(base + 8) & 0x0080_0000 == 0
+        && io.read(base + csr) & mask == expected
+        && m33_clock(io, base, 15, 0x7f)
 }
 
 impl Clock {
@@ -87,6 +119,19 @@ impl Clock {
             Self::Wle => msi4(io, 0x5800_0000, true),
             // CPU2 remains held in reset. Never start a wireless stack.
             Self::Wb => msi4(io, 0x5800_0000, false) && io.read(0x5800_040c) & 0x8000 == 0,
+            Self::H503 | Self::H5 => {
+                (self == Self::H503 || io.read(0x4002_2070) >> 24 == 0xc3)
+                    && io.read(0x4402_0c00) & 0x1b == 3
+                    && m33_clock(io, 0x4402_0c00, 0x1b, 0x7f)
+            }
+            Self::L5 => single_domain(io) && msi4(io, 0x4002_1000, true),
+            Self::U5 => m33_msi(io, 0x4602_0c00, 0xf4, 0xf000, 0x4000),
+            Self::U3 => m33_msi(io, 0x4003_0c00, 0x114, 0x3000, 0x1000),
+            Self::Wba | Self::Wba50 => {
+                (self == Self::Wba50 || single_domain(io))
+                    && io.read(0x4602_0c00) & 0x500 == 0x500
+                    && m33_clock(io, 0x4602_0c00, 15, 0x77)
+            }
             Self::H743 | Self::H7ab => {
                 io.read(h743::RCC) & 0x1c == 4
                     && io.read(h743::RCC + 0x10) & 0x38 == 0
@@ -117,6 +162,10 @@ impl Clock {
             Self::L1 => (0x4002_3824, 0x4002_3818, 0xe004_2008),
             Self::L4 => (0x4002_1058, 0x4002_1038, 0xe004_2008),
             Self::H7ab | Self::H7rs => (0x5802_4548, 0x5802_4490, 0x5c00_103c),
+            Self::H503 | Self::H5 => (0x4402_0c9c, 0x4402_0c74, 0x4402_4008),
+            Self::L5 => (0x4002_1058, 0x4002_1038, 0xe004_4008),
+            Self::U5 | Self::Wba | Self::Wba50 => (0x4602_0c9c, 0x4602_0c74, 0xe004_4008),
+            Self::U3 => (0x4003_0c9c, 0x4003_0c74, 0xe004_4008),
             Self::Wle | Self::Wb => (0x5800_0058, 0x5800_0038, 0xe004_203c),
         }
     }
@@ -306,6 +355,63 @@ mod tests {
                     (h743::RCC + 0x20, 4),
                 ],
             ),
+            (
+                Clock::H503,
+                &[(0x4402_0c00, 3)],
+                &[(0x4402_0c00, 8), (0x4402_0c1c, 8), (0x4402_0c20, 0x40)],
+            ),
+            (
+                Clock::H5,
+                &[(0x4402_0c00, 3), (0x4002_2070, 0xc300_0000)],
+                &[
+                    (0x4002_2070, 0x7700_0000),
+                    (0x4402_0c00, 2),
+                    (0x4402_0c20, 0x10),
+                ],
+            ),
+            (
+                Clock::L5,
+                &[(0x4002_1000, 3), (0x4002_1094, 0x600)],
+                &[
+                    (0x4002_2040, 0x8000_0000),
+                    (0x4002_1094, 0x200),
+                    (0x4002_1008, 4),
+                ],
+            ),
+            (
+                Clock::U5,
+                &[(0x4602_0c00, 5), (0x4602_0cf4, 0x4000)],
+                &[
+                    (0x4002_2040, 1 << 31),
+                    (0x4602_0c08, 1 << 23),
+                    (0x4602_0cf4, 0x2000),
+                    (0x4602_0c20, 8),
+                ],
+            ),
+            (
+                Clock::U3,
+                &[(0x4003_0c00, 5), (0x4003_0d14, 0x1000)],
+                &[
+                    (0x4002_2040, 1 << 31),
+                    (0x4003_0c08, 1 << 23),
+                    (0x4003_0d14, 0x2000),
+                    (0x4003_0c1c, 8),
+                ],
+            ),
+            (
+                Clock::Wba,
+                &[(0x4602_0c00, 0x500)],
+                &[
+                    (0x4002_2040, 1 << 31),
+                    (0x4602_0c00, 0x400),
+                    (0x4602_0c20, 0x10),
+                ],
+            ),
+            (
+                Clock::Wba50,
+                &[(0x4602_0c00, 0x500)],
+                &[(0x4602_0c00, 0x100), (0x4602_0c1c, 4), (0x4602_0c20, 2)],
+            ),
         ];
         for &(clock, valid, changes) in cases {
             let mut m = Model::default();
@@ -341,6 +447,10 @@ mod tests {
         let mut m = Model::default();
         let (base, mask, line, other) = if cfg!(ss_budget_irq = "27") {
             (0x4000_0000, 1, 27u32, 0x4000_0c00)
+        } else if cfg!(ss_budget_irq = "41") {
+            (0x4000_0000, 1, 41u32, 0x4000_0c00)
+        } else if cfg!(ss_budget_irq = "45") {
+            (0x4000_0000, 1, 45u32, 0x4000_0c00)
         } else if cfg!(ss_budget_irq = "46") {
             (0x4000_0c00, 8, 46u32, 0x4000_0000)
         } else if cfg!(ss_budget_irq = "54") {

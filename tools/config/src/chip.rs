@@ -103,6 +103,9 @@ impl TargetProfile {
         if self.cpu != expected || (expected.starts_with("cortex-m0") && self.irq_count > 32)
             || (self.family == "STM32WL" && self.fpu.is_some())
             || (matches!(line, "STM32F413"|"STM32F423") && self.irq_count < 102)
+            || (matches!(line, "STM32U599"|"STM32U5A9") && self.irq_count < 139)
+            || ((line.starts_with("STM32U5F") || line.starts_with("STM32U5G")) && self.irq_count < 141)
+            || (line == "STM32WBA6" && self.irq_count < 82)
         {
             return Err(stale());
         }
@@ -280,8 +283,24 @@ impl TargetProfile {
             fpu,
             mpu: reviewed,
             protected: reviewed,
-            simulation: None,
-            simulation_scope: "CubeMX reset-clock target; no built-in QEMU peripheral proxy",
+            simulation: if reviewed && self.flash_max_bytes <= 4 * 1024 * 1024
+                && self.ram_max_bytes <= 4 * 1024 * 1024
+            {
+                match cpu {
+                    "cortex-m3" => Some("mps2-an385"),
+                    "cortex-m4" => Some("mps2-an386"),
+                    "cortex-m7" => Some("mps2-an500"),
+                    "cortex-m33" => Some("mps2-an505"),
+                    _ => None,
+                }
+            } else {
+                None
+            },
+            simulation_scope: if reviewed {
+                "MPS2 CPU/MPU proxy, remapped memory, software ticks, no STM32 peripherals or physical timing"
+            } else {
+                "CubeMX reset-clock target; no built-in QEMU peripheral proxy"
+            },
             driver,
             gpio: &[0; 7],
         })
@@ -656,7 +675,7 @@ impl<'a> Chip<'a> {
     }
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
-        if matches!(self.driver, "v7m" | "v7em") {
+        if matches!(self.driver, "v7m" | "v7em" | "v8m") {
             return reset::timer(self);
         }
         match (self.driver, variant(self.mcu)?.budget_timer) {
@@ -703,7 +722,12 @@ impl<'a> Chip<'a> {
     pub fn memory(&self, simulation: bool, bank: crate::RamBank) -> Mapping {
         if simulation && self.compact_stm32() {
             Mapping{flash:0,ram:0x2000_0000}
-        } else if simulation && self.simulation == Some("mps2-an500") {
+        } else if simulation && self.driver == "v8m" && self.cubemx_standard()
+            && self.simulation == Some("mps2-an505") {
+            // AN505 has only 32 KiB at 0x30000000. Use the contiguous
+            // secure aliases of SSRAM1/2, without changing the physical map.
+            Mapping { flash: 0x1000_0000, ram: 0x3800_0000 }
+        } else if simulation && matches!(self.simulation, Some("mps2-an385" | "mps2-an386" | "mps2-an500")) {
             Mapping {
                 flash: 0,
                 ram: 0x2000_0000,

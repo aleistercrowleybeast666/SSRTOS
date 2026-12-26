@@ -6,6 +6,7 @@ pub mod cache;
 pub mod cycles;
 pub mod frame;
 pub mod job_log;
+pub mod pmsav8;
 pub mod regions;
 pub mod schedule_log;
 
