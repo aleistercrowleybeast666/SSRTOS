@@ -83,7 +83,36 @@ def extension_records():
             for name in ("cubemx-universal", "vendor-cubemx-hal-ll", "reset-profiles")]
 
 
-def extension_summary(db, native, universal, vendor, startup):
+def mode_index(db, native, counts, modes):
+    """Preserve the last grade wildcard only, including packages after it."""
+    classes = modes["classes"]
+    require(set(classes)=={"unavailable","standard_only","protected_capable","protected_board_verified"}
+            and modes["database"]==db["version"], "wrong starter catalog")
+    parts = {}
+    for key, members in classes.items():
+        require(isinstance(members,list) and members==sorted(members),"unsorted mode catalog")
+        for ref in members:
+            require(isinstance(ref,str) and re.fullmatch("STM32[A-Z0-9]+x?[A-Z0-9]*",ref)
+                    and ref not in parts, "invalid or repeated order reference")
+            parts[ref] = key
+    require(len(parts)==modes["count"]==db["count"]-counts["non_mcu"] and native<=parts.keys()
+            and len(classes["unavailable"])==counts["below_minimum"]
+            and not native.intersection(classes["unavailable"])
+            and set(classes["protected_board_verified"])==set(BOARDS.values()),
+            "mode totals, historical references or exclusions do not reconcile")
+    return parts
+
+
+def starter_class(parts, mcu):
+    if mcu in parts:
+        return parts[mcu]
+    pos = 13 if mcu.startswith("STM32WBA") else 12
+    ref = mcu[:pos]+"x"+mcu[pos+1:]
+    require(ref in parts and len(mcu)>pos and mcu[pos].isdigit(), "unknown order reference")
+    return parts[ref]
+
+
+def extension_summary(db, native, modes, universal, vendor, startup):
     """Only include recorded catalog and build results from a matching test run."""
     for batch, script in [(universal, "cubemx_universal.py"), (vendor, "vendor_cubemx_hal_ll.py"),
                           (startup, "reset_profiles.py")]:
@@ -103,6 +132,7 @@ def extension_summary(db, native, universal, vendor, startup):
     families = {k for k,v in groups.items() if "non_mcu" not in v}
     require(all(k.startswith("STM32MP") and set(groups[k])=={"non_mcu"}
                 for k in groups.keys()-families), "invalid MPU group")
+    index_by_part = mode_index(db,native,counts,modes)
     rows = universal["results"]
     packs = vendor["results"]
     for row in [*rows, universal["ioc"], *packs, *startup["results"]]:
@@ -115,7 +145,8 @@ def extension_summary(db, native, universal, vendor, startup):
                 all(type(row.get(k)) is int and row[k]>0 for k in ("flash","ram","ram_limit","irq","reset_hz"))
                 and row["ram"]<=row["ram_limit"], "invalid generic Standard build record")
     require({r["family"] for r in rows}==families and len(rows)==len({r["mcu"] for r in rows}) and
-            all(r.get("protected_rejected") is True and type(r.get("mutation_rejected")) is bool
+            all(r.get("mode_only_rejected") is True and type(r.get("mutation_rejected")) is bool
+                and r.get("protected_adapter") is (starter_class(index_by_part,r["mcu"])=="protected_capable")
                 for r in rows), "missing family, repeated part or unverified mode boundary")
     # Separately built starters have different names and may embed a different
     # config digest. Compare the target identity, then check the inspected operand.
@@ -140,6 +171,8 @@ def extension_summary(db, native, universal, vendor, startup):
             len({(r["mcu"],r["snapshot"]) for r in packs}) == len(packs), "invalid Cube driver records")
     return {**counts, "families":len(families), "all_mcu":db["count"]-counts["non_mcu"],
             "generic":counts["standard_config"]+counts["below_minimum"],
+            "reset_protected":sum(ref not in native and k=="protected_capable" for ref,k in index_by_part.items()),
+            "cross_protected_adapter":sum(r["protected_adapter"] for r in rows),
             "cross_builds":len(rows), "catalog_digest":index["digest"],
             "vendor_builds":len(packs), "vendor_parts":len({r["mcu"] for r in packs}),
             "startup_checks":len(startup["results"]),
@@ -157,6 +190,10 @@ def compile_table(catalog):
     supported=starts["minimal"]
     protected=starts["protected_app"]|starts["protected_small"]
     require(all(s<=names for s in starts.values()),"unmatched part")
+    modes=catalog["stm32_modes"]
+    classes=modes["classes"]
+    require((set(classes["protected_capable"])|set(classes["protected_board_verified"])) & names == protected,
+            "wrong native Protected eligibility")
     parts=[]
     for p in profiles:
         name=p["mcu"]
@@ -186,7 +223,7 @@ def compile_table(catalog):
     return {"schema":1,"version":catalog["version"],"totals":totals,
             "scope":"Static candidates and historical ARM evidence. No current board or application guarantee.",
             "input_index":{k:db[k] for k in ("version","count","packages","sha256")},
-            "cubemx_review":extension_summary(db,names,*extension_records()),
+            "stm32_modes":modes,"cubemx_review":extension_summary(db,names,modes,*extension_records()),
             "archived_builds":checks,"historical_boot":boards,"parts":parts}
 
 
@@ -194,7 +231,9 @@ def render(table):
     t=table["totals"]
     mx=table["input_index"]
     x=table["cubemx_review"]
+    c={k:len(v) for k,v in table["stm32_modes"]["classes"].items()}
     lines=["# STM32 料号与构建记录","",
+           f"按[出厂起步模板](PROTECTED_PORTS.md)归类，无法搭载 {c['unavailable']}、仅 Standard {c['standard_only']}、可搭载 Protected {c['protected_capable']:,}、有 Protected 历史实板依据 {c['protected_board_verified']}。后两档也可用 Standard。用 `ss stm32 modes --filter G474 --json` 查看具体原因和历史镜像。","",
            "选择完整料号，使用 `ss assess --mcu <料号> --json` 预检，再用 `ss assess board.ioc --json` 或 `ss assess . --json` 核对具体工程。使用当前的编译器重新构建并运行 `ss verify .` 后，才有当前工程的制品结论。",
            "",
            "## 目录、配置、制品与实板",
@@ -202,13 +241,13 @@ def render(table):
            "| 层级 | 数量与范围 | 实际能力边界 | 明确不宣称的内容 |",
            "|---|---:|---|---|",
            f"| 原生已审阅型号（Tier A） | {t['parts']} 个订货号 | 内置原生 Rust 外设数据库、引脚复用/DMA/时钟树求解；{t['standard_starter']} 个支持 Standard minimal，{t['protected_adapter']} 个具备 Protected 适配条件（{t['protected_starter']} 个支持 Protected 起步模板）；历史 ARM 构建覆盖 {t['standard_image']} 个 Standard、{t['protected_image']} 个 Protected | 不等于全型号实板验证；新增驱动与新修订均需按工程重新构建和实板验证 |",
-           f"| 通用目标（Tier B） | {x['generic']:,} 条原生目录以外的 Cortex-M 引用 | {x['standard_config']:,} 条通过 Standard minimal 静态配置检查，{x['below_minimum']} 条低于 4 KiB 下限 | 复位时钟、无原生外设适配，拒绝 Protected。HAL/LL 需匹配本地包 |",
+           f"| 通用目标（Tier B） | {x['generic']:,} 条原生目录以外的 Cortex-M 引用 | {x['standard_config']:,} 条通过 Standard minimal 静态配置检查，{x['below_minimum']} 条低于 4 KiB 下限 | 其中 {x['reset_protected']:,} 条支持复位时钟下的 Protected CPU、MPU 和预算定时器。无通用外设授权。HAL/LL 仅限 Standard 且需本地包 |",
            f"| 代表性离线构建 | {x['families']} 个系列的 {x['cross_builds']} 个目标，另有 {x['ioc_part']} IOC 工程 | [通用目标](../tests/engineering/cubemx-universal.json)构建与 ELF 核对，另有 [HAL/LL](../tests/engineering/vendor-cubemx-hal-ll.json) {x['vendor_parts']} 个料号的 {x['vendor_builds']} 组本地包工程 | 结果绑定所列目标和制品，未推断全型号可链接或实板通过 |",
            f"| 历史真实硬件验证型号 | {t['boards']} 个参考板型号 | 仅 `STM32F407VET6`、`STM32G474RET6`（原记录按 `STM32G474RCT6` 限容构建）、`STM32H743ZIT6` 留存历史烧录、读回与台架观察记录，严格绑定原始固件与修订 | 不迁移至当前新增驱动、新封装或 Tier B 型号；本轮新增料号实板结论均为 `UNKNOWN` / `NOT RUN` |",
            "",
            f"- CubeMX {mx['version']} [原始目录](../tests/engineering/port-inventory.json)共 {mx['count']:,} 条引用。按 Family 字段汇总，排除 {x['non_mcu']} 条 Cortex-A，余下 {x['all_mcu']:,} 条 Cortex-M 已包含 {x['native']} 条原生引用。厂商数据库和固件包不随 SDK 分发。",
            f"- [启动复核](../tests/engineering/reset-profiles.json)检查 {x['startup_checks']} 个最小工程的配置及启动代码中写入的 SysTick 重装值。[板级假设和迁移说明](STM32_CLOCKS.md#通用-standard-的复位时钟与内存)。",
-           f"- [离线测试](../tests/engineering/cubemx_universal.py)逐条核对原生 IOC 身份或通用最小模板配置。对 {x['cross_builds']} 个交叉构建样本逐项检查 Protected 拒绝，其中 {x['mutation_checks']} 个还验证了更改配置摘要后的 ELF 会被拒绝。通用工程首次建项及适配限制见[交接复核](HANDOFF.md)。",
+           f"- [离线测试](../tests/engineering/cubemx_universal.py)逐条核对原生 IOC 身份或通用最小模板配置。对 {x['cross_builds']} 个交叉构建样本确认仅改模式字段均会被拒绝，其中 {x['cross_protected_adapter']} 个已有独立 Protected 适配， {x['mutation_checks']} 个还验证了更改配置摘要后的 ELF 会被拒绝。通用工程首次建项及适配限制见[交接复核](HANDOFF.md)。",
            f"- SDK 内置 {t['parts']} 个已审阅 Tier A 原生 STM32 料号，{t['standard_starter']} 个可选 Standard minimal。{t['protected_adapter']} 个具备 Protected 适配条件，{t['protected_starter']} 个可用当前通用或小容量 Protected 起步模板。模板预检不保证任意应用链接成功。",
            f"- [按料号明细](stm32-support.json)记录 {t['standard_image']} 个 Standard 和 {t['protected_image']} 个 Protected 料号的既有 ARM 构建。每格定位到一个实际制品记录，跨修订计数。新增代码、其他封装和项目均不继承这些制品结论。",
            f"- {t['templates']} 个示例中，{t['portable']} 个模板提供 {t['pairs']:,} 个可选的料号组合。其余示例保留固定接线或仿真条件。详见[驱动与 IOC](STM32_DRIVERS.md) 与 [HAL/LL 分层](STM32_VENDOR.md)。",
@@ -226,7 +265,7 @@ def render(table):
     short=[r["mcu"] for r in table["parts"] if r["protected"]=="flash"]
     lines+=["","## 保护与实物范围",""]
     if short:
-        lines+=["以下料号的 32 KiB Flash 放不下当前 O0 的 Protected 起步模板。保留 Standard 和独立项目的实际链接检查。参见[容量不足记录](../tests/engineering/g4-ccm.json)。",
+        lines+=["以下料号的 32 KiB Flash 放不下当前 O0 的 Protected 起步模板。保留 Standard 和独立项目的实际链接检查。参见 [G4 容量记录](../tests/engineering/g4-ccm.json)和[移植边界](PROTECTED_PORTS.md)。",
                 "","、".join(short)+"。",""]
     lines+=["| 历史实物 | 当时的构建配置 | 可核实的最小范围 |","|---|---|---|"]
     for b in table["historical_boot"]:

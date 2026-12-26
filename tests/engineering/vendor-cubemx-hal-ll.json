@@ -1,5 +1,5 @@
 {
-  "cli": "1900d67a52de0eadf21a6a938b8743a724704af02991374b58caef4f81574d61",
+  "cli": "ae73ce5b0c045c0e49b7417563b16624f3bea278958828891a6afa061bad855b",
   "db": {
     "count": 2674,
     "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
@@ -70,13 +70,13 @@
       "status": "PASS"
     },
     {
-      "binary": "af164217a7599075311d268ac064cb8e9b93ca741e744565fdd757b7c8924cf2",
+      "binary": "fa5dc26f58363232efc4d58057fa49eceb6c8adb578a5b2ebeeb79097d17c2e4",
       "controllers": {
         "CRC": "LL",
         "GPIOA": "HAL"
       },
       "cpu": "cortex-m4",
-      "elf": "333d4329ac4c63a45515f586ff6c6f9372ea80f7961be85eec87a45d06e29614",
+      "elf": "8a8d7635a093361959d6bd450bca51c172b8c5fc181295a2af9c5965450540f0",
       "family": "STM32F4",
       "flash": 5864,
       "fpu": "fpv4-sp-d16",
@@ -118,13 +118,13 @@
       "status": "PASS"
     },
     {
-      "binary": "21a18568147382916db89824d72a16e4b573a3fc58fbe61fa2417c4ce5884ef1",
+      "binary": "094cdd549f69f7bab5a606e94555e9c1f6cf2bfe67245bbb93671b2003e7bd3b",
       "controllers": {
         "GPIOB": "HAL",
         "TIM6": "LL"
       },
       "cpu": "cortex-m7",
-      "elf": "e95b8343220c411b455beb2e42a59be91c5e05446c07d6d75601d0ecfd43c9ec",
+      "elf": "9fb060e726fdce27fb78e190cf869905e12caa7bd10e7caea5491712b1c46bce",
       "family": "STM32H7",
       "flash": 3084,
       "fpu": "fpv5-d16",
@@ -142,13 +142,13 @@
       "status": "PASS"
     },
     {
-      "binary": "66d828074ae7f4a5a5f6f70750394255d9aa5d4f12fa2d07f226df2f2503cda8",
+      "binary": "b1691f896b880c5020a606019618eedcc805c54abb9254a8187adb2502d93da1",
       "controllers": {
         "GPIOA": "HAL",
         "TIM3": "LL"
       },
       "cpu": "cortex-m0plus",
-      "elf": "d471a9a8f9853a52d46efba9fc0412325bf3bdd699ad85a29aa32f7f55b0ddb7",
+      "elf": "6d40c0481e655c923efc5763a71d65ae30103ed9bf73aca070cefd90ad72ef97",
       "family": "STM32C0",
       "flash": 2456,
       "fpu": null,
@@ -166,13 +166,13 @@
       "status": "PASS"
     },
     {
-      "binary": "b5d47f73f53ef981b5690a93faf2d9a855b62eef1242d705d13a66bc0395e0db",
+      "binary": "93c38db67760b96ed6e55871a86f9776dd8ed69cc593f807d7ab6386c12ec6b4",
       "controllers": {
         "GPIOA": "HAL",
         "TIM2": "LL"
       },
       "cpu": "cortex-m0plus",
-      "elf": "a5e59e735ef25de32b9e0547c1c2be6e348ecb1bbd519efc02704c3e39a5d7f3",
+      "elf": "4715cb9b1498211f021573592a1ba2413c7c76ba68ded376b951b786fb613a75",
       "family": "STM32G0",
       "flash": 2456,
       "fpu": null,
@@ -193,5 +193,5 @@
   "schema": 1,
   "scope": "host metadata, ARM cross-build and ELF checks only",
   "test": "9938898fc1febb51ad368b81b9f019496e3db0d856be002639fb10ad22d88d6b",
-  "verifier": "5dbac20584403d4cb1c80dfb24222c89a817f8561ccc8d370d821f327bd9677a"
+  "verifier": "17c0812ab96b676c02f6bd60d89e8b6232df3bdf12aa1b4674af74db0b2dc6d9"
 }

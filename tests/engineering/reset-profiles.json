@@ -1,5 +1,5 @@
 {
-  "cli": "1900d67a52de0eadf21a6a938b8743a724704af02991374b58caef4f81574d61",
+  "cli": "ae73ce5b0c045c0e49b7417563b16624f3bea278958828891a6afa061bad855b",
   "db": {
     "count": 2674,
     "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
@@ -9,9 +9,9 @@
   "physical": "NOT RUN",
   "results": [
     {
-      "binary": "62e40941f29180473436c4e1f3efed2641fe18885dabd4a4bacc1750b341b92e",
+      "binary": "b22e141ac66ec6a06a16d48ef097c9184c834ddf5e6cf4dfcdd4ae5768655c5e",
       "cpu": "cortex-m33",
-      "elf": "5e3d0a3d670dd1fec552ddfa36a4085d7eb5b579c3cfa86a4a2b28b9ad9e71c2",
+      "elf": "e63b73813b55b39e76e23fedd3eaa6dc50aed393886dc9a68788f9d086b5943e",
       "expected_hz": 64000000,
       "expected_reload": 63999,
       "expected_startup_ram": 655360,
@@ -34,9 +34,9 @@
       "verdict": "PASS"
     },
     {
-      "binary": "84a0486b41159a62d4a45f564fc2835ea5d9f9f813ec4883b5c209f9ec7e3268",
+      "binary": "70e61b572a60e1647d18a955d6ac1ecac78cd75791c26c4070f9234a44c671bd",
       "cpu": "cortex-m33",
-      "elf": "b32604448ca6cdb5033ff9c293bcef033994ffd224e9424db09010c3bde74a4a",
+      "elf": "967d975a885d25b2cdf23544c0d13fd0960dfe98b0edd0f24695b72c90c6fe6d",
       "expected_hz": 12000000,
       "expected_reload": 11999,
       "expected_startup_ram": 262144,
@@ -59,9 +59,9 @@
       "verdict": "PASS"
     },
     {
-      "binary": "3967d827b7a12ad77ef90c771ae3b06b691378864acf7ef41021d07c6d875115",
+      "binary": "a9d7b16017881f490f866dba2b789a81c4cc16d705759791f55fe027b5cca2f7",
       "cpu": "cortex-m7",
-      "elf": "7a75ed269667f691392bd143634af41f31ef6c9299d9854ecf5b9b317348f8d2",
+      "elf": "8ca9c6f9e245609441a9c5e6875df2c9d0232758fab0fd369a433aa2226328dc",
       "expected_hz": 64000000,
       "expected_reload": 63999,
       "expected_startup_ram": 131072,
@@ -87,5 +87,5 @@
   "schema": 1,
   "scope": "host metadata, ARM cross-build and ELF checks only",
   "test": "f2e4c23abebe2463a36a6e6a2a55ee1d0d15921f83a7c24cd27a0df6e2f97c5f",
-  "verifier": "5dbac20584403d4cb1c80dfb24222c89a817f8561ccc8d370d821f327bd9677a"
+  "verifier": "17c0812ab96b676c02f6bd60d89e8b6232df3bdf12aa1b4674af74db0b2dc6d9"
 }

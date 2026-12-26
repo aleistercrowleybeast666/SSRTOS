@@ -101,8 +101,8 @@ def test_negative_guards(tmp):
         err = run_ss(["new", str(tmp / f"bad_{mpu}"), "minimal", "--mcu", mpu, "--db", str(DB), "--shared-sdk"], expect_ok=False)
         assert "Cortex-A" in json.dumps(err)
 
-    # 2. Protected mode templates must be rejected on Tier B MCUs.
-    err = run_ss(["new", str(tmp / "bad_prot"), "protected_app", "--mcu", "STM32L476RGT6", "--db", str(DB), "--shared-sdk"], expect_ok=False)
+    # 2. A CPU with no approved MPU/compare contract must still fail.
+    err = run_ss(["new", str(tmp / "bad_prot"), "protected_app", "--mcu", "STM32F103ZET6", "--db", str(DB), "--shared-sdk"], expect_ok=False)
     assert "SS407" in json.dumps(err)
 
     # 3. Tier A MCU must reject hardware.target overrides.
@@ -119,7 +119,7 @@ def test_negative_guards(tmp):
     )
     err = run_ss(["validate", str(tier_a)], expect_ok=False)
     assert "SS203" in json.dumps(err)
-    print("PASS negative guards (Cortex-A rejection, Tier B Protected SS407, Tier A [target] override SS203)")
+    print("PASS negative guards (Cortex-A rejection, no-port Protected SS407, Tier A [target] override SS203)")
 
 
 def test_tier_b_ioc_flow(tmp):
@@ -146,8 +146,10 @@ def test_tier_b_ioc_flow(tmp):
     assert info["standard"]["starter"]["status"] == "PASS"
     assert info["standard"]["templates"]["rust_app"]["status"] == "PASS"
     assert info["standard"]["templates"]["mixed"]["status"] == "PASS"
-    assert info["protected"]["adapter"] is False
-    assert info["protected"]["starter"]["status"] == "FAIL"
+    assert info["protected"]["adapter"] is True
+    assert info["protected"]["starter"]["status"] == "PASS"
+    assert info["protected"]["starter"]["tick_hz"] == 100
+    assert info["budget_timer"] == ["TIM2", 28] and info["enabled"] == []
     assert info["pins"]["PA5"] == "GPIO_Output"
 
     proj = tmp / "ioc_l476"
@@ -201,7 +203,7 @@ def test_cross_family_arm_builds(tmp):
         ("STM32L476RGT6",  "rust_app",   "cortex-m4",     "fpv4-sp-d16", 0x08000000, 0x20000000, True),
         ("STM32L4R5ZIT6",  "minimal",    "cortex-m4",     "fpv4-sp-d16", 0x08000000, 0x20000000, False),
         ("STM32WB55RGV6",  "minimal",    "cortex-m4",     "fpv4-sp-d16", 0x08000000, 0x20000000, False),
-        ("STM32WL55JCI6",  "minimal",    "cortex-m4",     "fpv4-sp-d16", 0x08000000, 0x20000000, False),
+        ("STM32WL55JCI6",  "minimal",    "cortex-m4",     None, 0x08000000, 0x20000000, False),
         ("STM32F746ZGT6",  "minimal",    "cortex-m7",     "fpv5-sp-d16", 0x08000000, 0x20000000, True),
         ("STM32F767ZIT6",  "minimal",    "cortex-m7",     "fpv5-d16",    0x08000000, 0x20000000, False),
         ("STM32H723ZGT6",  "minimal",    "cortex-m7",     "fpv5-d16",    0x08000000, 0x24000000, False),
@@ -219,7 +221,12 @@ def test_cross_family_arm_builds(tmp):
         assert assess["tier"] == "cubemx_standard", (mcu, assess)
         assert assess["cpu"] == exp_cpu, (mcu, assess)
         assert assess["standard"]["adapter"] is True
-        assert assess["protected"]["adapter"] is False
+        approved = mcu in {"STM32G474VEH6", "STM32H7S3Z8T6", "STM32F207ZGT6", "STM32L152RET6",
+                          "STM32F303VET6", "STM32F446RET6", "STM32L476RGT6", "STM32L4R5ZIT6",
+                          "STM32WB55RGV6", "STM32F746ZGT6", "STM32F767ZIT6", "STM32H723ZGT6",
+                          "STM32C091RCT6", "STM32U083RCT6", "STM32G0B1RET6", "STM32H563ZIT6",
+                          "STM32L552ZET6", "STM32U375CET6", "STM32U575ZIT6", "STM32WBA52CGU6"}
+        assert assess["protected"]["adapter"] is approved, (mcu, assess)
         assert assess["target"]["target"]["flash_base"] == exp_flash
         assert assess["target"]["target"]["ram_base"] == exp_ram
 
@@ -233,19 +240,19 @@ def test_cross_family_arm_builds(tmp):
         img = json.loads((proj / ".ss/build/image.json").read_text(encoding="utf-8"))
         assert img["cpu"] == exp_cpu, (mcu, img)
         assert img["fpu"] == exp_fpu, (mcu, img)
-        # Ensure upgrading a Tier B project to Protected fails cleanly!
+        # A mode-only edit cannot supply permissions, windows, MPU, proofs or O0.
         sys_toml = proj / "system.toml"
         orig_sys = sys_toml.read_text(encoding="utf-8")
         sys_toml.write_text(orig_sys.replace('mode = "Standard"', 'mode = "Protected"'), encoding="utf-8")
         try:
             err = run_ss(["validate", str(proj)], expect_ok=False)
-            assert "SS407" in json.dumps(err) or "SS401" in json.dumps(err)
+            assert ("SS401" if approved else "SS407") in json.dumps(err), (mcu, err)
         finally:
             sys_toml.write_text(orig_sys, encoding="utf-8")
         if do_tamper:
             tamper_elf_and_reject(proj)
         results.append(dict(evidence(proj, built, ver), template=template,
-                            protected_rejected=True, mutation_rejected=do_tamper))
+                            protected_adapter=approved, mode_only_rejected=True, mutation_rejected=do_tamper))
         print(f"  OK {mcu:15s} ({exp_cpu:13s} fpu={str(exp_fpu):12s} tpl={template:10s}) flash={built['flash_programmed']:5d} B ram={built['ram_reserved']:5d} B")
     print(f"PASS all {len(matrix)} cross-family ARM builds, verifications, and tamper checks")
     assert {row["family"] for row in results} == set(target.FAMILY_DEFAULTS)

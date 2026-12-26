@@ -12,8 +12,22 @@ import stm32_support as support
 def current_evidence(table, native):
     records = support.extension_records()
     db = table["input_index"]
-    check = lambda data: support.extension_summary(db, native, *data)
+    check = lambda data: support.extension_summary(db, native, table["stm32_modes"], *data)
     assert check(records) == table["cubemx_review"]
+    modes = table["stm32_modes"]
+    for key, added in [
+        ("protected_board_verified", "STM32G474RCT6"),
+        ("protected_capable", modes["classes"]["standard_only"][0]),
+        ("unavailable", sorted(native)[0]),
+    ]:
+        bad = deepcopy(modes)
+        bad["classes"][key].append(added)
+        bad["classes"][key].sort()
+        try:
+            support.extension_summary(db, native, bad, *records)
+        except ValueError:
+            continue
+        raise AssertionError(key)
     cases = [
         ((0,"catalog","counts","native"), 0),
         ((0,"catalog","groups","STM32G4","standard_config"), True),
@@ -21,7 +35,9 @@ def current_evidence(table, native):
         ((0,"results",0,"mode"), "Protected"),
         ((0,"results",0,"mcu"), sorted(native)[0]),
         ((0,"results",0,"mcu"), records[0]["results"][1]["mcu"]),
-        ((0,"results",0,"protected_rejected"), False),
+        ((0,"results",0,"mode_only_rejected"), False),
+        ((0,"results",0,"protected_adapter"), not records[0]["results"][0]["protected_adapter"]),
+        ((0,"results",0,"protected_adapter"), 1),
         ((0,"results",0,"ram"), True),
         ((0,"results",0,"elf"), ""),
         ((0,"results",0,"family"), "STM32MP1"),
