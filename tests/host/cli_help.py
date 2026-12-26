@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[2]
 
 EXPECTED = {
     "studio", "toolchain list", "toolchain install", "sdk register", "sdk list", "sdk remove", "sdk upgrade", "sdk status", "sdk rollback",
-    "assess", "vendor", "clock solve", "clock check", "stm32 list", "stm32 inspect", "stm32 generate", "stm32 select", "stm32 headers",
+    "assess", "vendor", "clock solve", "clock check", "stm32 modes", "stm32 list", "stm32 inspect", "stm32 generate", "stm32 select", "stm32 headers",
     "new", "catalog", "platform", "doctor", "version", "help", "configure", "validate",
     "source", "editor", "draft", "save", "scaffold", "migrate", "generate", "build",
     "test", "analyze", "verify", "report", "impact", "realtime", "clean", "import-ioc",
@@ -55,6 +55,10 @@ def check(cli):
         assert "--read" in ask("source", "--help")["usage"] and "--edit" in ask("source", "-h")["usage"]
         assert "--review" in ask("import-ioc", "--help")["usage"]
         assert "--mcu" in ask("platform", "--help")["usage"]
+        target = ask("stm32", "modes", "--help")["usage"]
+        for option in ("--filter", "--class", "unavailable", "standard_only",
+                       "protected_capable", "protected_board_verified"):
+            assert option in target, option
         assert "job_trace" in ask("help", "cycles")["usage"]
         assert "--require-latency" in ask("realtime", "--help")["usage"]
         ask("help", "unknown", expected="SS002")
