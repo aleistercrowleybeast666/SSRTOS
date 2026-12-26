@@ -60,7 +60,7 @@ def selection(r):
     if family not in FAMILIES or len(r["cores"]) != 1:
         return None
     if family in {"C0", "G0", "U0"} and mcu[5:9] not in {
-        "C091","C092","G071","G081","G0B1","G0C1","U073","U083"
+        "C071","C091","C092","G071","G081","G0B1","G0C1","U073","U083"
     }:
         return None
     if mcu.startswith("STM32H503"):
@@ -224,7 +224,10 @@ def render(db, ref):
         define = t["cmsis_define"]
         require(re.fullmatch(r"STM32[A-Za-z0-9_]+", define), define)
         compare = "None"
-        if sel and d["starter_ram_bytes"] >= 28*1024 and t["flash_max_bytes"] >= 64*1024:
+        # Only these reviewed parts can opt into the compact reset layout.
+        # Keep the 16 KiB handler stack and at least 4 KiB of kernel data.
+        minimum_kib = {"C071":24, "F373":24, "G411":22}.get(part[5:9],28)
+        if sel and d["starter_ram_bytes"] >= minimum_kib*1024 and t["flash_max_bytes"] >= 64*1024:
             header = includes(ref, t["series"])
             resolved, path = target.device_header(t["series"], part, t["family"], header=header)
             require(define == resolved, f"{part}: {define} != {resolved}")

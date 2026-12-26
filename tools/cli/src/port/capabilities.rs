@@ -97,14 +97,14 @@ impl Selection<'_> {
 
     fn checks(&self) -> BTreeMap<&'static str, Check> {
         let hw = self.hw;
-        let chip = hw.chip().ok();
+        let chip = self.project.map_or_else(|| hw.chip(), Project::chip).ok();
         let target = chip.as_ref().filter(|c| !c.bare());
         let cortex = target.map(arm);
         let core = !chip.is_some_and(|c| c.bare());
         let kernel = self.system.map(|s| &s.kernel);
         let isolated = kernel.is_some_and(|k| k.mpu);
         let protected = self.protected();
-        let mpu = target.map(|c| arm(c) && c.mpu);
+        let mpu = target.map(|c| arm(c) && c.supports_mpu());
         let timer = target.and_then(chip::Chip::budget_timer);
         let precise = target.map(|c| arm(c) && c.protected && timer.is_some());
         let cache = target.map(|c| c.driver == "h743");
@@ -193,7 +193,7 @@ pub(super) fn describe(
     svd: Option<&Value>,
     differences: &[String],
 ) -> Value {
-    let chip = hw.chip().ok();
+    let chip = project.map_or_else(|| hw.chip(), Project::chip).ok();
     let chip_ref = chip.as_ref();
     // Allow inspect to explain a rejected Protected request. Do not treat
     // successfully parsed TOML as a validated project.
@@ -210,7 +210,7 @@ pub(super) fn describe(
     let checks = selected.checks();
     let timer = chip_ref.and_then(chip::Chip::budget_timer);
     let standard = chip_ref.map(|c| arm(c) || c.bare());
-    let protected = chip_ref.map(|c| arm(c) && c.protected && c.mpu && timer.is_some());
+    let protected = chip_ref.map(|c| arm(c) && c.protected && c.supports_mpu() && timer.is_some());
     let valid = project.is_some() && differences.is_empty();
     let status = summary(&checks, valid, !chip_ref.is_some_and(|c| c.bare()));
     let active = project

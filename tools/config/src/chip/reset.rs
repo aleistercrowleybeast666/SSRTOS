@@ -224,6 +224,7 @@ impl Chip<'_> {
             "f407" => Bank::F407,
             "g474" => Bank::G474,
             "g071" => Bank::G0,
+            "c071" => Bank::C0,
             "h743" => Bank::H743,
             "v6m" | "v7m" | "v7em" | "v8m" => lookup(self.mcu)?.header().compare.as_ref()?.clock,
             _ => return None,
@@ -254,7 +255,7 @@ mod tests {
     fn exact_port_contracts_survive_reopening_with_or_without_cmsis() {
         assert!(parts::ORDERS.windows(2).all(|w| w[0].0 < w[1].0));
         assert_eq!(parts::ORDERS.len(), 2227);
-        assert_eq!(references().count(), 1454);
+        assert_eq!(references().count(), 1486);
         for record in parts::ORDERS {
             assert_eq!(entry(record.0).unwrap().0, record.0);
             assert_eq!(canonical_name(&record.0.replace('x', "6")), Some(record.0));
@@ -288,7 +289,13 @@ mod tests {
                 let timer = c.budget_timer().unwrap();
                 let binding = c.compare_bank().unwrap().binding(timer).unwrap();
                 assert_eq!(binding[6], u32::from(timer.1));
-                assert!(c.irq_count > timer.1 && c.ram_bytes >= 28672 && c.flash_bytes >= 65536);
+                let minimal = match (mcu.get(..9), c.ram_bytes) {
+                    (Some("STM32G411"), 22528) => 22,
+                    (Some("STM32C071" | "STM32F373"), 24576) => 24,
+                    _ => 28,
+                };
+                assert_eq!(c.compact_protected_ram(), minimal < 28);
+                assert!(c.irq_count > timer.1 && c.ram_bytes >= minimal * 1024 && c.flash_bytes >= 65536);
             }
         }
     }

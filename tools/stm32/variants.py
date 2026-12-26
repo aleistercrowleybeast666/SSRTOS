@@ -49,7 +49,7 @@ def entries():
                            and "TIM5" not in omit else None)
             if timer:
                 require(timer not in omit and (timer=="TIM5" or
-                        timer=="TIM2" and ((category in (2,3,4) and "TIM5" in omit) or family=="g071")),
+                        timer=="TIM2" and ((category in (2,3,4) and "TIM5" in omit) or family in ("c071","g071"))),
                         "unreviewed budget source")
             package_code=code[1:] or "T"
             require(7<=len(mask)<={"h743":11,"f407":9}.get(spec["adapter"],7) and
@@ -259,7 +259,7 @@ def check_local(rows,lab):
                 require(not control and not reg("I2C_FLTR_DNF"),name+" new FLTR requires review")
             if driver=="f103":
                 pads.verify_f103(hd)
-            if driver=="g071":
+            if driver in ("c071","g071"):
                 require(row["timer"]=="TIM2" and hd.irq.get("TIM2")==15
                         and reg("TIM2_BASE")==0x40000000 and reg("__MPU_PRESENT")==1
                         and reg("__NVIC_PRIO_BITS")==2 and

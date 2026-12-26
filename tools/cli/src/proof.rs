@@ -24,6 +24,33 @@ struct MpuStack {
     max_user_bytes: u32,
 }
 
+impl MpuStack {
+    /// SSFrame.ctxSufficient accepts an explicit reserve. For PMSAv6 the
+    /// generic 32-byte CtxProvision abbreviation would credit 224 bytes of
+    /// protected memory as usable. Prove the actual aligned slot instead.
+    fn certificate(&self, i: usize) -> Fallible<String> {
+        let (low, high, available) = (self.low, self.high, self.max_user_bytes);
+        let statement = match (self.guard_bytes, self.fp, self.max_context_bytes) {
+            (32, _, _) => {
+                let args = format!("{low} {high} {available} {}", self.fp);
+                format!("CtxProvision {args} := ctxProvisionSound {args} (by decide)")
+            }
+            (256, false, 72) => format!(
+                "{high} < 4294967296 ∧ {low} % 256 = 0 ∧ {high} % 8 = 0 ∧
+    {low} + 256 + {available} + 72 = {high} ∧
+    (∀ psp used pad : Nat, used ≤ {available} → psp % 8 = 0 → pad ≤ 1 →
+      psp + ctxHW false + pad*4 + used = {high} →
+      ctxRestorable false {low} {high} psp 256 pad = true) := by
+  refine ⟨by decide, by decide, by decide, by decide, ?_⟩
+  intro psp used pad bound aligned padding shape
+  exact ctxSufficient false {low} {high} psp 256 used pad aligned padding shape (by change {low} + 256 + used + 72 ≤ {high}; omega)"
+            ),
+            _ => return Err("SS422 unreviewed MPU stack reserve or context".into()),
+        };
+        Ok(format!("theorem cfgMpuStack{i} : {statement}\n#print axioms cfgMpuStack{i}\n"))
+    }
+}
+
 #[derive(Default)]
 struct Facts {
     thread_slots: usize,
@@ -450,7 +477,9 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
             format!("{timer} % {tick} = 0 ∧ 2 ≤ {timer} / {tick} ∧ {timer} / {tick} ≤ 16777216"),
         );
     }
-    let map = p.chip()?.memory(sim, h.ram_bank);
+    let chip = p.chip()?;
+    let map = chip.memory(sim, h.ram_bank);
+    let kernel_ram = chip.isolated_kernel_reserve(s.mode);
     let mut high_flash = map.flash + h.flash_bytes;
     let mut high_ram = map.ram + h.ram_bytes;
     let partitions = p.partitions_for(sim)?;
@@ -473,7 +502,7 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
     for part in &partitions {
         for (base, bytes, low, high) in [
             (part.flash, part.flash_bytes, map.flash + 0x4000, high_flash),
-            (part.ram, part.ram_bytes, map.ram + 0x6000, high_ram),
+            (part.ram, part.ram_bytes, map.ram + kernel_ram, high_ram),
         ] {
             f.add("Memory",format!("{low} ≤ {base} ∧ {base} + {bytes} ≤ {high} ∧ {base} % {bytes} = 0 ∧ {bytes} = 2 ^ {}",bytes.trailing_zeros()));
         }
@@ -481,7 +510,8 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
         high_ram = part.ram;
         let mut top = part.ram + part.ram_bytes;
         let app = app_id(&part.app);
-        let fp = p.chip()?.fpu.is_some();
+        let fp = chip.fpu.is_some();
+        let guard = chip.mpu_guard_bytes();
         let max_context_bytes = if fp { 208 } else { 72 };
         for (thread, (addr, t)) in part.stacks.iter().zip(&s.apps[app].threads).enumerate() {
             let len = t.stack_bytes;
@@ -490,17 +520,17 @@ fn facts(p: &Project, sim: bool) -> Fallible<Facts> {
                 thread,
                 low: *addr,
                 high: top,
-                guard_bytes: 32,
+                guard_bytes: guard,
                 fp,
                 max_context_bytes,
                 max_user_bytes: len
-                    .checked_sub(32 + max_context_bytes)
+                    .checked_sub(guard + max_context_bytes)
                     .ok_or("SS422 stack too small for context")?,
             });
             f.add(
                 "Stacks",
                 format!(
-                    "{} + 32 ≤ {addr} ∧ {addr} + {len} = {top} ∧ {addr} % 32 = 0 ∧ 512 ≤ {len}",
+                    "{} + 32 ≤ {addr} ∧ {addr} + {len} = {top} ∧ {addr} % {guard} = 0 ∧ 512 ≤ {len}",
                     part.ram
                 ),
             );
@@ -921,8 +951,7 @@ end SS
         source.push_str(extra.trim_start_matches("import Std\n"));
         source.push_str("\nnamespace SS\n");
         for (i, s) in facts.mpu_stacks.iter().enumerate() {
-            let args = format!("{} {} {} {}", s.low, s.high, s.max_user_bytes, s.fp);
-            source.push_str(&format!("theorem cfgMpuStack{i} : CtxProvision {args} := ctxProvisionSound {args} (by decide)\n#print axioms cfgMpuStack{i}\n"));
+            source.push_str(&s.certificate(i)?);
         }
         source.push_str("end SS\n");
     }

@@ -77,6 +77,10 @@ pub fn inspect(project: &Path, out: &Path, sim: bool) -> Result<Value> {
         4096
     };
     let kernel_limit = parts.last().map_or(ram_end, |x| x.ram);
+    if protected {
+        check(kernel_limit.checked_sub(ram_base).is_some_and(|n| n >= msp + 4096),
+              "Protected image needs 16 KiB MSP and at least 4 KiB kernel SRAM")?;
+    }
     let code_limit = parts.last().map_or(flash_end, |x| x.flash);
     let bytes = fs::read(out.join("firmware.elf"))?;
     let bdma_slots=p.bdma_slots()?;

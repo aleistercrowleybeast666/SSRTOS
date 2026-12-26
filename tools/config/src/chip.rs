@@ -425,7 +425,7 @@ const AN547: Chip<'static> = Chip {
 };
 
 // Armv6-M exception entry is shared with the CPU proxy. An implemented
-// MPU alone does not enable protection. G071 overrides the default only
+// MPU alone does not enable protection. C071 and G071 override the default only
 // with the separately checked TIM2 route and 256-byte stack guards.
 const STM32_COMPACT: Chip<'static> = Chip {
     cpu:"cortex-m0plus", flash:0x0800_0000, mpu:true, protected:false,
@@ -494,6 +494,7 @@ const BASE_PROFILES: &[Chip<'static>] = &[
     },
     Chip {
         mcu:"STM32C071RBT6", driver:"c071", package:"LQFP64_GP", clock_hz:12000000,
+        protected:true,
         flash_bytes:128*1024,ram_bytes:24*1024,
         gpio:&[0x9fff,0xffff,0x3fff,0x037f,0,0,0],
         ..STM32_COMPACT
@@ -677,10 +678,28 @@ impl<'a> Chip<'a> {
     pub fn cubemx_standard(&self) -> bool {
         self.mcu.starts_with("STM32") && profile(self.mcu).is_none()
     }
-    /// Native G071 devices are reviewed for flat Standard only. Its
-    /// Protected port deliberately shares the reset-only CPU contract.
+    /// C071 and G071 have native Standard devices. Their Protected ports
+    /// deliberately share the reset-only CPU contract.
     pub fn reset_protected(&self) -> bool {
-        self.cubemx_standard() || self.driver == "g071"
+        self.cubemx_standard() || matches!(self.driver, "c071" | "g071")
+    }
+    /// Only exact reset-only targets with the smaller contiguous SRAM window.
+    /// Their kernel still reserves 16 KiB for exception frames. Link and final
+    /// verification independently reject data or idle stack overlap.
+    pub fn compact_protected_ram(&self) -> bool {
+        self.protected && self.reset_protected() && matches!(
+            (self.mcu.get(..9), self.ram_bytes),
+            (Some("STM32C071" | "STM32F373"), 24576) | (Some("STM32G411"), 22528)
+        )
+    }
+    /// Keep the full 16 KiB MSP plus at least 4 KiB of kernel data and
+    /// idle stack. Preserve the established 24 KiB floor on other ports.
+    pub fn isolated_kernel_reserve(&self, mode: crate::Mode) -> u32 {
+        if mode == crate::Mode::Protected && self.compact_protected_ram() {
+            20 * 1024
+        } else {
+            24 * 1024
+        }
     }
     /// A declared, privileged compare source, never a CPU proxy.
     pub fn budget_timer(&self) -> Option<(&'static str, u16)> {
@@ -690,7 +709,7 @@ impl<'a> Chip<'a> {
         match (self.driver, variant(self.mcu)?.budget_timer) {
             ("f407" | "g474" | "h743", 5) if self.protected && self.irq_count > 50 => Some(("TIM5", 50)),
             ("g474", 2) if self.protected && self.irq_count > 28 => Some(("TIM2", 28)),
-            ("g071", 2) if self.protected && self.irq_count > 15 => Some(("TIM2", 15)),
+            ("c071" | "g071", 2) if self.protected && self.irq_count > 15 => Some(("TIM2", 15)),
             _ => None,
         }
     }

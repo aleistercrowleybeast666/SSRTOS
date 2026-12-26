@@ -19,8 +19,31 @@ sys.path.insert(0, str(ROOT/"tests/host"))
 from image_check import alter
 
 CONTROLS = ["STM32F407VET6", "STM32G474RCT6", "STM32G474RET6", "STM32G491RCT6", "STM32H743ZIT6",
-            "STM32G071RBT6", "STM32G071C8T6"]
+            "STM32G071RBT6", "STM32G071C8T6", "STM32C071RBT6", "STM32C071C8T6"]
 VERIFIER = CLI.with_name("ss-verify"+CLI.suffix)
+
+
+def check_stacks(image, lean, cfg, guard):
+    """Cross-check the generated certificate against independent ELF stack sizes."""
+    context = 208 if image["fpu"] else 72
+    facts = {(f["app"], f["thread"]): f for f in lean["mpu_stacks"]}
+    count = sum(len(a["threads"]) for a in cfg["apps"])
+    assert len(facts) == count == len(lean["mpu_stacks"]) and count
+    assert image["ram"]["msp"] == 16384 and not image["ram"]["compact_stack_active"]
+    assert lean["user_stack_usage_status"] == "UNKNOWN"
+    headroom = []
+    for i, (a, region) in enumerate(zip(cfg["apps"], image["applications"], strict=True)):
+        for j, (t, slot) in enumerate(zip(a["threads"], region["threads"], strict=True)):
+            f = facts[i, j]
+            assert slot["name"] == t["entry"]
+            assert slot["bytes"] == t["stack_bytes"] == f["high"] - f["low"]
+            assert slot["mpu_guard_bytes"] == guard == f["guard_bytes"]
+            assert f["low"] % guard == f["high"] % guard == 0
+            assert slot["bytes_after_mpu_guard"] == t["stack_bytes"] - guard
+            assert f["max_context_bytes"] == context
+            assert f["max_user_bytes"] == t["stack_bytes"] - guard - context > 0
+            headroom.append(f["max_user_bytes"])
+    return headroom
 
 
 def group_key(r):
@@ -115,6 +138,7 @@ def check(items, scratch):
     guard = 256 if words==6 else 32
     assert all(t["stack_bytes"]>=512 and t["stack_bytes"] % guard==0
                for a in cfg["apps"] for t in a["threads"])
+    headroom = check_stacks(image, lean, cfg, guard)
     assert meter.get("reset_port_binding")==binding
     calls=json.loads((out/"commands.json").read_bytes())
     [platform]=[c for c in calls if c[0]=="rustc" and "ss_stm32" in c]
@@ -132,7 +156,7 @@ def check(items, scratch):
     return dict(built=name, members=[s["part"] for s in items], native=r["native"], family=r["family"],
                 layout=list(group_key(r)), tick=t, unit_counts=meter["unit_counts"],
                 template=template, abi=tools["abi_key"], vectors_rejected=True,
-                guard=guard, mpu_words_rejected=words,
+                guard=guard, stack_user_capacity=headroom, mpu_words_rejected=words,
                 binding_rejected=True if binding else None, status="PASS",
                 flash=b["flash_programmed"], ram=b["ram_reserved"], cpu_hz=hw["cpu_hz"],
                 hardware=sha(path/"hardware.toml"), system=sha(path/"system.toml"),

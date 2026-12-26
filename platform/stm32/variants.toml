@@ -280,6 +280,7 @@ fixed=["C6"]
 
 [c071]
 adapter="c071"
+compare="TIM2"
 reference="STM32C071RBT6"
 datasheet="https://www.st.com/resource/en/datasheet/stm32c071rb.pdf"
 packages={ C="LQFP48_GP",CU="UFQFPN48_GP",GU="UFQFPN28_GP",K="LQFP32_GP",KU="UFQFPN32_GP",R="LQFP64_GP",FP="TSSOP20_GP" }

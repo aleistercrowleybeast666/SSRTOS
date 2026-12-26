@@ -709,7 +709,7 @@
     "STM32H753VIT6": 265,
     "STM32H753ZIT6": 358
   },
-  "result_sha256": "f3ef1cd33e92a7eb0e8eee686dccdef6bb67d59a3384b3c3426986cf25398c61",
-  "rules_sha256": "9b68e2a63e7a67540bebfbc64b53b1768c7a79efd1ecd864261cbc95db978c52",
+  "result_sha256": "1494b42ea5a954f6183725e776128cbf4dff634d7d66a8ec8d36db5165d84593",
+  "rules_sha256": "e9759fafbe5a92e53ecb85c51cdcfd7c36c75597ce1e4f9e40c46b2734434c13",
   "scope": "offline agreement checks without physical or timing evidence"
 }

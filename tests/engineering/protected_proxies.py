@@ -2,6 +2,7 @@
 No probe, physical peripherals or hardware time assertions.
 """
 import argparse
+import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import re
@@ -10,6 +11,7 @@ import subprocess
 import tomllib
 
 from tier_b_lab import ROOT, run_ss, save, sha
+from protected_ports import check_stacks
 
 BASELINE = "STM32G0B1RET6"
 PROXIES = {
@@ -93,12 +95,17 @@ def check(folder, pair):
     assert b"ss_table_COMPARE" not in (out/"firmware.elf").read_bytes()
     assert PROXIES[part] in log and "RESULT 0 FAULTS " in log
     faults=list(map(int,re.findall(r"(?m)^FAULT [0-9]+ kind=([0-9]+)",log)))
+    guard = 256 if part == BASELINE else 32
+    headroom = check_stacks(json.loads((out/"image.json").read_bytes()),
+                            json.loads((out/"report.json").read_bytes())["lean"],
+                            tomllib.loads((p/"system.toml").read_text("utf8")), guard)
     if part==BASELINE:
         count = dict(protected_memory=4, protected_recovery=3, protected_access=1, protected_timing=0)
         assert faults==[3]*count[name],faults
     elif name=="protected_memory":
         assert faults==[4,4,6,6 if PROXIES[part]=="mps2-an505" else 4],faults
     row=dict(mcu=part, machine=PROXIES[part], example=name, status="PASS", faults=faults,
+        guard=guard, stack_user_capacity=headroom,
         threads=len(re.findall(r"(?m)^THREAD ",log)), model_checks=result["lean_theorems"],
         hardware=sha(p/"hardware.toml"), system=sha(p/"system.toml"), elf=sha(out/"firmware.elf"),
         binary=sha(out/"firmware.bin"), log=sha(out/"simulation.log"))
@@ -133,13 +140,12 @@ def main():
                 print("FAIL",*pair,str(e)[:540],flush=True)
                 traceback.print_tb(e.__traceback__,limit=-3)
                 errors.append(pair)
-    if errors:
-        return 1
-    scratch.rmdir()
+    if not errors:
+        scratch.rmdir()
     qemu=subprocess.check_output(["qemu-system-arm","--version"],text=True).splitlines()[0]
-    save(args.out,__file__,dict(qemu=qemu, results=results,
+    save(args.out,__file__,dict(qemu=qemu, results=results, incomplete=errors,
          boundary="CPU proxy, synthetic ticks, remapped address space. No target timing or peripheral evidence."))
-    return 0
+    return int(bool(errors))
 
 
 if __name__=="__main__":

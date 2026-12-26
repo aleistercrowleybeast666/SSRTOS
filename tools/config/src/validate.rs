@@ -91,7 +91,7 @@ impl Project {
     }
     pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
         let mut c = self.hardware.chip()?;
-        if self.system.kernel.mpu && c.driver == "g071" && c.protected {
+        if self.system.kernel.mpu && matches!(c.driver, "c071" | "g071") && c.protected {
             // microbit has only 16 KiB of RAM and no MPU. Keep it for
             // non-isolated Standard, run the MPU tests on an ISA proxy.
             c.simulation = Some("mps2-an385");
@@ -1010,6 +1010,7 @@ impl Project {
         }
         let chip = self.chip()?;
         let map = chip.memory(simulation, self.hardware.ram_bank);
+        let kernel_ram = chip.isolated_kernel_reserve(self.system.mode);
         let mut flash = map.flash + self.hardware.flash_bytes;
         let mut ram = map.ram + self.hardware.ram_bytes;
         let mut result = Vec::new();
@@ -1029,7 +1030,7 @@ impl Project {
             }
             flash = flash.checked_sub(f).ok_or_else(issue)? & !(f - 1);
             ram = ram.checked_sub(r).ok_or_else(issue)? & !(r - 1);
-            if flash < map.flash + 0x4000 || ram < map.ram + 0x6000 {
+            if flash < map.flash + 0x4000 || ram < map.ram + kernel_ram {
                 return Err(issue());
             }
             let mut high = ram + r;

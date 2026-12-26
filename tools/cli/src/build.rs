@@ -331,7 +331,7 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                 flags.push("-Ctarget-feature=-fp64".into());
             }
         } else if (chip.cpu_reference() || chip.cubemx_standard()
-            || (chip.driver == "g071" && self.p.system.mode == Mode::Protected))
+            || (matches!(chip.driver, "c071" | "g071") && self.p.system.mode == Mode::Protected))
             && matches!(
                 chip.cpu,
                 "cortex-m0" | "cortex-m0plus" | "cortex-m1" | "cortex-m23" | "cortex-m33" | "cortex-m35p"

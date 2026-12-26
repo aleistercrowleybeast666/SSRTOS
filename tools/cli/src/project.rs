@@ -9,7 +9,7 @@ pub(super) fn starter_limit(part: &ss_config::chip::Chip<'_>, template: &str) ->
         return Some("SS015 protected_small overflows 32 KiB Flash with Protected O0. Use a 64 KiB or larger device for this template");
     }
     if part.reset_protected() && part.protected && template == "protected_app" && protected_template(part) == "protected_small" {
-        return Some("SS015 use protected_small on this part for the 4 KiB MPU partition and Protected O0 image");
+        return Some("SS015 use protected_small on this part for the compact MPU partition and Protected O0 image");
     }
     None
 }
@@ -140,6 +140,21 @@ pub(crate) fn cubemx_starter(
         }
         if matches!(template, "protected_app" | "protected_small") {
             project.system.kernel.tick_hz = reset_starter_tick(hw.cpu_hz);
+            // The 22 KiB G411 has no spare 4 KiB aligned block after the
+            // 20 KiB kernel reservation. Size a new starter only. Never
+            // rewrite a user project or attribute CCM SRAM to this bank.
+            if template == "protected_small" && part.compact_protected_ram()
+                && part.ram_bytes == 22 * 1024
+            {
+                let [app] = project.system.apps.as_mut_slice() else {
+                    return Err("SS015 protected_small requires one application".into());
+                };
+                let [thread] = app.threads.as_mut_slice() else {
+                    return Err("SS015 protected_small requires one thread".into());
+                };
+                app.ram_bytes = 2048;
+                thread.stack_bytes = 1536;
+            }
         }
         hw.board = hw.board.replace("Standard", "Protected");
     }

@@ -326,7 +326,37 @@ mod tests {
             seen[0] += 1;
             seen[1] += usize::from(protected.is_ok());
         }
-        assert_eq!(seen, [2420, 1624, 22]);
+        assert_eq!(seen, [2420, 1670, 22]);
+    }
+
+    #[test]
+    fn compact_starters_reserve_the_whole_exception_stack() {
+        let examples = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples");
+        for (name, kib, app, user_stack, guard) in [
+            ("STM32C071CBUxN", 24, 4096, 2048, 256),
+            ("STM32G411C8T6", 22, 2048, 1536, 32),
+            ("STM32F373CBT6", 24, 4096, 2048, 32),
+        ] {
+            let record = embedded(name).unwrap_or_else(|| panic!("missing {name}"));
+            let hw = project::cubemx_hardware(&record, "CubeMX-Standard", Default::default()).unwrap();
+            let mut p = crate::Project::read(&examples.join("protected_small")).unwrap();
+            project::cubemx_starter("protected_small", &mut p, hw).unwrap();
+            let c = p.chip().unwrap();
+            assert!(c.compact_protected_ram());
+            assert_eq!(c.isolated_kernel_reserve(ss_config::Mode::Standard), 24 * 1024);
+            assert_eq!(c.mpu_guard_bytes(), guard);
+            assert_eq!(p.hardware.ram_bytes, kib * 1024);
+            assert_eq!(p.system.apps[0].ram_bytes, app);
+            assert_eq!(p.system.apps[0].threads[0].stack_bytes, user_stack);
+            for sim in [false, true] {
+                let map = c.memory(sim, p.hardware.ram_bank);
+                let part = &p.partitions_for(sim).unwrap()[0];
+                assert_eq!(part.ram, map.ram + 20 * 1024);
+                assert_eq!(part.ram + app, map.ram + kib * 1024);
+            }
+            p.system.apps[0].ram_bytes *= 2;
+            assert!(p.validate().unwrap_err().to_string().contains("SS405"));
+        }
     }
 
     #[test]
@@ -335,8 +365,8 @@ mod tests {
         assert_eq!(v["count"], 2442);
         assert_eq!(
             v["totals"],
-            json!({"unavailable":22,"standard_only":796,
-            "protected_capable":1621,"protected_board_verified":3})
+            json!({"unavailable":22,"standard_only":750,
+            "protected_capable":1667,"protected_board_verified":3})
         );
         for r in v["matches"].as_array().unwrap() {
             let c = &r["classification"];
