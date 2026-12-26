@@ -176,6 +176,20 @@ def main():
     ])
     n += negative(lambda x: bench.wired(x, plan, "f407ve", 120, 24, "port-short-first"),
                   initial, [(("results", i, "original", "status"), "PASS") for i in range(3)])
+    h7 = bench.read("port-short-h7")
+    setup = bench.read("port-h7-setup")
+    assert [s["phase"] for s in setup["attempts"]] == ["verify", "program"]
+    assert all(s["board"] == "H7" and s["status"] == "UNKNOWN" and catalog.digest(s["journal"])
+               and s["utc"] < setup["next_program"] for s in setup["attempts"])
+    assert setup["next_elf"] == h7["results"][0]["elf"]
+    assert setup["next_program"] < h7["results"][0]["endpoints"]["start_utc"]
+    n += negative(lambda x: bench.wired(x, plan, "h743zi", 120, 24, "port-short-h7"), h7, [
+        (("results", 0, "site"), "F4-A"),
+        (("results", 0, "elf"), ref["elf"]),
+        (("results", 0, "delta", "restarts"), 0),
+        (("results", 0, "endpoints", "boots", 1), 3),
+        (("results", 0, "gaps"), [2]),
+    ])
     app = bench.read("g474-application")
     record = bench.read("g474-application-short")
     n += negative(lambda x: bench.radio(x, app, "short", "radio"), record, [

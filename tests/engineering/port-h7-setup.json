@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "profile": "h743zi",
+  "scope": "Preparation only. No interval was started on either attempt.",
+  "attempts": [
+    {
+      "board": "H7",
+      "error": "live identification unavailable",
+      "phase": "verify",
+      "utc": "2026-12-26T15:29:54+00:00",
+      "journal": "6bb973dfcea7f54369168f30d10682b735a1f2fb07b97b54b2248db6194539b1",
+      "status": "UNKNOWN"
+    },
+    {
+      "board": "H7",
+      "error": "check interrupted program before retry",
+      "phase": "program",
+      "utc": "2026-12-26T15:34:59+00:00",
+      "journal": "8e2d7d3aa785847d8b522bd8bbc2a4ba1aa85ad1c3402c43e9d749d8993eb2d4",
+      "status": "UNKNOWN"
+    }
+  ],
+  "next_elf": "665784ee197112a9bfd6492833b319ded33bc1029d1b12a8484eb6040b0779df",
+  "next_program": "2026-12-26T15:39:55+00:00",
+  "next": "port-short-h7.json"
+}

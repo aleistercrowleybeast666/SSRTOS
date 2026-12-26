@@ -125,7 +125,9 @@ function observations(part) {
   const title = el('div', '', 'runTitle')
   title.append(el('strong', label + ' · ' + info.cpu / 1000000 + ' MHz'),link)
   wrap.append(title)
-  wrap.append(el('p', wired ?
+  wrap.append(el('p', part === 'STM32H743ZIT6' ?
+    T('接线恢复后曾中断一次写入。核对并重新写入后另起试验。',
+      'One write was interrupted after reconnection. The interval starts after a separate verified write.') : wired ?
     T('先保留采集迟到与缺帧的首轮，再单列复测。各区间独立计时。',
       'The first run retains late and missing samples. Each repeat has its own interval.') :
     T('独立 RE 工装，保留引导程序。重启数由端点轮次换算。未用 SWD 读回，不继承早期 RC 配置的结论。',

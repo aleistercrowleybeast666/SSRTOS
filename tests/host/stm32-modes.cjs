@@ -75,6 +75,10 @@ async function exercise(browser,width) {
       assert.match(await $('.detail').innerText(),/Group representative only/)
     }
   }
+  const h7 = await open('H743ZIT6')
+  assert.match(h7,/One write was interrupted/)
+  assert.match(h7,/1,504 rounds · 752 restarts/)
+  assert.equal(await $('.runs .run a').first().getAttribute('href'),'../tests/engineering/port-short-h7.json')
   assert.match(await open('F103C8T6'),/32-bit compare/)
   assert.match(await open('L476RGT6'),/ss assess --mcu STM32L476RGT6 --json/)
   assert.match(await open('G071C6T6'),/32 KiB/)
