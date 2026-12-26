@@ -75,6 +75,8 @@ pub enum Clock {
     C0 = 18,
     G0 = 19,
     U0 = 20,
+    H7primary = 21,
+    Wlprimary = 22,
 }
 
 // L4 and WLE choose the reset range in CSR until MSIRGSEL switches
@@ -109,6 +111,26 @@ fn m33_msi(io: &mut impl Registers, base: u32, csr: u32, mask: u32, expected: u3
         && m33_clock(io, base, 15, 0x7f)
 }
 
+// Single-CPU boot contract. Read current latches and live release bits.
+// Requires a cold reset with CPU2 never released. These checks cannot
+// attest to a previous boot stage, power domain or arbitrary second image.
+fn primary_cpu(io: &mut impl Registers, part: u32) -> bool {
+    (io.read(0xe000_ed00) >> 4) & 0xfff == part
+}
+
+fn h7_primary(io: &mut impl Registers) -> bool {
+    primary_cpu(io, 0xc27)
+        && io.read(0x5200_201c) & (3 << 22) == 1 << 23 // BCM7=1, BCM4=0
+        && io.read(h743::RCC + 0xa0) & 8 == 0 // BOOT_C2
+}
+
+fn wl_primary(io: &mut impl Registers) -> bool {
+    primary_cpu(io, 0xc24)
+        && io.read(0x5800_4020) & (1 << 8) == 0 // ESE=0
+        && io.read(0x5800_040c) & (1 << 15) == 0 // C2BOOT
+        && io.read(0x5800_0414) & 1 == 0 // C2BOOTS
+}
+
 impl Clock {
     pub fn check(self, io: &mut impl Registers) -> Ss {
         let correct = match self {
@@ -128,6 +150,7 @@ impl Clock {
             }
             Self::L4 => msi4(io, 0x4002_1000, true),
             Self::Wle => msi4(io, 0x5800_0000, true),
+            Self::Wlprimary => wl_primary(io) && msi4(io, 0x5800_0000, true),
             // CPU2 remains held in reset. Never start a wireless stack.
             Self::Wb => msi4(io, 0x5800_0000, false) && io.read(0x5800_040c) & 0x8000 == 0,
             Self::H503 | Self::H5 => {
@@ -143,8 +166,9 @@ impl Clock {
                     && io.read(0x4602_0c00) & 0x500 == 0x500
                     && m33_clock(io, 0x4602_0c00, 15, 0x77)
             }
-            Self::H743 | Self::H7ab => {
-                io.read(h743::RCC) & 0x1c == 4
+            Self::H743 | Self::H7ab | Self::H7primary => {
+                (self != Self::H7primary || h7_primary(io))
+                    && io.read(h743::RCC) & 0x1c == 4
                     && io.read(h743::RCC + 0x10) & 0x38 == 0
                     && io.read(h743::RCC + 0x18) & 0xf0f == 0
                     && io.read(h743::RCC + 0x1c) & 0x70 == 0
@@ -168,7 +192,7 @@ impl Clock {
         match self {
             Self::F407 => (f407::RCC + 0x40, f407::RCC + 0x20, 0xe004_2008),
             Self::G474 => (g474::RCC + 0x58, g474::RCC + 0x38, 0xe004_2008),
-            Self::H743 => (h743::RCC + 0xe8, h743::RCC + 0x90, 0x5c00_103c),
+            Self::H743 | Self::H7primary => (h743::RCC + 0xe8, h743::RCC + 0x90, 0x5c00_103c),
             Self::C0 | Self::G0 => (0x4002_103c, 0x4002_102c, 0x4001_5808),
             Self::U0 => (0x4002_1058, 0x4002_1038, 0x4001_5808),
             Self::F3 => (0x4002_101c, 0x4002_1010, 0xe004_2008),
@@ -179,7 +203,7 @@ impl Clock {
             Self::L5 => (0x4002_1058, 0x4002_1038, 0xe004_4008),
             Self::U5 | Self::Wba | Self::Wba50 => (0x4602_0c9c, 0x4602_0c74, 0xe004_4008),
             Self::U3 => (0x4003_0c9c, 0x4003_0c74, 0xe004_4008),
-            Self::Wle | Self::Wb => (0x5800_0058, 0x5800_0038, 0xe004_203c),
+            Self::Wle | Self::Wb | Self::Wlprimary => (0x5800_0058, 0x5800_0038, 0xe004_203c),
         }
     }
 
@@ -205,7 +229,7 @@ impl Clock {
     }
 
     pub fn init_configured(self, io: &mut impl Registers, checks: &[[u32; 3]]) -> Ss {
-        if !super::clock::matches(io, checks) {
+        if matches!(self, Self::H7primary | Self::Wlprimary) || !super::clock::matches(io, checks) {
             return Err(SsResult::State);
         }
         self.start_counter(io)
@@ -297,6 +321,15 @@ mod tests {
     use crate::model::Model;
 
     #[test]
+    fn primary_only_rejects_a_clock_plan_in_place_of_boot_state() {
+        for clock in [Clock::Wlprimary, Clock::H7primary] {
+            let mut m = Model::default();
+            assert_eq!(clock.init_configured(&mut m, &[]), Err(SsResult::State));
+            assert_eq!(m.writes, 0);
+        }
+    }
+
+    #[test]
     fn reset_clocks_and_boot_compare() {
         for (clock, addr, val, divider, bit) in [
             (Clock::F407, f407::RCC + 8, 0, f407::RCC + 8, 12),
@@ -350,6 +383,18 @@ mod tests {
                 Clock::L4,
                 &[(0x4002_1000, 0x6b)],
                 &[(0x4002_1000, 0x10), (0x4002_1008, 4)],
+            ),
+            (
+                Clock::H7primary,
+                &[(h743::RCC, 4), (0xe000_ed00, 0x411f_c271), (0x5200_201c, 1 << 23)],
+                &[(0xe000_ed00, 0x30), (0x5200_201c, 1 << 22), (0x5200_201c, 1 << 23),
+                  (h743::RCC + 0xa0, 8), (h743::RCC + 0x18, 0x100)],
+            ),
+            (
+                Clock::Wlprimary,
+                &[(0x5800_0000, 3), (0x5800_0094, 0x600), (0xe000_ed00, 0x410f_c241)],
+                &[(0xe000_ed00, 0x30), (0x5800_4020, 0x100), (0x5800_040c, 0x8000),
+                  (0x5800_0414, 1), (0x5800_0094, 0x200)],
             ),
             (
                 Clock::Wle,

@@ -26,6 +26,8 @@ pub enum Bank {
     C0,
     G0,
     U0,
+    H7primary,
+    Wlprimary,
 }
 
 impl Bank {
@@ -52,16 +54,18 @@ impl Bank {
             Self::C0 => (18, 0x4002103c, 0x4002102c, 0x40015808),
             Self::G0 => (19, 0x4002103c, 0x4002102c, 0x40015808),
             Self::U0 => (20, 0x40021058, 0x40021038, 0x40015808),
+            Self::H7primary => (21, 0x580244e8, 0x58024490, 0x5c00103c),
+            Self::Wlprimary => (22, 0x58000058, 0x58000038, 0xe004203c),
         };
         let (base, mask) = match (self, timer) {
-            (Self::F407 | Self::G474 | Self::H743 | Self::H7ab, ("TIM5", 50))
+            (Self::F407 | Self::G474 | Self::H743 | Self::H7ab | Self::H7primary, ("TIM5", 50))
             | (Self::H7rs, ("TIM5", 54))
             | (Self::L1, ("TIM5", 46)) => (0x40000c00, 8),
             (Self::G474 | Self::F3 | Self::L4 | Self::Wb, ("TIM2", 28))
             | (Self::H503 | Self::H5 | Self::L5 | Self::U5 | Self::U3, ("TIM2", 45))
             | (Self::Wba | Self::Wba50, ("TIM2", 41))
             | (Self::C0 | Self::G0 | Self::U0, ("TIM2", 15))
-            | (Self::Wle, ("TIM2", 27)) => (0x40000000, 1),
+            | (Self::Wle | Self::Wlprimary, ("TIM2", 27)) => (0x40000000, 1),
             _ => return None,
         };
         let irq = u32::from(timer.1);
@@ -232,6 +236,15 @@ impl Chip<'_> {
         bank.binding(source).map(|_| bank)
     }
 
+    pub fn secondary_condition(&self) -> Option<&'static str> {
+        match self.compare_bank()? {
+            Bank::H7primary => Some("cm7_only_bcm4_off"),
+            Bank::Wlprimary => Some("cm4_only_ese_off"),
+            Bank::Wb => Some("cm4_only_cpu2_held"),
+            _ => None,
+        }
+    }
+
     pub fn reset_source(&self) -> &'static str {
         match self.mcu.get(..7) {
             Some(
@@ -255,7 +268,7 @@ mod tests {
     fn exact_port_contracts_survive_reopening_with_or_without_cmsis() {
         assert!(parts::ORDERS.windows(2).all(|w| w[0].0 < w[1].0));
         assert_eq!(parts::ORDERS.len(), 2227);
-        assert_eq!(references().count(), 1486);
+        assert_eq!(references().count(), 1520);
         for record in parts::ORDERS {
             assert_eq!(entry(record.0).unwrap().0, record.0);
             assert_eq!(canonical_name(&record.0.replace('x', "6")), Some(record.0));
@@ -301,6 +314,30 @@ mod tests {
     }
 
     #[test]
+    fn dual_parts_require_the_correct_secondary_boot_contract() {
+        for (part, condition, irq) in [
+            ("STM32H747XIH6", "cm7_only_bcm4_off", 50),
+            ("STM32WL55JCI6", "cm4_only_ese_off", 27),
+            ("STM32WB55RGV6", "cm4_only_cpu2_held", 28),
+        ] {
+            for cmsis in [true, false] {
+                let row = lookup(part).unwrap();
+                let t = row.descriptor(part, cmsis);
+                let c = t.resolve(part, row.1).unwrap();
+                assert_eq!(c.secondary_condition(), Some(condition));
+                assert_eq!(c.budget_timer().unwrap().1, irq);
+                assert!(c.protected && c.reset_protected() && c.supports_mpu());
+                let mut other = t.clone();
+                other.irq_count = 16;
+                other.profile_sha256 = Some(other.identity(part, row.1));
+                if let Ok(draft) = other.resolve(part, row.1) {
+                    assert!(!draft.protected && draft.compare_bank().is_none());
+                }
+            }
+        }
+    }
+
+    #[test]
     fn recomputed_user_fingerprint_does_not_replace_reviewed_facts() {
         let mcu = "STM32L476RGT6";
         let row = lookup(mcu).unwrap();
@@ -338,7 +375,7 @@ mod tests {
             "STM32L476RGT6Q",
             "STM32F103C8T6",
             "STM32F303C8T6",
-            "STM32H747XIH6",
+            "STM32H747XIH6Q",
             "STM32L476RG🐦",
         ] {
             assert!(lookup(part).is_none(), "{part}");

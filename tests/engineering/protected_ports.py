@@ -49,7 +49,8 @@ def check_stacks(image, lean, cfg, guard):
 def group_key(r):
     return (r["family"], r["cpu"], r["fpu"], r["rust_target"], r["clock_hz"], tuple(r["compare"]),
             min(r["code_bytes"], 128*1024), r["ram_bytes"], r["irq_count"],
-            r["classification"]["protected_template"])
+            r["classification"]["protected_template"], r["part"][:9] if r["native"] else "reset",
+            r["secondary_condition"])
 
 
 def groups(scope):
@@ -58,17 +59,22 @@ def groups(scope):
     plan = defaultdict(list)
     for r in records["matches"]:
         c = r["classification"]
-        if not c["protected_possible"] or (scope != "orders" and r["native"] and r["part"] not in CONTROLS):
+        if not c["protected_possible"]:
             continue
         if scope == "native" and not r["native"]:
             continue
         if scope == "reset" and r["native"]:
             continue
         assert c["current_board"] == "UNKNOWN" and c["standard_possible"]
-        key = (r["part"],) if r["native"] or scope=="orders" else group_key(r)
+        # Keep both the historical G474 link profile and the RE reference
+        # as separately built controls, even at an identical starter limit.
+        singleton = scope=="orders" or r["part"]=="STM32G474RET6"
+        key = (r["part"],) if singleton else group_key(r)
         plan[key].append(r)
     # Start with one of each clock bank. First representative is always
     # deterministic. Keep original CubeMX order references including 'x'.
+    for group in plan.values():
+        group.sort(key=lambda r: (r["part"] not in CONTROLS, r["code_bytes"], r["part"]))
     todo = sorted(plan.values(), key=lambda items: items[0]["part"])
     first, rest, seen = [], [], set()
     for items in todo:
@@ -194,12 +200,11 @@ def main():
             print("PASS",len(results),name,row["abi"],row["flash"],row["ram"],flush=True)
     if errors:
         print("Incomplete",errors)
-        return 1
     results.sort(key=lambda r:r["built"])
-    save(args.out,__file__,dict(selection=args.scope,results=results,
+    save(args.out,__file__,dict(selection=args.scope,results=results,incomplete=sorted(errors),
         coverage="Only built has an ELF and configuration proof. Members share the listed comparison key.",
         evidence_boundary="Model and final artifact checks. No proof of CPU timing or hardware execution."))
-    return 0
+    return int(bool(errors))
 
 
 if __name__=="__main__":

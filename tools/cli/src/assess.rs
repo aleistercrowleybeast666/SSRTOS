@@ -117,6 +117,7 @@ fn describe(chip: &chip::Chip<'_>, p: Option<&Project>, blocked: &[String]) -> V
             json!({"template":name,"restriction":crate::project::starter_limit(chip,name),
                    "stack_alignment":chip.mpu_guard_bytes(),"mpu_guard_bytes":chip.mpu_guard_bytes(),
                    "single_domain":chip.driver=="v8m",
+                   "secondary_condition":chip.secondary_condition(),
                    "hardfault_only":chip.thumb1(),
                    "tick_hz":if chip.cubemx_standard() {crate::project::reset_starter_tick(chip.clock_hz)} else {1000},
                    "scope":"stock template only, custom images need a link and verify"})

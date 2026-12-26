@@ -81,6 +81,9 @@ fn blocker(c: &Chip) -> &'static str {
     if c.mcu.starts_with("STM32G070") || c.mcu.starts_with("STM32G0B0") {
         return "no_tim2";
     }
+    if c.mcu.starts_with("STM32WB0") || c.mcu.starts_with("STM32WL3") {
+        return "timer_width";
+    }
     if c.mcu.starts_with("STM32F3") {
         return "f3_mpu";
     }
@@ -113,7 +116,7 @@ fn row(c: &Chip, family: &str) -> Value {
     json!({"part":c.mcu, "cpu":c.cpu, "fpu":c.fpu, "family":family, "package":c.package,
            "ram_bytes":c.ram_bytes, "code_bytes":c.flash_bytes, "irq_count":c.irq_count,
            "clock_hz":c.clock_hz,"reset_source":c.reset_source(), "rust_target":c.target,
-           "native":!c.cubemx_standard(), "budget_timer":c.budget_timer(),"compare":geometry,
+           "native":!c.cubemx_standard(), "secondary_condition":c.secondary_condition(), "budget_timer":c.budget_timer(),"compare":geometry,
            "classification":classification(c)})
 }
 
@@ -326,7 +329,7 @@ mod tests {
             seen[0] += 1;
             seen[1] += usize::from(protected.is_ok());
         }
-        assert_eq!(seen, [2420, 1670, 22]);
+        assert_eq!(seen, [2420, 1704, 22]);
     }
 
     #[test]
@@ -365,8 +368,8 @@ mod tests {
         assert_eq!(v["count"], 2442);
         assert_eq!(
             v["totals"],
-            json!({"unavailable":22,"standard_only":750,
-            "protected_capable":1667,"protected_board_verified":3})
+            json!({"unavailable":22,"standard_only":716,
+            "protected_capable":1701,"protected_board_verified":3})
         );
         for r in v["matches"].as_array().unwrap() {
             let c = &r["classification"];

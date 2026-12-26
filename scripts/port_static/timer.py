@@ -69,7 +69,7 @@ def clocks(tree, timer):
         banks[key] = tuple(number(n, addresses) for n in field(arm, "value").named_children)
     require(banks == {"Self::F407": (0x40023840, 0x40023820, 0xe0042008),
                       "Self::G474": (0x40021058, 0x40021038, 0xe0042008),
-                      "Self::H743": (0x580244e8, 0x58024490, 0x5c00103c),
+                      "Self::H743|Self::H7primary": (0x580244e8, 0x58024490, 0x5c00103c),
                       "Self::C0|Self::G0": (0x4002103c, 0x4002102c, 0x40015808),
                       "Self::U0": (0x40021058, 0x40021038, 0x40015808),
                       "Self::F3": (0x4002101c, 0x40021010, 0xe0042008),
@@ -80,8 +80,23 @@ def clocks(tree, timer):
                       "Self::L5": (0x40021058, 0x40021038, 0xe0044008),
                       "Self::U5|Self::Wba|Self::Wba50": (0x46020c9c, 0x46020c74, 0xe0044008),
                       "Self::U3": (0x40030c9c, 0x40030c74, 0xe0044008),
-                      "Self::Wle|Self::Wb": (0x58000058, 0x58000038, 0xe004203c)},
+                      "Self::Wle|Self::Wb|Self::Wlprimary": (0x58000058, 0x58000038, 0xe004203c)},
             "budget timer clock/reset bank drift")
+    for helper, expression in [
+        ("primary_cpu", "(io.read(0xe000_ed00)>>4)&0xfff==part"),
+        ("h7_primary", "primary_cpu(io,0xc27)&&io.read(0x5200_201c)&(3<<22)==1<<23"
+                       "&&io.read(h743::RCC+0xa0)&8==0"),
+        ("wl_primary", "primary_cpu(io,0xc24)&&io.read(0x5800_4020)&(1<<8)==0"
+                       "&&io.read(0x5800_040c)&(1<<15)==0&&io.read(0x5800_0414)&1==0"),
+    ]:
+        body = text(field(item(timer, helper), "body"))
+        code = "".join(line.split("//", 1)[0] for line in body.splitlines())
+        require("".join(code.split()) == "{" + expression + "}", helper + " boot condition drift")
+    check = compact(item(timer, "check"))
+    require("Self::Wlprimary=>wl_primary(io)&&msi4(" in check and
+            "(self!=Self::H7primary||h7_primary(io))&&" in check and
+            "ifmatches!(self,Self::H7primary|Self::Wlprimary)||" in compact(item(timer,"init_configured")),
+            "primary-only port must verify CPU2 state before timer setup")
     require_sequence(item(cfg, "periods_due"), ["ss_stm32::clock::matches(&mutio::Io,&CLOCK_CHECKS)",
                     "CLOCK.check(&mutio::Io)", "self.quota.wall.due(stamp(),BUDGET_COUNTS)"])
     require_sequence(item(cfg, "init"), ["CLOCK.init_configured(&mutio::Io,&CLOCK_CHECKS)", "CLOCK.init(&mutio::Io)"])

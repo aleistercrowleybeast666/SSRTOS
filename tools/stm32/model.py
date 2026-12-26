@@ -64,7 +64,7 @@ def header_for(options, part, family):
     if stem.startswith("stm32"):
         require(part.lower().startswith(stem[:9]), "CMSIS header does not match target line")
         require(not known or header.name.lower()==known["header"], "CMSIS header does not match target density")
-    return cmsis.Header(header)
+    return target_model.read_header(header, part)
 
 
 def quad_alias(info, ioc, requested, svd):
@@ -201,7 +201,7 @@ def collect(options):
             require(header.facts["mpu"] == profile["mpu"] and header.facts["fpu"] in
                     ([1] if profile["fpu"] else [0, None]), "CPU feature conflict")
     else:
-        warnings.append("No reviewed startup and linker region. No physical build inferred.")
+        warnings.append("No native device adapter. Check the target profile for CPU-only startup and linker limits.")
     standard_target = None
     if not options.no_db:
         standard_target = target_model.resolve(

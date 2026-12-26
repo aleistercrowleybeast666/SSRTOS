@@ -1,0 +1,131 @@
+{
+  "boundary": "Host configuration and permission checks with local CMSIS files. No execution on silicon.",
+  "cli": "93de27edb9318f362306258e02ffb532ae2ce90101b5a1a394ccda8c27b23fb0",
+  "db": {
+    "count": 2674,
+    "sha256": "27878b922b97c17ff98846044277bb05e82fe24f62b549e824945a0119d9dbd8",
+    "version": "DB.6.0.150"
+  },
+  "invalid_branches": 4,
+  "physical": "NOT RUN",
+  "results": [
+    {
+      "hardware": "b7bd32927181913f419936cafd4646f91fb8dc849e26fb389c7ff4a6a6877298",
+      "header": "801bae2a07fb7d61ce78512cee4d0c761e7b6cc7a3c7c74437a59a05af70e58a",
+      "mcu": "STM32F446RET6",
+      "profile": "224559d572466d475051351cb7f49506c5d66fc2779a64fef185f60903b7b4f3",
+      "refused": {
+        "db_sha256": "SS407",
+        "enforce_permissions": "SS401",
+        "header_sha256": "SS407",
+        "impact": "SS401",
+        "irq_count": "SS407",
+        "lean": "SS401",
+        "lto": "SS401",
+        "mpu": "SS401",
+        "opt": "SS401",
+        "recovery": "SS401",
+        "vendor_preview": "SS223"
+      },
+      "secondary": null,
+      "status": "PASS",
+      "system": "81b243ccdcd465af338507b1264ee760e8f814e0abd12f917e0390f0c51391fd",
+      "template": "protected_app"
+    },
+    {
+      "hardware": "e50850c1565a0519a11f4c51d1f7592e9c6ab100d705deb5b6268bf83fece7a7",
+      "header": "07675267559bfc8ef162a932f937488289a45b6f007fa5476c53fbd5b6d4c199",
+      "mcu": "STM32H747XIH6",
+      "profile": "4f5fa29cc4192dd1a0b54b97f608c7325d8571c5259681728a6e5df19b603b77",
+      "refused": {
+        "db_sha256": "SS407",
+        "enforce_permissions": "SS401",
+        "header_sha256": "SS407",
+        "impact": "SS401",
+        "irq_count": "SS407",
+        "lean": "SS401",
+        "lto": "SS401",
+        "mpu": "SS401",
+        "opt": "SS401",
+        "recovery": "SS401"
+      },
+      "secondary": "cm7_only_bcm4_off",
+      "status": "PASS",
+      "system": "9af0009814d490ddd27c23749dc28968dfbc7167a94e56c182aea89033957823",
+      "template": "protected_app"
+    },
+    {
+      "hardware": "97a1654afb0e33fb86bca066b7b0c252d614ca10eaf0177518dd606e35d4a8ae",
+      "header": "0c6827b0a4d1405b4ce4f4f547a9d60d3ab1124b18e0377c7f76c3ef8d8e8e7f",
+      "mcu": "STM32G0B1RET6",
+      "profile": "332263aa69dfa1319e186b19da56e6e345439aeab1b951f10c2fa741f7010e63",
+      "refused": {
+        "changed_header": "SS407",
+        "db_sha256": "SS407",
+        "enforce_permissions": "SS401",
+        "header_sha256": "SS407",
+        "impact": "SS401",
+        "irq_count": "SS407",
+        "lean": "SS401",
+        "lto": "SS401",
+        "mpu": "SS401",
+        "opt": "SS401",
+        "recovery": "SS401"
+      },
+      "secondary": null,
+      "status": "PASS",
+      "system": "0dde3e10a0962abd62a426c60c60887b9b92d8bac0c5a49d73bfd73220cd25d0",
+      "template": "protected_app"
+    },
+    {
+      "hardware": "bdf07126b949697c7def4af9266b128cdba865bf6f65cd5aacc30d63e5ed773e",
+      "header": "07983c78ecce5d05c82e5877450f74be226b2e2a6efdb69cffd89ed73f90e99c",
+      "mcu": "STM32WL55JCI6",
+      "profile": "dd1bf18ee81ad756b725ed004c59f9abfda8f88bd832d66cdce47f288ff4fefe",
+      "refused": {
+        "changed_header": "SS407",
+        "db_sha256": "SS407",
+        "enforce_permissions": "SS401",
+        "header_sha256": "SS407",
+        "impact": "SS401",
+        "irq_count": "SS407",
+        "lean": "SS401",
+        "lto": "SS401",
+        "mpu": "SS401",
+        "opt": "SS401",
+        "recovery": "SS401"
+      },
+      "secondary": "cm4_only_ese_off",
+      "status": "PASS",
+      "system": "991cd42327e7c029366b3bd309599ee0cc3c4a6aebf51de4c41d4552c2b8725d",
+      "template": "protected_app"
+    },
+    {
+      "hardware": "ef4148be2694e599ff77ba9d6ddb48b5092040691f8e1001e6138d448f311648",
+      "header": "563aeb7a90e100821f740efedc564ff0a5d992469c43b8ed3f2b612b8878626b",
+      "mcu": "STM32H563ZIT6",
+      "profile": "4ac4fe5c096903480a1a284bfc141d8227bf1e1055a039b7dbfb64994cf6b701",
+      "refused": {
+        "changed_header": "SS407",
+        "db_sha256": "SS407",
+        "enforce_permissions": "SS401",
+        "header_sha256": "SS407",
+        "impact": "SS401",
+        "irq_count": "SS407",
+        "lean": "SS401",
+        "lto": "SS401",
+        "mpu": "SS401",
+        "opt": "SS401",
+        "recovery": "SS401"
+      },
+      "secondary": null,
+      "status": "PASS",
+      "system": "29f1d7d86e4c767b07dcb7e2249a19ba74f4574ced36d989336833eadcb6c15f",
+      "template": "protected_app"
+    }
+  ],
+  "schema": 1,
+  "scope": "host metadata, ARM cross-build and ELF checks only",
+  "test": "29c3e558ef229bb6c405adf705bd99dc139f3165b62273436482ce3f2616b96e",
+  "verifier": "938d12148ba4c4430bd02e505a57c451f733c288866278635478d0bde6235b74"
+}

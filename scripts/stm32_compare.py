@@ -43,6 +43,8 @@ BANKS = {
     "C0": (0x4002103c, 0x4002102c, 0x40015808),
     "G0": (0x4002103c, 0x4002102c, 0x40015808),
     "U0": (0x40021058, 0x40021038, 0x40015808),
+    "H7primary": (0x580244e8, 0x58024490, 0x5c00103c),
+    "Wlprimary": (0x58000058, 0x58000038, 0xe004203c),
 }
 FAMILIES = {
     "C0": ("C0", 2, 15), "G0": ("G0", 2, 15), "U0": ("U0", 2, 15),
@@ -57,6 +59,12 @@ FAMILIES = {
 
 def selection(r):
     mcu, family = r["part"], r["family"][5:]
+    if family=="H7" and mcu[5:9] in ("H745","H747","H755","H757"):
+        require(r["cores"] == ["Arm Cortex-M7", "Arm Cortex-M4"], mcu+": wrong CPU order")
+        return "H7primary", 5, 50
+    if family=="WL" and mcu[5:9] in ("WL54","WL55","WL5M"):
+        require(r["cores"] == ["Arm Cortex-M4", "Arm Cortex-M0+"], mcu+": wrong CPU order")
+        return "Wlprimary", 2, 27
     if family not in FAMILIES or len(r["cores"]) != 1:
         return None
     if family in {"C0", "G0", "U0"} and mcu[5:9] not in {
@@ -147,9 +155,30 @@ def review_m33(h, clock, bank):
             label + ": memory aliases")
 
 
+def check_primary(h, clock):
+    if clock == "H7primary":
+        regs = [("FLASH_R_BASE","FLASH","OPTSR_CUR",0x5200201c),
+                ("RCC_BASE","RCC","GCR",0x580244a0)]
+        masks = {"FLASH_OPTSR_BCM4":0x400000, "FLASH_OPTSR_BCM7":0x800000,
+                 "RCC_GCR_BOOT_C2":8}
+    else:
+        regs = [("FLASH_REG_BASE","FLASH","OPTR",0x58004020),
+                ("PWR_BASE","PWR","CR4",0x5800040c),
+                ("PWR_BASE","PWR","SR2",0x58000414)]
+        masks = {"FLASH_OPTR_ESE":0x100,"PWR_CR4_C2BOOT":0x8000,"PWR_SR2_C2BOOTS":1}
+    for base,block,field,addr in regs:
+        reg = h.types[block][field]
+        require(reg["bits"]==32 and h.macros.number(base)+reg["offset"]==addr,
+                f"{clock}: {block}.{field} address")
+    require(all(h.macros.number(n)==v for n,v in masks.items()), f"{clock}: CPU2 boot conditions")
+
+
 @lru_cache(maxsize=None)
 def review(path, clock, instance, irq, cpu, fpu):
-    h = cmsis.Header(path)
+    primary = {"H7primary":"cm7","Wlprimary":"cm4"}.get(clock)
+    h = cmsis.Header(path, primary=primary)
+    if primary:
+        check_primary(h, clock)
     target._check_header(h, {"cpu": cpu, "fpu": fpu})
     require(h.facts["mpu"] == 1 and h.macros.number("__NVIC_PRIO_BITS") == (2 if cpu=="cortex-m0plus" else 3 if clock=="L5" else 4), f"{path.name}: MPU or priority")
     name = f"TIM{instance}"
@@ -192,7 +221,7 @@ def review(path, clock, instance, irq, cpu, fpu):
     for reg, mask in [(sws, 0x38 if clock.startswith("H7") or cpu=="cortex-m0plus" else 0x18 if clock.startswith("H5") else 12),
                       ("TIM_DIER_CC1IE", 2), ("TIM_SR_CC1IF", 2)]:
         require(h.macros.number(reg) == mask, f"{path.name}: {reg} mask")
-    if clock in ("Wle", "L4", "Wb"):
+    if clock in ("Wle", "Wlprimary", "L4", "Wb"):
         require(h.macros.number("RCC_CR_MSIRANGE") == 0xf0, f"{path.name}: MSI")
         if clock == "Wb":
             require(h.macros.number("PWR_BASE") + h.types["PWR"]["CR4"]["offset"] == 0x5800040c

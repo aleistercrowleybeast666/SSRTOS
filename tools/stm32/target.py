@@ -285,6 +285,13 @@ def device_header(series, part, family, pack=None, header=None):
     return define, inc / leaf
 
 
+def read_header(path, part):
+    """Use the same CPU view for inspection, target resolution and generator input."""
+    primary = {"H745":"cm7","H747":"cm7","H755":"cm7","H757":"cm7",
+               "WL54":"cm4","WL55":"cm4","WL5M":"cm4"}.get(part[5:9].upper())
+    return cmsis.Header(path, primary=primary)
+
+
 def _check_header(parsed, cpu_info):
     """Check architecture as well as the name. Do not silently change the ABI."""
     expected = "cm" + cpu_info["cpu"].removeprefix("cortex-m")
@@ -352,7 +359,7 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
                         "before use (UM3234). SSRTOS does not set up the PLL or change fuses.")
     if len(cores) > 1:
         warnings.append(
-            f"Dual-core STM32 ({' + '.join(cores)}): SSRTOS builds a single-core Standard image for primary core {primary} only"
+            f"Dual-core STM32 ({' + '.join(cores)}): SSRTOS uses only {primary}. The other core must remain stopped from reset"
         )
     code_in_ram = bool(defaults.get("code_in_ram"))
     if code_in_ram or flash_kib == 0:
@@ -388,7 +395,7 @@ def resolve(db, requested, pack=None, header=None, *, catalog=None):
 
     if pack or header:
         cmsis_define, hdr_path = device_header(series, part, family, pack, header)
-        parsed_hdr = cmsis.Header(hdr_path)
+        parsed_hdr = read_header(hdr_path,part)
         cpu_info = _check_header(parsed_hdr, cpu_info)
         header_info = parsed_hdr.facts
         irq_count = max(16, header_info["irq_count_lower_bound"])

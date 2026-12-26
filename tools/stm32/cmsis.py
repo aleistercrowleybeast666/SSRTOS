@@ -103,10 +103,56 @@ def structs(text):
     return output
 
 
+def primary_text(text, primary):
+    """Select only the explicit primary-core branches in the reviewed ST headers.
+
+    Do not guess other preprocessor expressions or run a C compiler. Leave
+    unrelated blocks intact. The recorded digest is over the original bytes.
+    """
+    choices = {"CORE_CM0PLUS":False, "CORE_CM4":primary=="cm4", "CORE_CM7":primary=="cm7"}
+    require(primary in ("cm4", "cm7"), "unrecognized primary core")
+    out, frames, active = [], [], True
+    for line in text.splitlines(keepends=True):
+        match = re.match(r"\s*#\s*(ifdef|ifndef|if|elif|else|endif)\b(.*)",line)
+        if not match:
+            if active:
+                out.append(line)
+            continue
+        op, expr = match[1], match[2].strip()
+        if op in ("if","ifdef","ifndef"):
+            select = None
+            if "CORE_CM" in expr:
+                token = re.fullmatch(r"defined\((CORE_CM\w+)\)", expr) if op=="if" else None
+                name = token[1] if token else expr if op=="ifdef" else ""
+                require(name in choices, "unsupported primary-core condition")
+                select = choices[name]
+            frames.append((active,select))
+            active = active and select is not False
+        else:
+            require(frames, "unbalanced device header")
+            outer, select = frames[-1]
+            if op=="endif":
+                frames.pop()
+                active = outer
+            elif op=="elif":
+                require(select is None and "CORE_CM" not in expr, "unsupported primary-core branch")
+            elif select is not None:
+                active = outer and not select
+        if active and select is None:
+            out.append(line)
+    require(not frames, "unfinished device header")
+    result = "".join(out)
+    cores = re.findall(r'(?m)^\s*#\s*include\s*[<"]core_(cm\w+)\.h[>"]', result)
+    require(cores == [primary], "ambiguous primary core")
+    return result
+
+
 class Header:
-    def __init__(self, path: Path):
+    def __init__(self, path: Path, *, primary=None):
         self.path = path
         self.text = c_source(path)
+        if primary is not None:
+            self.text = primary_text(self.text, primary)
         self.macros = Constants(self.text)
         self.types = structs(self.text)
         self.irq = {}

@@ -72,6 +72,12 @@ function stockSupport(info: Json): string {
     timer_width: tr('该端口没有已适配的 32 位预算计时器。'),
     no_reviewed_binding: tr('尚未核实该料号的 MPU 和预算计时器组合。'),
   }
+  const boot: Record<string, string> = {
+    cm7_only_bcm4_off: tr('仅主核 M7。需从复位起保持 M4 停止，并满足 BCM7=1、BCM4=0。工具不会改写选项字节。'),
+    cm4_only_ese_off: tr('仅主核 M4。需从复位起保持 M0+ 停止且 ESE=0。工具不会改写选项字节。'),
+    cm4_only_cpu2_held: tr('仅主核 M4。无线核心必须从复位起保持停止。'),
+  }
+  const required = boot[info.protected_starter?.secondary_condition]
   const label = modeLabels()[stock.key]
   if (!label) return ''
   return stack(
@@ -82,6 +88,7 @@ function stockSupport(info: Json): string {
         ? tag('Tick · ' + info.protected_starter.tick_hz + ' Hz') : '',
     ),
     reasons[stock.blocker] ? note(reasons[stock.blocker]) : '',
+    stock.protected_possible && required ? note(required) : '',
     stock.protected_possible && info.protected_starter?.hardfault_only
       ? note(tr('每个线程需预留 256 字节栈保护区。异常仅报告 HardFault。')) : '',
     stock.protected_possible && info.protected_starter?.single_domain
