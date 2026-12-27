@@ -13,7 +13,7 @@ ss validate $p
 
 ## 按应用分别开发
 
-新建时可指定 `ss new D:\Projects\DataChain components --mcu STM32F407VET6 --app-folders`。同一份应用可以放入多个工程。这个开关只影响模板首次落盘，已有工程继续使用 `system.toml` 中的路径。兼容旧脚本，CLI 不传选项时仍保留模板的原目录。当前支持 `minimal`、`components`、`mixed`、`rust_app`、`protected_app`、`protected_small` 和 `protected_records`。
+新建时可指定 `ss new D:\Projects\DataChain components --mcu STM32F407VET6 --app-folders`。同一份应用可以放入多个工程。这个开关只影响模板首次落盘，已有工程继续使用 `system.toml` 中的路径。兼容旧脚本，CLI 不传选项时仍保留模板的原目录。当前支持 `minimal`、`components`、`mixed`、`rust_app`、`bus`、`driver`、`protected_app`、`protected_small`、`protected_device` 和 `protected_records`。
 
 - 应用代码放 `apps/<应用名>/`。C 线程引用自己的 `ss_config.h` 和本地端口常量，Rust 使用 `SS_APP_CONFIG`。应用只依赖自己的输入输出契约。连接、订阅、实际外设绑定和监督关系由集成方在两份顶层 TOML 中配置。
 - 私有头文件与源文件同目录。多个应用共用的数据布局放 `include/`。`apps/` 内的 C 文件可直接引用这些公共头文件。不要把另一个应用的全局变量、内部函数、端口编号或具体设备号当成跨应用接口。监督应用按职责单独声明目标。

@@ -79,17 +79,24 @@
     "commands": [
       {
         "command": "ssrtos.open",
-        "title": "打开配置工作台",
+        "title": "打开工程结构",
         "category": "SSRTOS",
         "enablement": "isWorkspaceTrusted",
         "icon": "$(settings-gear)"
       },
       {
         "command": "ssrtos.connections",
-        "title": "应用连接图",
+        "title": "编辑应用连接",
         "category": "SSRTOS",
         "enablement": "isWorkspaceTrusted",
         "icon": "$(type-hierarchy)"
+      },
+      {
+        "command": "ssrtos.drivers",
+        "title": "查看驱动与授权",
+        "category": "SSRTOS",
+        "enablement": "isWorkspaceTrusted",
+        "icon": "$(shield)"
       },
       {
         "command": "ssrtos.new",

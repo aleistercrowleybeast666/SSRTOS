@@ -59,6 +59,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     const pages: Record<string, string> = {
       open: 'structure',
       connections: 'connections',
+      drivers: 'drivers',
       importIoc: 'pcb',
       debug: 'debug',
       monitor: 'debug',

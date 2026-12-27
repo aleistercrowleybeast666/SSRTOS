@@ -831,6 +831,18 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                             }
                             args.push(format!("-I{}", text(&contracts)));
                         }
+                        // Only the host gets the direct package include path.
+                        // Do not search a global directory of third-party drivers.
+                        for package in &app.drivers {
+                            let base = format!("drivers/{}", package.name);
+                            if package.sources.iter().any(|f| f.rsplit_once('/').is_some_and(|(d, _)| d == base)) {
+                                let folder = self.dir.join(base);
+                                if !folder.is_dir() || folder.canonicalize()? != folder {
+                                    return Err("SS450 redirected package directory".into());
+                                }
+                                args.push(format!("-I{}", text(&folder)));
+                            }
+                        }
                     }
                     let unit = if self.p.system.mode == Mode::Protected {
                         // Inspect and compile the very same preprocessor output. Keep

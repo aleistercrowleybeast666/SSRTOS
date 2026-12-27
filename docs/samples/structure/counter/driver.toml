@@ -1,0 +1,15 @@
+format = 1
+name = "counter"
+version = "0.1.0"
+license = "MIT"
+targets = ["STM32F407VGT6"]
+sources = ["counter.c"]
+tick_hz = 500
+conditions = ["TIM2 is internal to this example. No output pins are required."]
+
+[[requires]]
+device = "TIM2"
+interface = "timer_read"
+first = 0
+last = 0
+settings = { init = 1, period_us = 1000 }

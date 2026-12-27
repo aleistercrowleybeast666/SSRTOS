@@ -303,8 +303,13 @@ async function suite() {
   log('PASS live unsaved diagnostic and repair at exact column')
   await call('open')
   await waitFor(
-    () => api.views().some((v) => v.page === 'hardware' && v.ready),
-    'configuration webview',
+    () => api.views().some((v) => v.page === 'structure' && v.ready),
+    'project map webview',
+  )
+  await call('drivers')
+  await waitFor(
+    () => api.views().some((v) => v.page === 'drivers' && v.ready),
+    'drivers and access webview',
   )
   await call('connections')
   await waitFor(

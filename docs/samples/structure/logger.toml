@@ -1,0 +1,16 @@
+[[apps]]
+name = "logger"
+sources = ["apps/logger/main.c"]
+threads = [{ entry = "Logger_Run", priority = 12, stack_bytes = 1024 }]
+ports = [{ name = "reading", direction = "Input", data_type = "u32", accepts = ["Queue"] }]
+
+[[topics]]
+name = "samples"
+source = "sensor.sample"
+
+[[connections]]
+from = "@samples"
+to = "logger.reading"
+channel = "Queue"
+capacity = 4
+overflow = "reject"

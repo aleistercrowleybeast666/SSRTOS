@@ -99,6 +99,12 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 ## 图形开发工具
 
+打开工程时先看「工程结构」。点应用查线程、端口和源码，点连线看通道与容量，切到「驱动与授权」核对包需求和宿主权限。手工编辑根目录 `system.toml` 后，未修改的结构页会自动刷新。详见[追加应用与查看授权](docs/PROJECT_START.md#三用-ssstudio-图形界面新建空工程)。
+
+[![应用、主题与端口连接](docs/images/project-start-structure.png)](docs/images/project-start-structure.png)
+
+从完整 SDK 根目录运行 `python scripts/prepare-structure.py D:\Projects\MapExamples --verify`，可生成独立的 `DataChain` 与 `CounterGuard` 工程，核对 Standard 的端口组装和 Protected 的只读驱动授权。需要 Python 3.11+ 和相应工具链。省略 `--verify` 可先只生成工程并校验配置。使用 `ss new` 单独创建工程时，对支持的模板可加 `--app-folders`。
+
 | 中文 · 浅色 | English · Dark |
 |---|---|
 | [![SSStudio 浅色界面](docs/images/studio-zh-light.png)](docs/images/studio-zh-light.png) | [![SSStudio in English](docs/images/studio-en-dark.png)](docs/images/studio-en-dark.png) |

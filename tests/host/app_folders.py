@@ -22,7 +22,9 @@ def build(folder, simulate=True):
 
 def make(root, template):
     dest = root / template
-    args = ["new", dest, template, "--mcu", PART]
+    args = ["new", dest, template]
+    if template not in {"driver", "bus", "protected_device"}:
+        args += ["--mcu", PART]
     plan = run(*args, "--app-folders", "--preview")
     assert not dest.exists()
     run(*args, "--review", plan["review"], error="SS617")
@@ -31,16 +33,28 @@ def make(root, template):
     assert (dest/"system.toml").read_text("utf8") == plan["system_toml"]
     model = run("validate", dest)
     for app in model["system"]["apps"]:
+        packages = {s:d["name"] for d in app.get("drivers",[]) for s in d["sources"]}
         for name in app["sources"]:
-            assert name.startswith(f"apps/{app['name']}/")
+            directory = f"drivers/{packages[name]}/" if name in packages else f"apps/{app['name']}/"
+            assert name.startswith(directory)
             old = Path(name).name
             assert (dest/name).read_bytes() == (ROOT/"examples"/template/old).read_bytes()
             assert not (dest/old).exists()
     for header in (ROOT/"examples"/template).glob("*.h"):
         apps = model["system"]["apps"]
         target = dest/"apps"/apps[0]["name"] if len(apps) == 1 else dest/"include"
+        if template == "driver":
+            target = dest/"drivers"/"echo"
         assert (target/header.name).read_bytes() == header.read_bytes()
         assert not (dest/header.name).exists()
+    if template == "driver":
+        package = dest/"drivers"/"echo"
+        manifest = package/"driver.toml"
+        assert manifest.read_bytes() == (ROOT/"examples"/"driver"/"driver.toml").read_bytes()
+        assert all((package/name).is_file() for name in tomllib.loads(manifest.read_text())["sources"])
+        reg, = model["system"]["apps"][0]["drivers"]
+        assert reg["sources"] == ["drivers/echo/echo.c", "drivers/echo/pattern.c"]
+        assert not (dest/"driver.toml").exists()
     assert not run("scaffold", dest, "--apply")["created"]
     return dest
 
@@ -83,8 +97,8 @@ def rewire(folder):
 def exercise(root, compile_images):
     catalog = run("catalog")
     supported = {t["id"] for t in catalog["templates"] if t.get("app_folders")}
-    assert supported == {"minimal", "components", "protected_small", "protected_app", "protected_records", "mixed", "rust_app"}
-    run("new", root/"unsupported", "driver", "--app-folders", error="SS015")
+    assert supported == {"minimal", "components", "protected_small", "protected_app", "protected_records", "mixed", "rust_app", "driver", "bus", "protected_device"}
+    run("new", root/"unsupported", "shell", "--app-folders", error="SS015")
     assert not (root/"unsupported").exists()
     for template in sorted(supported):
         folder = make(root, template)
@@ -92,10 +106,10 @@ def exercise(root, compile_images):
             rewire(folder)
             add_workers(folder)
         if compile_images:
-            build(folder)
+            build(folder, simulate=template != "driver")
         else:
             print("PASS", template, flush=True)
-    driver = root/"driver"
+    driver = root/"driver_flat"
     run("new", driver, "driver")
     claim, = run("editor", driver)["driver_requirements"]
     assert (claim["app"],claim["package"],claim["interface"]) == ("probe","echo","spi_transfer_word")

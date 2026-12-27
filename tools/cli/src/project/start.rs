@@ -120,6 +120,85 @@ struct Proposal {
     result: Value,
 }
 
+fn move_template_file(
+    inputs: &mut BTreeMap<String, Vec<u8>>,
+    source: &str,
+    target: &str,
+) -> Fallible<()> {
+    if source.contains('/') || (target != ECHO_MANIFEST && !crate::source::allowed(target)) {
+        return Err("SS015 unsupported template source layout".into());
+    }
+    let data = inputs.remove(source).ok_or("SS015 missing or shared template source")?;
+    if inputs.insert(target.to_owned(), data).is_some() {
+        return Err("SS015 duplicate template destination".into());
+    }
+    Ok(())
+}
+
+const ECHO_MANIFEST: &str = "drivers/echo/driver.toml";
+
+/// Preserve the portable package intact, including its relative manifest.
+/// The registered copy in system.toml always uses project-relative paths.
+fn arrange_driver(p: &mut Project, inputs: &mut BTreeMap<String, Vec<u8>>) -> Fallible<()> {
+    let [app] = p.system.apps.as_mut_slice() else {
+        return Err("SS015 expected one driver host".into());
+    };
+    let [package] = app.drivers.as_mut_slice() else {
+        return Err("SS015 expected one driver package".into());
+    };
+    let raw = inputs.get("driver.toml").ok_or("SS015 missing driver manifest")?;
+    let portable: ss_config::DriverPackage = toml::from_str(std::str::from_utf8(raw)?)?;
+    if package.name != "echo" || json!(portable) != json!(package) {
+        return Err("SS015 driver template and manifest disagree".into());
+    }
+    move_template_file(inputs, "driver.toml", ECHO_MANIFEST)?;
+    move_template_file(inputs, "echo.h", "drivers/echo/echo.h")?;
+    for src in &mut package.sources {
+        let name = format!("drivers/echo/{src}");
+        let declared = app.sources.iter_mut().find(|s| *s == src)
+            .ok_or("SS015 package source missing from host")?;
+        move_template_file(inputs, src, &name)?;
+        *declared = name.clone();
+        *src = name;
+    }
+    Ok(())
+}
+
+fn arrange_sources(
+    p: &mut Project,
+    template: &str,
+    inputs: &mut BTreeMap<String, Vec<u8>>,
+) -> Fallible<()> {
+    if template == "driver" {
+        arrange_driver(p, inputs)?;
+    }
+    for app in &mut p.system.apps {
+        for src in &mut app.sources {
+            if template == "driver" && app.drivers.iter().any(|pkg| pkg.sources.contains(src)) {
+                continue;
+            }
+            let name = format!("apps/{}/{src}", app.name);
+            if !ss_config::portable_source(&name) {
+                return Err("SS015 unsupported template source layout".into());
+            }
+            move_template_file(inputs, src, &name)?;
+            *src = name;
+        }
+    }
+    // Keep private headers alongside the one application. Shared contracts
+    // live under include/ and package headers stay with the package.
+    let headers: Vec<_> = inputs.keys()
+        .filter(|n| !n.contains('/') && n.ends_with(".h")).cloned().collect();
+    for header in headers {
+        let name = match p.system.apps.as_slice() {
+            [app] => format!("apps/{}/{header}", app.name),
+            _ => format!("include/{header}"),
+        };
+        move_template_file(inputs, &header, &name)?;
+    }
+    Ok(())
+}
+
 fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
     let dest = args.dir();
     let template = args.words.get(1).copied().unwrap_or("minimal");
@@ -306,37 +385,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         if !super::supports_app_folders(template) || fat {
             return Err("SS015 template does not support --app-folders".into());
         }
-        for app in &mut p.system.apps {
-            for src in &mut app.sources {
-                let name = format!("apps/{}/{src}", app.name);
-                if src.contains('/') || !ss_config::portable_source(&name)
-                    || !crate::source::allowed(&name) || !app.drivers.is_empty()
-                {
-                    return Err("SS015 unsupported template source layout".into());
-                }
-                let bytes = inputs.remove(src).ok_or("SS015 missing or shared template source")?;
-                if inputs.insert(name.clone(), bytes).is_some() {
-                    return Err("SS015 duplicate app source".into());
-                }
-                *src = name;
-            }
-        }
-        // A single application's headers move with its sources. Shared
-        // contracts have one authoritative copy under include/.
-        let headers: Vec<_> = inputs.keys().filter(|n| n.ends_with(".h")).cloned().collect();
-        for header in headers {
-            let name = match p.system.apps.as_slice() {
-                [app] => format!("apps/{}/{header}", app.name),
-                _ => format!("include/{header}"),
-            };
-            if !crate::source::allowed(&name) {
-                return Err("SS015 invalid template header".into());
-            }
-            let bytes = inputs.remove(&header).ok_or("SS015 missing template header")?;
-            if inputs.insert(name, bytes).is_some() {
-                return Err("SS015 duplicate app header".into());
-            }
-        }
+        arrange_sources(&mut p, template, &mut inputs)?;
         pair.system = editor::from_model(&pair, p)?.system;
         p = pair.project()?;
     }
@@ -372,8 +421,13 @@ fn materialize(dir: &Path, proposal: &Proposal) -> Fallible<()> {
     for name in ["apps", "drivers", "include", "tests", "cubemx"] {
         fs::create_dir(dir.join(name))?
     }
+    if proposal.inputs.contains_key(ECHO_MANIFEST) {
+        fs::create_dir(dir.join("drivers/echo"))?;
+    }
     for (name, body) in &proposal.inputs {
-        let target = if name.starts_with("apps/") || name.starts_with("include/") {
+        let target = if name.starts_with("apps/") || name.starts_with("include/")
+            || (name.starts_with("drivers/") && name != ECHO_MANIFEST)
+        {
             crate::source::destination(dir, name)?
         } else {
             dir.join(name)

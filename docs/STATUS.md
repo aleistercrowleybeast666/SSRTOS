@@ -1536,3 +1536,10 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 - 桌面与 VS Code 从工程结构开始，支持浏览应用、主题、端口、路由及声明源码，单独进入编辑。驱动与授权页以 CLI 的覆盖关系并排显示包需求与宿主配置。权限仍属于应用，未改运行时或内核。
 - Windows WebView2 原生自测在临时目录新增并撤回 logger 节点，完成 17 项检查，包括嵌套源码读写、构建、制品复核与时序报告。仅生成调试计划，无硬件访问。
 - 主机 studio.cjs --project-map 覆盖中英、深浅色、320 至 1430 像素、外部 TOML、入口生成、草稿冲突、错误恢复和包/应用源码。驱动授权扩大有提示，缺少写权限 SS339、关闭 MPU SS336 均拒绝。--storage、--stm32-modes、--tier-b 通过。
+
+### 2026-12-27 · 从应用端口到驱动包
+
+- 按应用分目录扩至 10 个模板。新建 driver 可直接复用 drivers/echo 内的清单、实现和头文件。宿主在 apps/ 下的 C 编译单元按包登记搜索头文件，在 SDK 和项目公共头之后。应用隔离、授权和运行时语义不变。
+- scripts/prepare-structure.py 从既有模板创建 DataChain 和 CounterGuard。开发树共享 SDK 下的目标和 QEMU 镜像复核均为 IMAGE_CONSISTENT。前者保留 C、Rust 应用字节并增加队列订阅，后者向 supervisor 注册同一驱动被 SS339 拒绝，heartbeat 仅复用 TIM2 端点 0 的读授权。Cortex-M4F 模拟分别记录 RESULT 0 FAULTS 0 和 RESULT 0 FAULTS 1，后者符合预设。不外推到目标板。
+- CLI 38 项通过。tests/host/app_folders.py --build 的目标构建及复核 10/10，仿真及复核 9/9，driver 同步回环只做目标构建。SSStudio 前端与真实 CLI 在临时目录走通 Standard minimal、Protected protected_app 两条独立 SDK 创建、生成、目标、仿真和复核路径，模拟文件选择。授权页分开显示包与应用源码及监督关系，专项回归双语双主题和 5 种宽度通过。入口指南 3 节、6 图、12 项复制在 4 种宽度离线通过。VSIX 文档 336 条签名通过。
+- 全量界面回归首次等待私有块池表超时，原因未确定。独立重放和后续全量回归的同一用例都读到 208 B、0x2001E000。补入上游测试错误检查并按应用名等待报告，保留原数值和地址检查。未修改内核或原实验判据。

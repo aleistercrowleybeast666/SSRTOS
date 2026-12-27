@@ -344,18 +344,18 @@ pub fn clean(dir: &Path) -> Fallible<Value> {
     Ok(json!({"cleared":cleared}))
 }
 
-/// Create only new, unambiguous single-source applications. An existing
-/// translation unit always belongs to the developer and is never replaced.
-/// Only relocate reviewed templates without local path assumptions. In
-/// particular, never move an installed package, IOC tree or vendor source.
+/// Only regroup reviewed sources when creating a new project. Never move an
+/// existing project, an installed package, an IOC tree or vendor sources.
 pub(super) fn supports_app_folders(template: &str) -> bool {
     matches!(
         template,
-        "minimal" | "components" | "mixed" | "rust_app"
-            | "protected_app" | "protected_small" | "protected_records"
+        "minimal" | "components" | "mixed" | "rust_app" | "bus" | "driver"
+            | "protected_app" | "protected_small" | "protected_records" | "protected_device"
     )
 }
 
+/// Create only new, unambiguous single-source applications. An existing
+/// translation unit always belongs to the developer and is never replaced.
 pub(super) fn scaffold(dir: &Path, apply: bool) -> Fallible<Value> {
     let dir = dir.canonicalize()?;
     let _guard = super::output::lock(&dir)?;

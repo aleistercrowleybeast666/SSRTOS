@@ -1172,9 +1172,12 @@ async function main() {
     await trigger('[data-id=save]')
     await go('build')
     await trigger('[data-id=test]')
+    assert.equal(await page.locator('#issue.error').count(), 0, await page.locator('#issue-text').innerText())
     await go('analysis')
     const reserved = page.locator('table').filter({ hasText: '私有块池' })
-    await reserved.getByText('208 B', { exact: true }).waitFor()
+    // Wait for this project's simulation report before checking the actual allocation.
+    await reserved.getByText('exchange', { exact: true }).waitFor({timeout: 20000})
+    assert.equal(await reserved.getByText('208 B', { exact: true }).count(), 1)
     assert((await reserved.innerText()).toLowerCase().includes('0x2001e000'))
     await screenshot('blocks')
     console.log('PASS block size repair, pool readiness and private RAM reservation')

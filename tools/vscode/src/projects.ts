@@ -101,10 +101,13 @@ export class Projects {
       const catalog = await this.runner.data(['catalog'])
       const choices = (catalog.templates as Data[]).map((t) => ({
         label: String(t.id),
+        folders: t.app_folders === true,
         description: `${t.mcu} · ${t.mode} · ${t.apps} 应用`,
       }))
-      template = (await vscode.window.showQuickPick(choices, { placeHolder: '选择 SSRTOS 模板' }))?.label
-      if (!template) return
+      const picked = await vscode.window.showQuickPick(choices, { placeHolder: '选择 SSRTOS 模板' })
+      if (!picked) return
+      template = picked.label
+      appFolders = picked.folders
     }
     const pattern = /^[a-zA-Z][a-zA-Z0-9_]{0,47}$/
     if (!name)

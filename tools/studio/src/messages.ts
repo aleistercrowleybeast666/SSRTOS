@@ -1,5 +1,7 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  "监督方": "Supervised by",
+  "起点 · 长度": "Start · length",
   "磁盘已有新版本": "New version on disk",
   "允许控制台控制": "Accepts console control",
   "驱动包源码": "Package sources",
