@@ -11,7 +11,22 @@ sys.path.insert(0, str(ROOT / "website"))
 import preview
 
 
+def check_port_sources():
+    """Verify every digest used by the offline draft against its own bench tree."""
+    descriptor = preview.port_inputs.descriptor()
+    with tempfile.TemporaryDirectory() as temp:
+        archive = Path(temp) / "bench.zip"
+        subprocess.run(["git", "archive", "--format=zip", "-0", "--output", archive, descriptor["base"]],
+                       cwd=ROOT, check=True, timeout=120)
+        with zipfile.ZipFile(archive) as tree:
+            original = {key: sha256(tree.read(key)).hexdigest() for key in descriptor["files"]}
+    if original != preview.historical_inputs():
+        raise ValueError("historical port manifest differs from the archived bench tree")
+    print("PASS historical bench projection", len(original), "inputs", descriptor["base"])
+
+
 def replay():
+    check_port_sources()
     cmd = """
 import json, sys
 from pathlib import Path

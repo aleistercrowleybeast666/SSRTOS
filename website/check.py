@@ -10,6 +10,7 @@ import tempfile
 from urllib.parse import unquote, urlparse
 
 import binding
+import build
 import site_data
 from binding import load, require
 from layout import PAGES, route
@@ -20,6 +21,7 @@ class Audit(HTMLParser):
         super().__init__()
         self.count = Counter()
         self.ids, self.links = set(), []
+        self.marks = set()
 
     def handle_starttag(self, tag, attrs):
         item = dict(attrs)
@@ -32,10 +34,14 @@ class Audit(HTMLParser):
             link = item.get("href", item.get("src"))
             require(link and (not urlparse(link).scheme or tag == "a"), "non-local dependency")
             self.links.append(link)
+            if tag == "img" or tag == "link" and item.get("rel") == "icon":
+                self.marks.add((tag, link))
 
 
 def check(site):
     site = site.resolve()
+    for asset in build.COPY:
+        require((site / asset).read_bytes() == (binding.HERE / asset).read_bytes(), "stale site asset " + asset)
     meta = binding.ident()
     snapshot = load(site / "data/snapshot.json")
     original = snapshot["history"] if snapshot["draft"] else snapshot
@@ -66,6 +72,8 @@ def check(site):
             audit = Audit()
             audit.feed(text)
             audit.close()
+            marks = {tag for tag, link in audit.marks if (path.parent / link).resolve() == site / "mark.svg"}
+            require(marks == {"img", "link"}, "missing SSRTOS mark or favicon " + page)
             require(audit.count["main"] == audit.count["h1"] == 1 and audit.count["script"] == 2,
                     "incomplete page " + page)
             if page == "verification":
@@ -107,7 +115,6 @@ def controls():
 
     if (binding.ROOT / "tests/engineering/site-history.json").is_file():
         from argparse import Namespace
-        import build
         import preview
         deny(preview.snapshot, meta, git, site_data.project())
         deny(preview.snapshot, dict(meta, publication="hold", firmware_sdk="f"*64), git, site_data.project())

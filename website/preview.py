@@ -112,6 +112,7 @@ ORIGINAL_CLI = {
     "tools/cli/src/build.rs": "0d13ab09d1ae3cec81a91ac0c391b8b10f2b6df86ad52efd2120dc0b09565b75",
     "tools/cli/src/editor.rs": "a30bf469900976668adad98282af4600afb874123c8240133da378b0a64a466a",
     "tools/cli/src/help.rs": "ea3ef3cd38a9bb203fe00e04cc6aa5b54ed28736cba136baa5a7fdf31072ca44",
+    "tools/cli/src/main.rs": "f55189d9cc60f51a9f482c74457ba8a50b2b36299d5ade266181df0a69402e53",
     "tools/cli/src/project.rs": "1b191133846552094068b3307f7e71f19741e314c4ed901fe766a2c2cbdc11d8",
     "tools/cli/src/project/start.rs": "5a9fb19fbf629b5efc06d9a0bc6d017cc61387bdec4a08d291879d24d48b8dc6",
     "tools/cli/src/source.rs": "d223818d18fbd0029cf7bf346247389cbd2c380617ed0afde1362ceba69ce51d",
@@ -145,7 +146,8 @@ def snapshot(meta, git, windows):
         require(digest(ROOT / name) == expected, "unreviewed change to original reference " + name)
     historical_inputs()
     history["port_cli"] = ORIGINAL_CLI
-    for name in (*ORIGINAL_CLI, "tools/cli/src/stm32/evidence.rs"):
+    # New CLI modules never contributed to the historical firmware identity.
+    for name in (*ORIGINAL_CLI, "tools/cli/src/project/entry.rs", "tools/cli/src/stm32/evidence.rs"):
         inputs[name] = digest(ROOT / name)
     _, catalog = selector()
     for name in (ARCHIVE, SELECTOR, "tests/alpha/port-night-sdk.json", *resources(catalog)):
