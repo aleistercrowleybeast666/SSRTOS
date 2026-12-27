@@ -95,7 +95,7 @@ export class Projects {
     if (!projectAt(directory)) throw new Error('该目录需同时包含 hardware.toml 和 system.toml。')
     return (this.current = directory)
   }
-  async create(name?: string, template?: string, mcu = '', shared = false) {
+  async create(name?: string, template?: string, mcu = '', shared = false, appFolders = false) {
     requireTrust()
     if (!template) {
       const catalog = await this.runner.data(['catalog'])
@@ -124,6 +124,7 @@ export class Projects {
       dir,
       template,
       shared ? '--shared-sdk' : '--embed-sdk',
+      ...(appFolders ? ['--app-folders'] : []),
       ...(mcu ? ['--mcu', mcu] : []),
     ])
     return (this.current = dir)

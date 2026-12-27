@@ -127,6 +127,7 @@ export type Model = {
 export type Snapshot = {
   reset_adapter?: Json
   classification?: Json
+  driver_requirements?: { app: string; package: string; interface: string; permission: Grant; covering_grants: number[] }[]
   path: string
   revision: string
   raw: Raw

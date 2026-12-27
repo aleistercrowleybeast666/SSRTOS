@@ -54,13 +54,19 @@ export function thread(entry: string): Thread {
     notify: false,
   }
 }
-function newApp() {
+// Auto-rename only unsaved suggestions. Existing source paths and user
+// edits belong to the developer, even when an application changes name.
+const freshApps = new WeakSet<App>()
+const defaultEntry = (name: string) => name.charAt(0).toUpperCase() + name.slice(1) + '_Run'
+const defaultSource = (name: string) => 'apps/' + name + '/main.c'
+
+export function newApp() {
   const system = model().system
   const name = unique('worker', names())
   const app: App = {
     name,
-    sources: [name + '.c'],
-    threads: [thread(name + '_Run')],
+    sources: [defaultSource(name)],
+    threads: [thread(defaultEntry(name))],
     ports: [],
     permissions: [],
     budget_ticks: 0,
@@ -80,14 +86,25 @@ function newApp() {
     dynamic: null,
   }
   update(() => {
+    freshApps.add(app)
     s.selectedApp = system.apps.length
     system.apps.push(app)
+    s.positions.clear()
     s.appTab = 'threads'
-    s.notice = '已添加源文件声明。保存配置后可用“生成入口”创建缺失的单文件应用。'
+    s.notice = protectedMode()
+      ? '仅登记源码。保存后可生成入口，Protected 还需分配预算和窗口。'
+      : '已添加源文件声明。保存配置后可用“生成入口”创建缺失的单文件应用。'
   })
 }
 function rename(old: string, name: string) {
   const sys = model().system
+  const app = currentApp()
+  if (app && freshApps.has(app)) {
+    if (app.sources.length === 1 && app.sources[0] === defaultSource(old))
+      app.sources[0] = defaultSource(name)
+    if (app.threads.length === 1 && app.threads[0].entry === defaultEntry(old))
+      app.threads[0].entry = defaultEntry(name)
+  }
   const ref = (v: string) => (v === old ? name : v)
   const endpoint = (v: string) => (v.startsWith(old + '.') ? name + v.slice(old.length) : v)
   for (const c of sys.connections) {

@@ -17,7 +17,8 @@ const tierPack=process.argv.includes('--tier-b-pack')
 const vendorTest=process.argv.includes('--vendor') || tierPack
 const cortexOnly = process.argv.includes('--cortex-m')
 let project = primary
-let emptyWindow = false
+const mapTest = process.argv.includes('--project-map')
+let emptyWindow = mapTest
 let pendingReports = 0
 let corruptReport = false
 let checkReportOrder = false
@@ -50,11 +51,12 @@ async function message(p) {
     return ok({
       host: 'WebView2 · 自动检查',
       project: emptyWindow ? undefined : project,
-      page: 'hardware',
+      page: mapTest ? undefined : 'hardware',
     })
+  if (p.op === 'pick' && mapTest) return ok({ project })
   if (p.op === 'new') {
     const dest = path.join(workspace, p.data.name)
-    const r = await command(['new', dest, p.data.template, '--shared-sdk', ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
+    const r = await command(['new', dest, p.data.template, '--shared-sdk', ...(p.data.appFolders ? ['--app-folders'] : []), ...(p.data.mcu ? ['--mcu', p.data.mcu] : [])])
     if (r.ok) project = dest
     return { id: p.id, ...r }
   }
@@ -219,7 +221,7 @@ async function main() {
     const idle = async () => page.locator('#busy').waitFor({ state: 'hidden', timeout: 90000 })
     const go = async (pageName) => {
       await idle()
-      const group = {kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',migration:'hardware',clock:'hardware',environment:'build',analysis:'build',verify:'build',toml:'code'}[pageName]
+      const group = {drivers:'structure',kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',migration:'hardware',clock:'hardware',environment:'build',analysis:'build',verify:'build',toml:'code'}[pageName]
       if (group) {
         if (!(await page.locator('[data-subpage="'+pageName+'"]').count())) {
           await page.locator('[data-page="'+group+'"]').click()
@@ -242,6 +244,13 @@ async function main() {
     const trigger = async (selector) => {
       await page.locator(selector).first().click()
       await idle()
+      if (selector === '[data-id=create]' && !mapTest && await page.locator('.page-structure').isVisible())
+        await go('hardware')
+    }
+    if (mapTest) {
+      await require('./studio_map.cjs')({page, go, trigger, screenshot, idle, validate, command, errors,
+        current:()=>project, choose:p=>{ project=p; emptyWindow=false }, workspace, primary})
+      return
     }
     await page.locator('.board-banner').waitFor()
     const form = {
@@ -605,6 +614,8 @@ async function main() {
       return
     }
     const screens = [
+      'structure',
+      'drivers',
       'hardware',
       'pcb',
       'clock',
@@ -891,7 +902,7 @@ async function main() {
     await internalPwm.check()
     assert(await ch1.isDisabled())
     assert((await ch1.getAttribute('aria-label')).includes('内部比较模式'))
-    await tim.locator('details[data-id^=parameters-] summary').click()
+    await tim.locator('details[data-id^=parameters-] > summary').click()
     await tim.locator('[data-key=period_us]').fill('65536')
     await page.locator('#issue.error').waitFor()
     await tim.locator('[data-key=period_us]').fill('60000')

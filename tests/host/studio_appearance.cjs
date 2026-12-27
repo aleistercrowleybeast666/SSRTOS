@@ -151,6 +151,7 @@ module.exports = async function appearance({ page, go, screenshot, screens, erro
   assert.equal(await board.inputValue(), before)
   empty(true)
   await page.reload()
+  await page.locator('[data-id=launch-new]').click()
   await page.locator('#template-search').waitFor()
   assert.equal(await page.locator('[data-page]').count(), 0)
   assert(await page.locator('[data-id=create]').isEnabled())

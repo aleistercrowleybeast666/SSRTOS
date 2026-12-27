@@ -25,7 +25,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     status.tooltip = '打开 SSRTOS 配置工作台\n' + dir
     status.show()
   }
-  function show(dir?: string, page = 'hardware') {
+  function show(dir?: string, page = 'structure') {
     let editor = [...editors].find((item) => item.matches(dir))
     if (editor) editor.show(page)
     else {
@@ -57,7 +57,7 @@ export function activate(ctx: vscode.ExtensionContext) {
     if (!dir) return
     if (action === 'select') return dir
     const pages: Record<string, string> = {
-      open: 'hardware',
+      open: 'structure',
       connections: 'connections',
       importIoc: 'pcb',
       debug: 'debug',

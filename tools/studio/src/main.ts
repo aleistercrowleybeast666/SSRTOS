@@ -1,7 +1,7 @@
 import { partitionSummary } from './internal-data'
 import { Json, Raw, Snapshot, cli, request, signal, cleanError, CliError } from './api'
 import { failedChecks, matchesImage, reviewStatus } from './checks'
-import { $, dirty, info, log, model, Page, pageName, pages, profile, showError, state as s } from './state'
+import { $, currentApp, dirty, info, log, model, Page, pageName, pages, profile, showError, state as s } from './state'
 import { action, bind, btn, esc, installWidgets, resetWidgets, row, tabbar, tag, tools } from './widgets'
 import { code, currentFile, mountCode, resetCode, sourceAction } from './code'
 import { clockTree, resetClock } from './clock-tree'
@@ -10,6 +10,7 @@ import { hardware, kernel, memoryLimits, pcb } from './hardware'
 import { resolvedDma } from './io-dma'
 import { applications, permissions, services, timing } from './applications'
 import { graph, mountGraph } from './graph'
+import { structure, drivers, overviewTitle } from './overview'
 import { analysis, compiler, debug, verification } from './reports'
 import { icon, logo } from './icons'
 import { environment, detect } from './environment'
@@ -51,6 +52,7 @@ function assign(snapshot: Snapshot) {
   s.realtime = null
   s.realtimeFailed = false
   s.revision = snapshot.revision
+  s.diskStale = false
   s.preview = snapshot
   s.model = snapshot.model!
   s.isText = !snapshot.model
@@ -144,6 +146,20 @@ async function navigate(page: Page) {
     s.raw = { ...s.preview.raw }
     s.isText = true
   }
+  if ((page === 'structure' || page === 'drivers') && s.dirty && !s.isText) {
+    // Finish the current CLI preview before projecting driver requirements.
+    // A failed draft remains editable, with the original diagnostic visible.
+    await check()
+  }
+  if (page === 'structure' && s.page !== 'structure') {
+    s.wireSource = ''
+    s.mapFit = true
+    if (s.page !== 'connections') {
+      s.selectedLink = -1
+      s.focusTopic = ''
+    }
+  }
+  if (page === 'connections') s.focusTopic = ''
   closeNavigation()
   s.page = page
   s.showNew = false
@@ -163,7 +179,7 @@ function pickedPage(page: string): Page {
     }
     return 'debug'
   }
-  return pages().find((p) => p[0] === page)?.[0] ?? 'hardware'
+  return pages().find((p) => p[0] === page)?.[0] ?? 'structure'
 }
 let reading = 0
 // Automatic report reads take a shared CLI project lock. A subsequent
@@ -226,7 +242,13 @@ async function readReport(silent: boolean, external?: Json) {
   }
 }
 async function openProject() {
-  const snapshot = await cli<Snapshot>('editor')
+  installProject(await cli<Snapshot>('editor'), 'hardware')
+}
+function installProject(snapshot: Snapshot, page: Page = 'structure') {
+  s.appTab = 'threads'
+  s.focusTopic = ''
+  s.driverFocus = ''
+  s.mapFit = true
   s.selectedApp = 0
   s.selectedLink = -1
   s.positions.clear()
@@ -252,23 +274,27 @@ async function openProject() {
     halt: false,
   })
   s.showNew = false
-  s.page = 'hardware'
+  s.page = page
   assign(snapshot)
 }
 async function switchProject(op: 'pick' | 'new' | 'reload') {
   if (
-    s.dirty &&
+    (s.dirty || s.sourceDirty) &&
     !(await confirm(tr('放弃未保存的修改？'), tr('继续后，当前草稿将被磁盘内容替换。'), tr('放弃并继续')))
   )
     return
   if (op !== 'reload') {
     const chosen = await request<Json | null>(op, {
       data:
-        op === 'new' ? { template: s.template, name: s.newName, mcu: s.starterMcu, shared: s.sharedSdk } : {},
+        op === 'new' ? {
+          template: s.template, name: s.newName, mcu: s.starterMcu, shared: s.sharedSdk,
+          appFolders: s.appFolders && s.catalog.templates.some((t: Json) => t.id === s.template && t.app_folders),
+        } : {},
     })
     if (!chosen) return
   }
-  await openProject()
+  const snapshot = await cli<Snapshot>('editor')
+  installProject(snapshot, op === 'reload' && s.page === 'drivers' ? 'drivers' : 'structure')
   info(tr('已打开') + ' ' + title(s.path))
 }
 function actionLabels(): Record<string, string> {
@@ -391,9 +417,14 @@ function status() {
   $('#workspace').inert = !!s.busy
   $('#topbar').inert = !!s.busy
   if ($('#navigation')) $('#navigation').inert = !!s.busy
-  const diag = d
+  const diagnostic = d
     ? `${d.code}  ${d.file}${d.line ? (appearance.language === 'en' ? ` · line ${d.line}, column ${d.column}` : ` · ${d.line} 行 ${d.column} 列`) : ''}  ${d.field}  ${d.message}`
-    : s.error || (s.notice ? tr(s.notice) : '')
+    : s.error
+  const diag = s.diskStale
+    ? [diagnostic, tr('磁盘配置已变化。保留当前内容，请核对后重新载入。')].filter(Boolean).join('\n')
+    : diagnostic || (s.notice ? tr(s.notice) : '')
+  const reload = $<HTMLButtonElement>('[data-id=issue-reload]')
+  if (reload) reload.hidden = !s.diskStale
   issue.hidden = !diag
   issue.classList.toggle('error', !!s.error)
   const hint =
@@ -406,7 +437,7 @@ function status() {
       : ''
   $('#issue-text').textContent = hint ? hint + ' ' + diag : diag
   const summary = s.busy || (s.checking ? tr('检查中') : s.error ? tr('请检查') : tr('配置就绪'))
-  bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path && !s.showNew ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
+  bar.innerHTML = `<span>${icon('pulse', 14)} SSRTOS ${esc(s.catalog.version ?? '0.1')}</span>${s.path && !s.showNew ? `<span>${esc(model()?.hardware.mcu ?? 'TOML')}</span><span>${esc(summary)}</span><span class="save-state">${s.diskStale ? tr('磁盘已有新版本') : s.dirty ? tr('● 有未保存的更改') : tr('已载入磁盘版本')}</span>` : ''}<span class="host-tag">${esc(s.host)}</span>`
   const jump = $<HTMLButtonElement>('[data-id=jump-source]')
   if (jump) jump.hidden = !d || d.field !== 'source' || s.dirty
   const saveSource = $<HTMLButtonElement>('[data-id=source-save]')
@@ -487,7 +518,7 @@ async function command(name: string, options: Json = {}) {
   try {
     await Promise.allSettled(reportReads)
     if (beforeSave) await save()
-    if (inspect && (await cli<Snapshot>('editor')).revision !== s.revision)
+    if ((inspect || name === 'scaffold') && (await cli<Snapshot>('editor')).revision !== s.revision)
       throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
     if (name === 'pick' || name === 'new' || name === 'reload') {
       await switchProject(name)
@@ -585,6 +616,8 @@ async function command(name: string, options: Json = {}) {
           !(await confirm(tr('创建应用源码？'), plan.preview.map((v: Json) => v.file).join('\n'), tr('创建')))
         )
           return
+        if ((await cli<Snapshot>('editor')).revision !== s.revision)
+          throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
       }
       const revision = s.revision
       if (timing) {
@@ -633,7 +666,10 @@ async function command(name: string, options: Json = {}) {
           throw new Error(tr('报告与当前工程或目标不匹配。请重新载入并检查。'))
         s.portCheck = result
       }
-      if (name === 'scaffold') info(tr('已生成') + ' ' + result.created.join('、'))
+      if (name === 'scaffold') {
+        const manual = result.manual.length ? ' · ' + tr('未生成入口，需手工建立') + ' ' + result.manual.join('、') : ''
+        info(tr('已生成') + ' ' + result.created.join('、') + manual)
+      }
       if (name === 'generate') {
         info(tr('已生成配置代码'))
         log(result.output)
@@ -755,6 +791,7 @@ function preferences() {
 type Section = { id: Page; label: string; glyph: string; children: Page[] }
 function sections(): Section[] {
   return [
+    { id: 'structure', label: tr('工程'), glyph: 'layout', children: ['structure', 'drivers'] },
     { id: 'hardware', label: tr('硬件'), glyph: 'chip', children: ['hardware', 'pcb', 'clock', 'migration'] },
     {
       id: 'apps',
@@ -863,6 +900,8 @@ function render() {
   const navScroll = $('.nav-scroll')?.scrollTop ?? 0
   resetWidgets()
   const views: Record<Page, () => string> = {
+    structure,
+    drivers,
     hardware,
     clock: clockTree,
     migration,
@@ -883,6 +922,7 @@ function render() {
   }
   const body = active ? views[s.page]() : home()
   const metric =
+    active && (s.page === 'structure' || s.page === 'drivers') ? overviewTitle() :
     s.page === 'connections' && active
       ? tools(
           tag(count(model().system.apps.length, '应用')),
@@ -892,7 +932,7 @@ function render() {
       : ''
   $('#root').className = !active ? 'home-layout' : s.sidebar ? '' : 'compact-nav'
   $('#root').innerHTML = `${active ? navigation() : ''}<section class="workspace-column">${header()}
-    <div id="issue" hidden>${icon('info')}<span id="issue-text"></span>${btn(tr('转到错误'), jumpToSource, { id: 'jump-source', kind: 'quiet small' })}${btn(
+    <div id="issue" hidden>${icon('info')}<span id="issue-text"></span>${btn(tr('重新载入'), () => command('reload'), {id: 'issue-reload', kind: 'quiet small'})}${btn(tr('转到错误'), jumpToSource, { id: 'jump-source', kind: 'quiet small' })}${btn(
       '',
       () => {
         s.notice = ''
@@ -921,7 +961,7 @@ function render() {
   if (previous === key) $('#workspace').scrollTop = before
   previous = key
   if (!active) mountHome()
-  if (active && s.page === 'connections') mountGraph()
+  if (active && (s.page === 'connections' || s.page === 'structure')) mountGraph()
   if (active && s.page === 'code') mountCode()
   if (active && (s.page === 'toml' || s.page === 'code') && $('#source')) {
     const area = $<HTMLTextAreaElement>('#source')
@@ -970,12 +1010,85 @@ async function loadCatalog(): Promise<Json> {
   return value
 }
 
+// Configuration notifications can be duplicated or arrive midway through an
+// atomic rename. Only replace a clean map, never a form or a source buffer.
+let refreshTimer = 0
+function onConfigChange() {
+  const path = s.path
+  if (!path) return
+  window.clearTimeout(refreshTimer)
+  refreshTimer = window.setTimeout(() => {
+    if (s.path !== path || s.showNew) return
+    if (s.busy || checking || reportReads.size) {
+      onConfigChange()
+      return
+    }
+    const task = readChangedConfig(path)
+    reportReads.add(task)
+    void task.finally(() => reportReads.delete(task))
+  }, 380)
+}
+async function readChangedConfig(path: string) {
+  const version = s.version
+  const page = s.page
+  const clean = !s.dirty && !s.sourceDirty
+  const warn = () => {
+    s.diskStale = true
+    s.notice = '磁盘配置已变化。保留当前内容，请核对后重新载入。'
+    // Clear any results that still belonged to the previous on-disk configuration.
+    // Don't recreate text inputs while someone is editing or confirming an action.
+    if (!s.dirty && !s.sourceDirty && !s.busy && !$('#confirm')?.hasAttribute('open') &&
+        ['analysis', 'verify', 'build', 'migration', 'drivers'].includes(s.page)) render()
+    else status()
+  }
+  try {
+    const next = await cli<Snapshot>('editor')
+    if (s.path !== path || s.showNew) return
+    if (next.revision === s.revision) {
+      if (s.diskStale) {
+        s.diskStale = false
+        if (s.notice === '磁盘配置已变化。保留当前内容，请核对后重新载入。') s.notice = ''
+        status()
+      }
+      return
+    }
+    reading++
+    resetAssessment()
+    s.observation = s.last = s.report = s.impact = s.verified = s.realtime = s.checkError = null
+    s.realtimeFailed = false
+    s.portCheck = null
+    if (!clean || version !== s.version || s.busy || s.dirty || s.sourceDirty || page !== s.page ||
+        (page !== 'structure' && page !== 'drivers') || $('#confirm')?.hasAttribute('open')) {
+      warn()
+      return
+    }
+    const name = currentApp()?.name
+    const focus = s.driverFocus
+    installProject(next, page)
+    if (next.model) {
+      s.selectedApp = Math.max(0, next.model.system.apps.findIndex(a => a.name === name))
+      s.driverFocus = focus
+    }
+    render()
+    if (next.model) info(tr('已同步磁盘配置'))
+  } catch (e) {
+    if (s.path === path && !s.showNew) {
+      warn()
+      log(cleanError(e))
+    }
+  }
+}
+
 async function start() {
   Object.assign(s, { render, status, schedule, navigate, command, confirm, loadProject: openProject })
   installWidgets()
   narrow.addEventListener('change', closeNavigation)
   window.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && !s.busy && s.path && !s.showNew && !$('#confirm').hasAttribute('open')) {
+      if (e.key.toLowerCase() === 'r') {
+        e.preventDefault()
+        void command('reload')
+      }
       if (e.key.toLowerCase() === 's') {
         e.preventDefault()
         void command('save')
@@ -1019,15 +1132,10 @@ async function start() {
     }
     render()
   })
-  window.addEventListener('studio-changed', () => {
-    reading++
-    resetAssessment()
-    s.toast = ''
-    s.observation = s.last = s.report = s.impact = s.verified = s.realtime = s.checkError = null
-    s.realtimeFailed = false
-    s.portCheck = null
-    s.notice = '磁盘文件已改动。请在配置源码中重新载入，避免覆盖外部修改。'
-    render()
+  window.addEventListener('studio-changed', onConfigChange)
+  window.addEventListener('studio-watch-unavailable', () => {
+    s.notice = '无法监视配置目录。改动后请按 Ctrl+R 重新载入。'
+    status()
   })
   window.addEventListener('studio-output', (e) => {
     s.terminal = (s.terminal + String((e as CustomEvent).detail.text)).slice(-131072)
@@ -1042,7 +1150,7 @@ async function start() {
   if (intro.project) {
     try {
       await openProject()
-      if (model() && intro.page) s.page = pickedPage(intro.page)
+      if (model()) s.page = pickedPage(intro.page || 'structure')
     } catch (e) {
       s.error = cleanError(e)
     }

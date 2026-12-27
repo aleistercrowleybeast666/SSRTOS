@@ -317,6 +317,7 @@ export class Editor implements vscode.Disposable {
                 String(data.template),
                 String(data.mcu ?? ''),
                 data.shared === true,
+                data.appFolders === true,
               )
             : await this.projects.choose(undefined, true)
         if (!chosen) return ok()

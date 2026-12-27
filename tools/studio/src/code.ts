@@ -34,12 +34,15 @@ function pick(file: Source | null) {
   editor.column = 0
   s.sourceDirty = false
 }
-async function refresh(want: string, line = 0, column = 0) {
+async function refresh(want: string, line = 0, column = 0, explicit = false) {
   const list = await cli('source')
   if (list.revision !== s.revision) throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
   const files = list.files as FileEntry[]
   const first = files.find((f) => f.present && f.apps.length) ?? files.find((f) => f.present)
-  const path = files.some((f) => f.path === want && f.present) ? want : first?.path
+  const requested = files.find((f) => f.path === want)
+  if (explicit && !requested && !line)
+    throw new Error(tr('请检查引用的文件是否属于可编辑的工程源码。') + ' ' + want)
+  const path = requested?.present ? want : explicit ? undefined : first?.path
   if (line && path !== want) throw new Error(tr('编译器指向的源码已改变。'))
   const file = path ? await cli<Source>('source-read', { data: { path } }) : null
   if (file && file.revision !== list.revision) throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
@@ -47,6 +50,13 @@ async function refresh(want: string, line = 0, column = 0) {
   pick(file)
   editor.line = line
   editor.column = column
+  if (explicit && requested && !requested.present) {
+    // A declared file can be missing when an app has just been added in TOML.
+    // Offer creation, never fall through to an unrelated existing source.
+    editor.pending = 'create'
+    editor.filePath = want
+    editor.owner = ''
+  }
   if (!s.dirty || s.page === 'code') {
     s.dirty = false
     signal('dirty', { dirty: false })
@@ -74,7 +84,7 @@ export async function sourceAction(name: string, data: Json, assign: (snapshot: 
       !(await s.confirm(tr('放弃未保存的修改？'), tr('当前源码将恢复到磁盘版本。'), tr('放弃并继续')))
     )
       return
-    await refresh(data.path ?? currentFile() ?? '', data.line, data.column)
+    await refresh(data.path ?? currentFile() ?? '', data.line, data.column, name === 'source-read' && !!data.path)
     return
   }
   if (s.sourceDirty && name !== 'source-save') throw new Error(tr('请先保存当前源码。'))

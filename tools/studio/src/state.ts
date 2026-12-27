@@ -3,6 +3,8 @@ import { Model, Raw, Json, Snapshot, signal, cleanError, CliError } from './api'
 export type Job = () => void | Promise<void>
 export const pages = () =>
   [
+    ['structure', 'layout', tr('工程结构'), 'Structure'],
+    ['drivers', 'circuit', tr('驱动与授权'), 'Drivers & grants'],
     ['hardware', 'chip', tr('硬件'), 'Hardware'],
     ['clock', 'time', tr('时钟树'), 'Clock tree'],
     ['migration', 'circuit', tr('工程与驱动'), 'Port & drivers'],
@@ -28,7 +30,10 @@ export function pageName(id: string) {
 export const state = {
   path: '',
   host: '',
-  page: 'hardware' as Page,
+  page: 'structure' as Page,
+  mapFit: true,
+  focusTopic: '',
+  driverFocus: '',
   sidebar: true,
   revision: '',
   raw: { hardware: '', system: '' } as Raw,
@@ -45,6 +50,7 @@ export const state = {
   diagnostic: null as Json | null,
   busy: '',
   toast: '',
+  diskStale: false,
   notice: '' as '' | Parameters<typeof tr>[0],
   selectedApp: 0,
   appTab: 'threads',
@@ -94,6 +100,7 @@ export const state = {
   newName: 'my_control',
   template: 'minimal',
   sharedSdk: false,
+  appFolders: true,
   loadProject: async () => {},
   starterMcu: '',
   newDevice: '',

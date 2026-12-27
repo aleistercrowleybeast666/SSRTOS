@@ -111,6 +111,7 @@ namespace SSStudio
             if (apply && (bool)response["ok"]) {
                 if (action == "create" || action == "create-card") {
                     project = CheckProject(Get((Dictionary<string,object>)response["data"],"project"));
+                    WatchProject();
                     starterIoc = starterParent = selectedIoc = fatSource = fatParent = null;
                 }
                 vendorPack = upgradeSdk = null;

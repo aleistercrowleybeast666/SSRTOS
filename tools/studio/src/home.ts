@@ -36,6 +36,17 @@ export function mountHome() {
 }
 
 export function home() {
+  if (!s.path && !s.showNew) {
+    return `<section class="launch">
+      <div class="launch-icon">${icon('layout',28)}</div>
+      <h1>${tr('打开 SSRTOS 工程')}</h1>
+      <p>${tr('选择工程中的 system.toml 或 hardware.toml，查看应用、连接与设备授权。')}</p>
+      ${tools(
+        btn(tr('打开已有工程'), () => s.command('pick'), { icon:'open', kind:'primary', id:'open' }),
+        btn(tr('新建工程'), () => { resetHome(); s.showNew = true; s.render() }, {icon:'new',id:'launch-new'}),
+      )}
+    </section>`
+  }
   const categories = [
     ['all', tr('全部')],
     ['start', tr('入门')],
@@ -174,7 +185,12 @@ export function home() {
       <div id="chosen-template" class="field"><span>${tr('已选模板')}</span><b>${icon('file', 16)}${esc(s.template)}</b></div>
       ${starter}
       ${btn(tr('选择父目录并创建'), create, { icon: 'new', kind: 'primary', id: 'create', disabled: !selected })}
-      ${layoutChoice()}
+      <div class="creation-options">
+        ${selected?.app_folders ? `<label class="sdk-layout"><input type="checkbox" data-key="appFolders" ${s.appFolders ? 'checked' : ''} ${bind(
+          (el) => { s.appFolders = (el as HTMLInputElement).checked },
+        )}><span>${tr('每个应用一个目录')}</span><small>apps/</small></label>` : ''}
+        ${layoutChoice()}
+      </div>
       ${s.template === 'dual_storage' ? btn(tr('改用 SD 卡与 FatFs'), openFatCard, { id: 'fat-card' }) : ''}
       <p>${selected?.requires_board ? tr('此模板需要实板验证外设，QEMU 仅支持 CPU 测试。') : tr('工程名以字母开头，可含数字和下划线。目标目录必须为空。')}</p>
     </div>

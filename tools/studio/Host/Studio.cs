@@ -67,9 +67,9 @@ namespace SSStudio
                 if (!File.Exists(Path.Combine(web,"index.html"))) throw new FileNotFoundException("缺少 web/index.html。 / Missing web/index.html.");
                 if (test) {
                     project = Path.Combine(cli.Cache, "tmp", "ss-native-" + Guid.NewGuid().ToString("N"));
-                    var created = await cli.Run(new List<string> { "new", project, "components" });
+                    var created = await cli.Run(new List<string> { "new", project, "components", "--app-folders" });
                     if (!(bool)created["ok"]) throw new InvalidOperationException(cli.Json.Serialize(created));
-                    page = "hardware";
+                    page = "structure";
                 }
                 var env = await CoreWebView2Environment.CreateAsync(null, Path.Combine(cli.Cache, "WebView2"));
                 await view.EnsureCoreWebView2Async(env);
@@ -133,7 +133,10 @@ namespace SSStudio
             var data = packet.ContainsKey("data") ? packet["data"] as Dictionary<string,object> : null;
             if (data == null) data = new Dictionary<string,object>();
             if (op == "studio") return await Workbench(action, data, Flag(packet,"choose"), Flag(packet,"apply"));
-            if (op == "init") return Result(new { host = "SSStudio · Windows", project = project, page = page });
+            if (op == "init") {
+                WatchProject();
+                return Result(new { host = "SSStudio · Windows", project = project, page = page });
+            }
             if (op == "appearance") {
                 english = Get(data,"language") == "en";
                 BackColor = Get(data,"theme") == "dark" ? Color.FromArgb(12,20,34) : Color.FromArgb(244,247,252);
@@ -161,6 +164,7 @@ namespace SSStudio
                     if (!(bool)response["ok"]) return response;
                     selectedIoc = null;
                     project = folder;
+                    WatchProject();
                     return Result(new { project = project });
                 }
             }
@@ -177,9 +181,10 @@ namespace SSStudio
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
                     string folder = Path.Combine(picker.SelectedPath,name);
                     var create = new List<string> {"new",folder,template,Flag(data,"shared") ? "--shared-sdk" : "--embed-sdk"};
+                    if (Flag(data,"appFolders")) create.Add("--app-folders");
                     if (mcu.Length > 0) create.AddRange(new[] {"--mcu",mcu});
                     var result = await cli.Run(create);
-                    if ((bool)result["ok"]) { selectedIoc = null; project = CheckProject(folder); }
+                    if ((bool)result["ok"]) { selectedIoc = null; project = CheckProject(folder); WatchProject(); }
                     return result;
                 }
             }
@@ -278,6 +283,7 @@ namespace SSStudio
                 return;
             }
             shuttingDown = true;
+            WatchProject();
             cli.Cancel();
         }
         private void Fail(string error)
@@ -308,6 +314,22 @@ namespace SSStudio
         }
         private async Task SelfTest()
         {
+            // Exercise actual filesystem notifications inside the disposable project.
+            await WaitFor("document.querySelector('.page-structure [data-node=sensor]')",30);
+            await Screenshot("structure");
+            string systemFile = Path.Combine(project, "system.toml");
+            byte[] original = File.ReadAllBytes(systemFile);
+            try {
+                File.AppendAllText(systemFile,
+                    "\n[[apps]]\nname = \"logger\"\nsources = [\"apps/logger/main.c\"]\n" +
+                    "threads = [{entry = \"Logger_Run\", priority = 12, stack_bytes = 1024}]\n",
+                    new UTF8Encoding(false));
+                await WaitFor("document.querySelector('[data-node=logger]')",15);
+            } finally {
+                File.WriteAllBytes(systemFile, original);
+            }
+            await WaitFor("document.querySelectorAll('.page-structure .map-node').length===2",15);
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=hardware]').click()");
             await WaitFor("document.querySelector('.board-banner')",30);
             await Screenshot("hardware");
             await Browser.ExecuteScriptAsync("document.querySelector('[data-id=theme]').click();document.querySelector('[data-id=language]').click()");
@@ -323,11 +345,11 @@ namespace SSStudio
             if (!File.ReadAllText(Path.Combine(project,"hardware.toml")).Contains("SSStudio-Test")) throw new InvalidDataException("Native save failed");
             await Browser.ExecuteScriptAsync("document.querySelector('[data-page=code]').click()");
             await WaitFor("document.querySelector('#busy').hidden && document.querySelector('.file-row')",10);
-            await Browser.ExecuteScriptAsync("document.querySelector('[data-file=\"sensor.c\"]').click()");
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-file=\"apps/sensor/sensor.c\"]').click()");
             await WaitFor("document.querySelector('#busy').hidden && document.querySelector('#source').value.includes('Sensor_Run')",10);
             await Browser.ExecuteScriptAsync("(()=>{let f=document.querySelector('#source');f.value+='\\n/* native source round trip */\\n';f.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-id=source-save]').click();})()");
             await WaitFor("document.querySelector('#busy').hidden && document.querySelector('[data-id=save]').disabled",12);
-            if (!File.ReadAllText(Path.Combine(project,"sensor.c")).Contains("native source round trip")) throw new InvalidDataException("Native source save failed");
+            if (!File.ReadAllText(Path.Combine(project,"apps","sensor","sensor.c")).Contains("native source round trip")) throw new InvalidDataException("Native source save failed");
             await Browser.ExecuteScriptAsync("document.querySelector('[data-page=apps]').click();document.querySelector('[data-subpage=connections]').click()");
             await WaitFor("document.querySelector('.wire')",5);
             await Screenshot("connections");
@@ -355,7 +377,7 @@ namespace SSStudio
             await Screenshot("dap");
             File.WriteAllText(Path.Combine(cli.Cache,"native-check.json"), cli.Json.Serialize(new {
                 ok=true,cli=cli.FileName,project=project,version=Browser.Environment.BrowserVersionString,
-                @checked=new[]{"new","load","language","light-dark","modify","save","source-edit","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
+                @checked=new[]{"new","load","structure","toml-watch","language","light-dark","modify","save","source-edit","connections","doctor","build","analysis","verify","realtime","realtime-check","identify-plan"}
             }));
             finished=true;
             Close();
@@ -368,7 +390,7 @@ namespace SSStudio
             Application.SetCompatibleTextRenderingDefault(false);
             bool test=args.Contains("--self-test");
             try {
-                string sdk=null,dir=null,initial="hardware";
+                string sdk=null,dir=null,initial="structure";
                 for(int i=0;i<args.Length;i++) {
                     switch(args[i]){
                         case "--self-test":break;
