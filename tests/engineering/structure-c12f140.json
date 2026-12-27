@@ -1,0 +1,502 @@
+{
+  "revision": "c12f1406720639ac83fd10b22f5bb42675fa5603",
+  "hardware": "NOT_RUN",
+  "publication": "HOLD",
+  "source": "Windows x64 local engineering preview",
+  "installed_files": 2715,
+  "templates": 55,
+  "cli": {
+    "count": 2442,
+    "capability_totals": {
+      "standard_only": 716,
+      "standard_protected": 1704,
+      "unavailable": 22
+    },
+    "evidence_totals": {
+      "board": 3,
+      "grouped": 81,
+      "linked": 687,
+      "starter": 2420
+    },
+    "historical_references": [
+      "STM32F407VET6",
+      "STM32G474RET6",
+      "STM32H743ZIT6"
+    ],
+    "groups": {
+      "STM32F4": 18,
+      "STM32G4": 48,
+      "STM32H7": 15
+    }
+  },
+  "templates_with_app_folders": [
+    "bus",
+    "components",
+    "driver",
+    "minimal",
+    "mixed",
+    "protected_app",
+    "protected_device",
+    "protected_records",
+    "protected_small",
+    "rust_app"
+  ],
+  "sdk_snapshot": "60db55cacfb68238502c0d1bb57341a8b5536710aa6108e693f19f5dac7c97fb",
+  "sdk_files": 1045,
+  "simulation": "QEMU netduinoplus2 STM32F405 Cortex-M4F CPU proxy. No board or timing result.",
+  "examples": {
+    "PortPair": {
+      "mcu": "STM32F407VET6",
+      "mode": "Protected",
+      "apps": [
+        "meter",
+        "client"
+      ],
+      "inputs": {
+        "apps/client/client.c": "4e6dd04501dc1e186730ed5112f901f049c96e5124c37a1fa04f362cd5a52687",
+        "apps/meter/meter.c": "5acb82b8a13509a3971ead603ed785c5a99dee03b3e4eea6fce792c5b55cc40c",
+        "drivers/counter/counter.c": "3d9afde78202e26c70013ad060bde7367d281fa9918e8d74092196f9f46f1bb1",
+        "drivers/counter/counter.h": "68c7ccb3222c95a37742b42894ac1316a073bc53adae84d69d95452184a08900",
+        "drivers/counter/driver.toml": "5420b730ce1a155705e9dcca0ef3eed580afa9cf13b652bd24c13141827db581",
+        "hardware.toml": "4b9d61e8d59b0673ad860e2df53b0a1c3c306713b1ca71dd918b25fbc1a63b99",
+        "ss.cmd": "f5a05debb02c862fc19a9f29870fd6e31016392e403f649283900e28203aec1f",
+        "ssrtos.lock": "5f8777fc5a44fabb7b8646dbbbee2a797e9d4de5245244589a5d9afad6430eb8",
+        "system.toml": "db87e689330d7552534407dbb1574302268cbd72991a2566f0fec23f290afd08"
+      },
+      "build": {
+        "elf_sha256": "52a9966fa0d9a7a04bc4a354442b2f6e43707cc3f571049a83fbfc07b9ba2ec4",
+        "binary_sha256": "b1b93814605797c26e595591fe91db98779d366b3e99806f2e653f8f92ef45b6",
+        "hex_data_bytes": 75930,
+        "ram_loaded_or_reserved": 50440,
+        "scopes": {
+          "artifact": "PASS",
+          "platform": "UNKNOWN",
+          "project": "UNKNOWN"
+        },
+        "image": "IMAGE_CONSISTENT",
+        "lean_model_checks": 137
+      },
+      "simulation": {
+        "elf_sha256": "cdcb96f8f93be204e528c9a261f26d590cce48a47becfce89c9e58ffe6c3c260",
+        "binary_sha256": "0239a480ea65ef54eb1d1a7f1ea661e81dc74030c68c537684265792077966ea",
+        "hex_data_bytes": 67810,
+        "ram_loaded_or_reserved": 50288,
+        "scopes": {
+          "artifact": "PASS",
+          "platform": "N/A",
+          "project": "UNKNOWN"
+        },
+        "image": "IMAGE_CONSISTENT",
+        "lean_model_checks": 137,
+        "result": "RESULT 0 FAULTS 0"
+      },
+      "driver_requirement": {
+        "app": "meter",
+        "covering_grants": [
+          0
+        ],
+        "interface": "timer_read",
+        "package": "counter",
+        "permission": {
+          "device": "TIM2",
+          "exclusive": false,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read"
+          ]
+        }
+      },
+      "routes": [
+        {
+          "from": "meter.sample",
+          "to": "client.reading",
+          "channel": "State",
+          "capacity": 1
+        }
+      ],
+      "application_windows": [
+        {
+          "app": "meter",
+          "start_ticks": 0,
+          "length_ticks": 60
+        },
+        {
+          "app": "client",
+          "start_ticks": 60,
+          "length_ticks": 60
+        }
+      ]
+    },
+    "DataChain": {
+      "mcu": "STM32F407VET6",
+      "mode": "Standard",
+      "apps": [
+        "sensor",
+        "filter",
+        "logger"
+      ],
+      "inputs": {
+        "apps/filter/filter.rs": "e998ad995a32525148daaeda5660cfc9e1926a9b36e6438a6795a268125b6c0a",
+        "apps/logger/main.c": "966d0d3fe24b4171336ee0221c6becabef7a629abbcf88df22fe7bd9634390f6",
+        "apps/sensor/sensor.c": "6296ab1ef1484c83042dcb0cac5d276f0e55ea59bddcffc8c4833c54c1ed19e7",
+        "hardware.toml": "318936ba0e8239df43620d3d25c27171aab1c62842d5671495055f74758704fc",
+        "ss.cmd": "f5a05debb02c862fc19a9f29870fd6e31016392e403f649283900e28203aec1f",
+        "ssrtos.lock": "5f8777fc5a44fabb7b8646dbbbee2a797e9d4de5245244589a5d9afad6430eb8",
+        "system.toml": "91685229f8df86c94f972fb1c907873c692fe0f3ba74daa6cdeada3998342cf5"
+      },
+      "build": {
+        "elf_sha256": "356c6197faa404078853b1f770ea7f4962ecead94b06933cead3eef983303bd6",
+        "binary_sha256": "1d477fdced405e00c571e4c65b66a140db58a75990b87a100449516cad099ce5",
+        "hex_data_bytes": 9324,
+        "ram_loaded_or_reserved": 8392,
+        "scopes": {
+          "artifact": "PASS",
+          "platform": "UNKNOWN",
+          "project": "N/A"
+        },
+        "image": "IMAGE_CONSISTENT"
+      },
+      "simulation": {
+        "elf_sha256": "407cfff922aec28e1bff4af0c4be9b339adaea59c7a049d00f78fd4ee740d1ba",
+        "binary_sha256": "9910dea0f0fe42cc9d090d1f35a61b144f1a9bde465147aa86913334509bc9fc",
+        "hex_data_bytes": 9420,
+        "ram_loaded_or_reserved": 8392,
+        "scopes": {
+          "artifact": "PASS",
+          "platform": "N/A",
+          "project": "N/A"
+        },
+        "image": "IMAGE_CONSISTENT",
+        "result": "RESULT 0 FAULTS 0"
+      },
+      "routes": [
+        {
+          "from": "sensor.sample",
+          "to": "filter.reading",
+          "channel": "State",
+          "capacity": 1
+        },
+        {
+          "from": "@samples",
+          "to": "logger.reading",
+          "channel": "Queue",
+          "capacity": 4
+        }
+      ]
+    },
+    "CounterGuard": {
+      "mcu": "STM32F407VGT6",
+      "mode": "Protected",
+      "apps": [
+        "untrusted",
+        "heartbeat",
+        "supervisor"
+      ],
+      "inputs": {
+        "apps/heartbeat/heartbeat.c": "5c1ec7c924eebdf2e753ef8d9fb2c215c4c7cada700933ca6c731021305510c4",
+        "apps/supervisor/supervisor.c": "43add71a77262440e1b00d86eb6fcc5d5ae248bd11396cc0b195968f6251b9c3",
+        "apps/untrusted/untrusted.c": "4f3ec24b10e9e900c7eb3453253d275cf58abc34b793043df9fd1b8fcd59d801",
+        "drivers/counter/counter.c": "3d9afde78202e26c70013ad060bde7367d281fa9918e8d74092196f9f46f1bb1",
+        "drivers/counter/counter.h": "68c7ccb3222c95a37742b42894ac1316a073bc53adae84d69d95452184a08900",
+        "drivers/counter/driver.toml": "5420b730ce1a155705e9dcca0ef3eed580afa9cf13b652bd24c13141827db581",
+        "hardware.toml": "8d7d7f2db3d4ca1920f14baf6cb313325f0c2ec9f4c14962fdab188018226580",
+        "ss.cmd": "f5a05debb02c862fc19a9f29870fd6e31016392e403f649283900e28203aec1f",
+        "ssrtos.lock": "5f8777fc5a44fabb7b8646dbbbee2a797e9d4de5245244589a5d9afad6430eb8",
+        "system.toml": "82abcab17a11ab591bee12236c55b48006da18986ae80c249810ae4c78de50b2"
+      },
+      "build": {
+        "elf_sha256": "4dc7951b3bbcd0c51991dc707b110cc29f3fad903b97544a95b4f7fc11e65f10",
+        "binary_sha256": "fa60263ec28bc5e3ad3df22c1331756cbaea1b286cde075835946687b7050e36",
+        "hex_data_bytes": 76574,
+        "ram_loaded_or_reserved": 67008,
+        "scopes": {
+          "artifact": "PASS",
+          "platform": "UNKNOWN",
+          "project": "UNKNOWN"
+        },
+        "image": "IMAGE_CONSISTENT",
+        "lean_model_checks": 139
+      },
+      "simulation": {
+        "elf_sha256": "ad7d6768041d08b2cb1674430d92741503965507d79f147b864843da5838b706",
+        "binary_sha256": "3761a44ac09e4a6ae4ca9282dc0176fc385d3323bc7bdf6cb8d9ffec6aa2f4ba",
+        "hex_data_bytes": 68650,
+        "ram_loaded_or_reserved": 66800,
+        "scopes": {
+          "artifact": "PASS",
+          "platform": "N/A",
+          "project": "UNKNOWN"
+        },
+        "image": "IMAGE_CONSISTENT",
+        "lean_model_checks": 139,
+        "result": "RESULT 0 FAULTS 1"
+      },
+      "driver_requirement": {
+        "app": "heartbeat",
+        "covering_grants": [
+          0
+        ],
+        "interface": "timer_read",
+        "package": "counter",
+        "permission": {
+          "device": "TIM2",
+          "exclusive": false,
+          "first": 0,
+          "last": 0,
+          "rights": [
+            "read"
+          ]
+        }
+      }
+    }
+  },
+  "guide_relocated": {
+    "mcu": "STM32F407VET6",
+    "mode": "Standard",
+    "apps": [
+      "heartbeat"
+    ],
+    "inputs": {
+      "apps/blink/blink.c": "9374ef383f37872b7ab47c15b62715f959daf0c38b98fe207caf8828082a24ce",
+      "apps/heartbeat/main.c": "b1bdb59bfb4b3e90cf94fa916ab067a48f12094b5b00e987148e01efa2661744",
+      "hardware.toml": "318936ba0e8239df43620d3d25c27171aab1c62842d5671495055f74758704fc",
+      "ss.cmd": "f5a05debb02c862fc19a9f29870fd6e31016392e403f649283900e28203aec1f",
+      "ssrtos.lock": "5f8777fc5a44fabb7b8646dbbbee2a797e9d4de5245244589a5d9afad6430eb8",
+      "system.toml": "6a84889ac94357dbfcf5832d748a7767c2964f23d0b8ce2773a4c616670450e8"
+    },
+    "build": {
+      "elf_sha256": "29abe282ad6a339a80004f6346dae8b0bbf5b3e0b75ebe513647573abafa2fd5",
+      "binary_sha256": "dc445d07d77dbc9f51cdd7cffd4f8f9ef68e6985c23b4d7a81ef08400931ee49",
+      "hex_data_bytes": 2468,
+      "ram_loaded_or_reserved": 2696,
+      "scopes": {
+        "artifact": "PASS",
+        "platform": "UNKNOWN",
+        "project": "N/A"
+      },
+      "image": "IMAGE_CONSISTENT"
+    },
+    "simulation": {
+      "elf_sha256": "74b030ac3160f45de3df98585f33fdde7225fa5e448c0ce798a9c0185c353e01",
+      "binary_sha256": "b1e0625375ea27f244e546fefeb9187093851c384c6f46f38b3a00a79fc791c4",
+      "hex_data_bytes": 2492,
+      "ram_loaded_or_reserved": 2696,
+      "scopes": {
+        "artifact": "PASS",
+        "platform": "N/A",
+        "project": "N/A"
+      },
+      "image": "IMAGE_CONSISTENT",
+      "result": "TICKS 3"
+    }
+  },
+  "packages": {
+    "SSRTOS-0.1.0-examples.zip": {
+      "bytes": 619584,
+      "sha256": "0dc85fdd652e497f72946f51d424343857b27bebcfa14b06c3425662fe9b588e"
+    },
+    "SSRTOS-0.1.0-sdk.zip": {
+      "bytes": 15773216,
+      "sha256": "3222880d30a8e628d5f075fb7790b74459be5141e77a062670b2324485c987f3"
+    },
+    "SSRTOS-0.1.0-windows-x64.zip": {
+      "bytes": 24807856,
+      "sha256": "8e2568ca3c1c9ff7c119ee7746067a869b81b1e2d530afdedb1649452ab94718"
+    },
+    "SSStudio-Setup-0.1.0-c12f140.exe": {
+      "bytes": 25707520,
+      "sha256": "3a53010de618261731565fe6bdcb204738b06112690fad7127c1dac74ab3b382"
+    },
+    "ssrtos-0.1.0.vsix": {
+      "bytes": 249576,
+      "sha256": "aed37add829e280b4d8a263a1b0b275568e0e73e585dde824255fc463ab69e71"
+    }
+  },
+  "installer": {
+    "signed": false,
+    "quiet_setup": "PASS",
+    "registration": "NOT_RUN",
+    "cases": [
+      "Unicode path",
+      "spaces",
+      "no SDK environment",
+      "payload equality",
+      "occupied destination",
+      "audit",
+      "modified SDK stops removal",
+      "no host caches in SDK",
+      "added file retained",
+      "portable copy intact"
+    ],
+    "native": [
+      "new",
+      "load",
+      "structure",
+      "toml-watch",
+      "language",
+      "light-dark",
+      "modify",
+      "save",
+      "source-edit",
+      "connections",
+      "doctor",
+      "build",
+      "analysis",
+      "verify",
+      "realtime",
+      "realtime-check",
+      "identify-plan"
+    ]
+  },
+  "host": {
+    "WebView2": "PASS",
+    "VSCode": "PASS",
+    "example_maps": "PASS",
+    "offline_website_layouts": 96,
+    "guide_widths": [
+      1350,
+      390,
+      320,
+      760
+    ],
+    "guide_images": 7
+  },
+  "executables": {
+    "dist/SSStudio.exe": "8def8192faf1df9af5ec1759154f45ccf62fcb3b417a34496491edb051e61390",
+    "dist/ss-verify.exe": "10bf6700837fdc7d13ee9a816a71ea28387a2a8c6ac63d08c797c946d1566bdf",
+    "dist/ss.exe": "25f88e3f837d4b7bbdeec651792435548f910792cb9b5acdadacf67c4812d570"
+  },
+  "historical_alpha": "NOT_TRANSFERRED",
+  "prior_grant_matrix": {
+    "revision": "aab3d93373a8ea7b2a6520ee43d3fb2422eb27c8",
+    "targets": 6,
+    "invalid_grants_rejected": 61,
+    "modified_authority_tables_rejected": 6,
+    "matched_files": [
+      "dist/ss.exe",
+      "dist/ss-verify.exe",
+      "tests/host/device_grants.py",
+      "tests/host/packages.py",
+      "tests/host/editor.py",
+      "tests/host/image_check.py"
+    ]
+  },
+  "producer_replacement": {
+    "none": {
+      "build": {
+        "after": {
+          "abi_bytes": 192,
+          "bin_sha256": "f7baca73cbed75ae7dc3c2313aa169aec71992173f423c7720bf0702af2c6ca2",
+          "client_bytes": 50,
+          "client_text": "178052c2a4fa7d205a5ea0c800e26f1a2e745ab5ee551ba6e1aedfcf73f13624",
+          "elf_sha256": "b100fd2b564138788cc99da9e3d73f93f007766eff9b0689781180ff1c91b04c",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "before": {
+          "abi_bytes": 320,
+          "bin_sha256": "87a177e6dd7a17dc0c96a7f5e717e9a5b38d49a2e03f23d1b9b21743b01e60d9",
+          "client_bytes": 50,
+          "client_text": "178052c2a4fa7d205a5ea0c800e26f1a2e745ab5ee551ba6e1aedfcf73f13624",
+          "elf_sha256": "2cba84af4550029a7e2a4c6e4b88beee2ff1f6dada9ad18ce98fe95e4c223b53",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "new_firmware": "0f23ef2fb47e5328856c291637d566f822a68dbe5d9795f24ca69dc1d69dd22c",
+        "old_firmware": "52a9966fa0d9a7a04bc4a354442b2f6e43707cc3f571049a83fbfc07b9ba2ec4",
+        "same_payload": false,
+        "client_object_sha256": "5d59cc466b45d7a4761e24c6e6dcca6c94a4360862d72de4ba64c834a0a38efc"
+      },
+      "changes": "meter.sample to replay.point",
+      "client_source": "4e6dd04501dc1e186730ed5112f901f049c96e5124c37a1fa04f362cd5a52687",
+      "devices": [],
+      "grants": 0,
+      "hardware": "318936ba0e8239df43620d3d25c27171aab1c62842d5671495055f74758704fc",
+      "physical": "NOT_RUN",
+      "sdk": "60db55cacfb68238502c0d1bb57341a8b5536710aa6108e693f19f5dac7c97fb",
+      "simulation": {
+        "after": {
+          "abi_bytes": 200,
+          "bin_sha256": "325ad4c0d6850c8dffb58ce7fd98886ccb29f4f1a23dbff1e562bbb618ba7f85",
+          "client_bytes": 98,
+          "client_text": "b4c62733fcbd41bd15a3a74f6636076cec93fc2f3821f046d84542bd03549422",
+          "elf_sha256": "d4ebcfc03d6277c9355e8c0dbae6f35592047585c7ae6a61b0dd2f469fed6231",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "before": {
+          "abi_bytes": 328,
+          "bin_sha256": "e11212721b1dad297067c530cbfae5888e7c839f91047a5e7f2d8a203bc97471",
+          "client_bytes": 98,
+          "client_text": "b4c62733fcbd41bd15a3a74f6636076cec93fc2f3821f046d84542bd03549422",
+          "elf_sha256": "01e89ef599dd2adb289552cf7ba016b65fc5e843754aab36abeacedb0e201789",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "new_firmware": "07cbc8a50e268ab3ce13e55d18c9405de52faaa35a7a1c6b9ac1d48166fc0714",
+        "old_firmware": "cdcb96f8f93be204e528c9a261f26d590cce48a47becfce89c9e58ffe6c3c260",
+        "result": "RESULT 0 FAULTS 0",
+        "same_payload": false,
+        "client_object_sha256": "cd6dd40fbd1b97b236e305414e28b3d3ea0ed8782d5c5aecaa56029e498fd1d4"
+      },
+      "stale_route": "SS319",
+      "system": "7a8f09a497b12ce8b6167536ea5819107d22a6fc4718cb3b67791e53f175f248"
+    },
+    "timer": {
+      "build": {
+        "after": {
+          "abi_bytes": 320,
+          "bin_sha256": "87a177e6dd7a17dc0c96a7f5e717e9a5b38d49a2e03f23d1b9b21743b01e60d9",
+          "client_bytes": 50,
+          "client_text": "178052c2a4fa7d205a5ea0c800e26f1a2e745ab5ee551ba6e1aedfcf73f13624",
+          "elf_sha256": "2cba84af4550029a7e2a4c6e4b88beee2ff1f6dada9ad18ce98fe95e4c223b53",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "before": {
+          "abi_bytes": 320,
+          "bin_sha256": "87a177e6dd7a17dc0c96a7f5e717e9a5b38d49a2e03f23d1b9b21743b01e60d9",
+          "client_bytes": 50,
+          "client_text": "178052c2a4fa7d205a5ea0c800e26f1a2e745ab5ee551ba6e1aedfcf73f13624",
+          "elf_sha256": "2cba84af4550029a7e2a4c6e4b88beee2ff1f6dada9ad18ce98fe95e4c223b53",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "new_firmware": "5a2bd284a93207da116f618bc530c5f155d3e49020ca59b0a45ba1c317457955",
+        "old_firmware": "52a9966fa0d9a7a04bc4a354442b2f6e43707cc3f571049a83fbfc07b9ba2ec4",
+        "same_payload": true,
+        "client_object_sha256": "5d59cc466b45d7a4761e24c6e6dcca6c94a4360862d72de4ba64c834a0a38efc"
+      },
+      "changes": "meter.sample to replay.point",
+      "client_source": "4e6dd04501dc1e186730ed5112f901f049c96e5124c37a1fa04f362cd5a52687",
+      "devices": [
+        "TIM2"
+      ],
+      "grants": 0,
+      "hardware": "4b9d61e8d59b0673ad860e2df53b0a1c3c306713b1ca71dd918b25fbc1a63b99",
+      "physical": "NOT_RUN",
+      "sdk": "60db55cacfb68238502c0d1bb57341a8b5536710aa6108e693f19f5dac7c97fb",
+      "simulation": {
+        "after": {
+          "abi_bytes": 328,
+          "bin_sha256": "e11212721b1dad297067c530cbfae5888e7c839f91047a5e7f2d8a203bc97471",
+          "client_bytes": 98,
+          "client_text": "b4c62733fcbd41bd15a3a74f6636076cec93fc2f3821f046d84542bd03549422",
+          "elf_sha256": "01e89ef599dd2adb289552cf7ba016b65fc5e843754aab36abeacedb0e201789",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "before": {
+          "abi_bytes": 328,
+          "bin_sha256": "e11212721b1dad297067c530cbfae5888e7c839f91047a5e7f2d8a203bc97471",
+          "client_bytes": 98,
+          "client_text": "b4c62733fcbd41bd15a3a74f6636076cec93fc2f3821f046d84542bd03549422",
+          "elf_sha256": "01e89ef599dd2adb289552cf7ba016b65fc5e843754aab36abeacedb0e201789",
+          "header": "49795b6117c343bb2d19e49d812a4bdaf80d5a4aea17072ac88958f5cad04e42"
+        },
+        "new_firmware": "4ad17272afcfc46453dca6ec4024fcb563a076343afc120b52eaa97cfbb7fca2",
+        "old_firmware": "cdcb96f8f93be204e528c9a261f26d590cce48a47becfce89c9e58ffe6c3c260",
+        "result": "RESULT 0 FAULTS 0",
+        "same_payload": true,
+        "client_object_sha256": "cd6dd40fbd1b97b236e305414e28b3d3ea0ed8782d5c5aecaa56029e498fd1d4"
+      },
+      "stale_route": "SS319",
+      "system": "7a8f09a497b12ce8b6167536ea5819107d22a6fc4718cb3b67791e53f175f248"
+    }
+  },
+  "guide_sha256": "c5fa67393106c7b977cffb7dc768c16d1de753b624c351a94697fac3b97a9c5f"
+}

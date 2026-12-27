@@ -6,6 +6,54 @@
 
 从[图文指南](PROJECT_START.md)选择建项方式。已有完整 Windows 包时，在解压目录运行 `python scripts/prepare-structure.py D:\Projects\MapExamples --verify`。默认生成独立工程，目录须为新位置。优先打开 `PortPair` 看 F407VE 的驱动应用和无设备权限的客户端。`DataChain` 和 `CounterGuard` 分别演示[应用间的连接](APPLICATION_DEVELOPMENT.md)和[宿主的设备权限](DRIVER_PACKAGES.md)。验证仅涉及交叉编译与 CPU 仿真。新包的版本以包内 `manifest.json` 的 `git` 字段为准。
 
+### Windows 工程预览 c12f140
+
+开发包、示例和离线网站来自 `c12f140`。提交里的[回执](../tests/engineering/structure-c12f140.json)和[替换实验](../tests/engineering/port_substitute.py)单独记录本次交付。没有发布 Release 或上传二进制。安装器未签名。Windows 包含 SDK、55 个模板、CLI、验证器和 VSIX，编译器、Lean、QEMU 及 WebView2 运行时依旧需要在主机上准备。
+
+| 本机位置 | 如何用 |
+|---|---|
+| `dist/portable-c12f140/dist/SSStudio.exe` | 直接启动，选择包含两份 TOML 的工程目录 |
+| `dist/projects-c12f140/` | 三个工程带各自的 `ssrtos/`、`ssrtos.lock` 和 `ss.cmd`。同目录的本机快捷方式分别打开结构图或驱动授权页，移动后从 SSStudio 重新选目录 |
+| `dist/preview-c12f140/` | 安装器 `SSStudio-Setup-0.1.0-c12f140.exe`、便携版 `SSRTOS-0.1.0-windows-x64.zip`、源码 SDK、示例、VSIX、`release.json` 及 `SHA256SUMS.txt` |
+| `dist/SSRTOS-Project-Start.html` 与 `dist/site-c12f140/index.html` | 单文件图文指南和双语离线站点 |
+
+| 独立工程 | 配置 | Flash 有效内容 / B | RAM 装载与预留 / B | QEMU 检查 |
+|---|---|---:|---:|---|
+| PortPair | F407VE · Protected | 75,930 | 50,440 | 只授权 meter，client 连续读到两份消息，序号与代数正确，零故障 |
+| DataChain | F407VE · Standard | 9,324 | 8,392 | C 采样与 Rust 滤波自检通过，三线程均进入，零故障。没有单独断言记录线程的处理次数 |
+| CounterGuard | F407VG · Protected | 76,574 | 67,008 | 预期发生一次 MPU 故障，监督线程确认故障应用停止并收到两次心跳 |
+| SensorNode | F407VE · Standard | 2,468 | 2,696 | 按指南新建后移到含中文及空格的目录，使用工程内 SDK。进入自定义线程并观测到三个节拍。仅作迁移测试 |
+
+全部目标和仿真镜像按各自范围复核通过。两份 Protected 目标报告分别包含 137 和 139 项 Lean 模型检查。QEMU 使用 F405 Cortex-M4F CPU 代理。平台实物、硬件上界和产品时限未由此验证。**CounterGuard 的高地址分区超过 F407VE 标称容量，不可直接交叉烧录。** PortPair 保持 128 KiB 内部 Flash 配置上限。表中采用 HEX 有效内容，BIN 另有填充。
+
+Windows 包清单核对 2,715 项。三份示例和迁移工程各自的 SDK 清单核对 1,045 项。隔离安装 VSIX 以及中文、空格路径下的临时安装和卸载均通过。安装器拒绝已有目标目录，SDK 被修改时阻止卸载，复原后卸载保留新增文件。未测试永久注册。安装版 WebView2 自检通过 17 项，识别设备只检查计划。包内前端与 CLI 复核了三个示例，文件选择器由测试桥接。
+
+[设备权限](DEVICE_PERMISSIONS.md)的快速用例随本包运行。完整六组授权表复核、61 项无效配置和 6 份被拒绝的授权表副本来自此前的 aab3d93。核对两包后确认 CLI、独立检查器、相关测试、原有 MCU 配置、驱动和内核输入一致。新增的 PortPair 另行构建运行。这里的分层复用不转移历史实板结论。
+
+### 替换驱动应用后可以复用什么
+
+在临时工程把 `meter.sample` 换成合成数据源 `replay.point`，移除驱动包和所有设备授权。保留旧端口名的配置被 SS319 拒绝。改正连接后，两个对照工程使用同一份 `system.toml`，`client.c` 和它的本地端口定义都与原工程相同。两组都重新构建并通过目标、仿真制品复核和连续两次消息检查。
+
+| 对照 | 客户端目标文件 | 客户端独立 ELF 和 BIN | 整体固件 |
+|---|---|---|---|
+| TIM2 仍由平台配置，应用均无设备授权 | 相同 | 相同 | 变化 |
+| 同时移除最后一个已启用设备 TIM2 | 相同 | 变化，目标 BIN 由 372 B 缩至 244 B | 变化 |
+
+[系统调用入口选择](../tools/verify/src/tables.rs)取决于整个工程的启用项。此处去掉最后一个设备后，16 个驱动入口各减少 8 字节，目标客户端 `.ss_abi` 从 320 B 缩至 192 B。仿真对应 328 B 和 200 B。入口的存在本身不授予访问权。组件源码及本地测试可以分别维护，复用镜像证据时仍需检查权限、分区、入口集、实际摘要及依赖变化。两次比较均限此配置。
+
+复核使用完整仓库里的脚本和未经修改的独立工程。先按[工具链说明](TOOLCHAIN.md)配置本机。若使用其他目录，替换下方路径即可。两次对照均在临时目录完成，不连接设备。
+
+```powershell
+$kit = 'dist/portable-c12f140'
+$ref = 'dist/projects-c12f140/PortPair'
+. "$kit/scripts/env.ps1"
+python scripts/local_preview.py --check dist/preview-c12f140
+python tests/engineering/port_substitute.py --sdk $kit --reference $ref
+python tests/engineering/port_substitute.py --sdk $kit --reference $ref --keep-timer
+```
+
+完整接线和驱动授权案例见[图文指南](PROJECT_START.md)。SDK 提供源代码与示例。开发者接入的业务应用、驱动和产品时序由集成方按实际配置复核。
+
 ## 历史交付 6e9e42a
 
 该轮的开发包、离线网站和测试工程都从 `6e9e42a` 生成。后续交接提交单独记录验收，不改变制品修订。下面是本机的相对位置。Git 仅保存[脱敏回执](../tests/engineering/preview-6e9e42a.json)和复核工具，没有上传安装器、二进制包或私有台架信息。
