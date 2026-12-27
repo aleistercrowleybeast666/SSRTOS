@@ -4,6 +4,8 @@
 
 **先核对起步模板和外设范围**　DB.6.0.150 的 2,442 条 Cortex-M 引用中有 215 条原生适配。其余 2,227 条中，22 条 L0 的 RAM 只有 2 KiB，达不到当前 4 KiB 下限。2,205 条可建立 Standard 最小配置，其中 1,520 条可在[复位时钟约束](PROTECTED_PORTS.md)下建立 Protected 配置。通用 Protected 不授权外设。板级时钟、第二核状态、内存布局、工程实际占用需分别核实。[29 个代表型号](../tests/engineering/cubemx-universal.json)和 [7 个 HAL/LL 工程](../tests/engineering/vendor-cubemx-hal-ll.json)均为 Standard 离线交叉构建与 ELF 核查。新目标实板状态为 `NOT RUN`。
 
+**F407 的内部通信试验**　当前工具链下，历史 `f407ve-stepped` 的两个 8 KiB 应用槽导致 `SS503`。本版[设备镜像](STM32_REFERENCE.md#f4-分步访问配置的容量修正)采用两个 4 KiB 槽，普通用户工程仍按各自的载荷和 MPU 布局分配。旧台架对新布局返回 `SS730`。当前烧录工具接受两份完整、精确匹配的配置，检查最终应用顺序、分区和载荷大小。用 `tests/engineering/reference_device_images.py` 在新缓存生成时，修订版位于 `revised/f407ve-stepped`。历史复现工具仍保留原配置。
+
 **旧源码包**　`preview-8f9849f` 中的源码 SDK 缺 `_release/manifest.json`，解压后虽能编译 CLI，默认新建独立工程会得到 `SS640`。请使用[新工程预览的分包](WINDOWS.md#当前工程包)。旧版 Windows 便携包有单独的项目 SDK 清单。
 
 **旧通用工程**　H5 和 U3 必须复查时钟，H72x/H73x 超过 128 KiB 的 AXI SRAM 需要核对板级选项，见[迁移说明](STM32_CLOCKS.md#通用-standard-的复位时钟与内存)。使用旧生成器的 F328、U5、H7R/S 工程应复查主 RAM 上限和起址。遇到 `SS203` 时，在新目录按原始型号和驱动包生成配置，逐条比较 `hardware.toml`，保留应用改动。旧快照缺少目标摘要会显示 `UNKNOWN`。串口等设备需要显式绑定。SSRTOS 仅为 HAL 提供只读 `HAL_RCC_Get{SysClock,HCLK,PCLK1,PCLK2}Freq` 桥接。依赖 `HAL_RCCEx_Get*Freq` 的 H7 初始化需另行评估，见[厂商驱动说明](STM32_VENDOR.md)。

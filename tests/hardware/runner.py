@@ -29,6 +29,31 @@ import swd
 TARGETS = {name: device.target for name, device in swd.DEVICES.items()}
 ROOT = Path(__file__).resolve().parents[2]
 
+def validate_guard_plan(hw, system):
+    """Recognize the two reviewed F407 stepped layouts, leaving the historical plan immutable."""
+    if hw.get("mcu") == "STM32F407VET6" and system.get("name") == "bench_stepped":
+        original = tomllib.loads(guard.stepped.system_source("f407ve"))
+        guard.validate_plan(hw, original)
+        if [(app["name"], app["flash_bytes"]) for app in original["apps"]] != [
+                ("worker", 8192), ("supervisor", 8192)]:
+            raise ValueError("changed stepped reference")
+        for app in original["apps"]:
+            app["flash_bytes"] = 4096
+        if json.dumps(system, sort_keys=True) == json.dumps(original, sort_keys=True):
+            return
+    guard.validate_plan(hw, system)
+
+
+def validate_guard_image(image, system, model):
+    guard.validate_layout(image, system["name"], model)
+    if system["name"] == "bench_stepped":
+        requested = [(app["name"], app["flash_bytes"]) for app in system["apps"]]
+        linked = [(app["name"], app["partition"]["flash_bytes"]) for app in image["applications"]]
+        if requested != linked or any(not 0 < app["flash_image_bytes"] <= app["partition"]["flash_bytes"]
+                                      for app in image["applications"]):
+            raise ValueError("stepped application slots differ from verified image")
+
+
 def check_planned_elf(digest):
     """Optional per-subprocess pin for a prepared bench attempt, never a path."""
     expected = os.environ.get("SSRTOS_BENCH_ELF")
@@ -133,8 +158,8 @@ def main():
     guard_case = system["name"] in guard.CASES
     if guard_case:
         try:
-            guard.validate_plan(hw, system)
-        except (ValueError, KeyError) as error:
+            validate_guard_plan(hw, system)
+        except (ValueError, KeyError, TypeError) as error:
             raise SystemExit(f"SS730 {error}") from None
     dap = args.adapter == "cmsis-dap"
     if guard_case and not dap:
@@ -231,7 +256,10 @@ def main():
     if image.get("mode") != system["mode"]:
         raise SystemExit("SS720 decoded mode does not match the project")
     if guard_case:
-        guard.validate_layout(image, system["name"], model)
+        try:
+            validate_guard_image(image, system, model)
+        except (ValueError, KeyError, TypeError) as error:
+            raise SystemExit(f"SS730 {error}") from None
     raw = (out / "firmware.elf").read_bytes()
     if evidence["simulation"] or hashlib.sha256(raw).hexdigest() != evidence["elf_sha256"]:
         raise SystemExit("SS720 firmware changed after verification")
