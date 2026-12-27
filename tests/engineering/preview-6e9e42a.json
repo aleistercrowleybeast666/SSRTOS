@@ -1,0 +1,515 @@
+{
+  "host": {
+    "mode-kit": {
+      "cli": "4622becc8857c8123366488dfae402fbb28f6ae23ac591f42c79cf7fa2ae7ae0",
+      "git": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+      "helpers": {
+        "independent_sdk.py": "409426bdc1d1a438d93825ae2c86abee849800183d0483348f17214dcaa09ed6",
+        "portable_modes.py": "69fb1ef5698c32d0cb87c152b1d01222a2efbcde1d40ca66a771d6602982c324"
+      },
+      "metadata": "922f72d6d25e06a0f6284c751eec951be874137a44ae93f7daf1e87fffd90db3",
+      "physical": "NOT RUN",
+      "projects": [
+        {
+          "build": {
+            "binary": "8c9ffc0b83c0b56e640f9767c28ec0be3043bdbff85ced3bec44f63653a170d8",
+            "checks": 132,
+            "elf": "99ea12c4f4fff1582f84fb88c988892c61f832e3472031b43e5dd738246282be",
+            "flash": 57386,
+            "ram": 33768,
+            "timer": "TIM5_CH1"
+          },
+          "embedded": true,
+          "external_devices": [],
+          "hardware": "75133505fdcaf0d55c4fb03185286ebf29a54ae6d0e680186476b667d725031d",
+          "hz": 16000000,
+          "mcu": "STM32G474RET6",
+          "moved": true,
+          "scope": "native",
+          "simulation": {
+            "binary": "286ee7d36c028e4e2e82577388d6fc524d22d96f8065a031a35071d743fb34e6",
+            "checks": 132,
+            "elf": "11c9d57d1b3a5d6f61c4edcda763bf6eae8fd4271d36e24d08d092df66454e1c",
+            "flash": 48210,
+            "ram": 33672,
+            "result": "TICKS 3"
+          },
+          "system": "9103cd3eddb20633467bcc1e35d2eafae347cd9cb6cce5bc6e974aae8ba00974"
+        },
+        {
+          "build": {
+            "binary": "cdc50d1aa2ae86199126140762f693d1e58aa3af5de99ce45de2c0fc61e45bf5",
+            "checks": 132,
+            "elf": "c7f6a0f984ed9ac1a4b2be8a7fcafa13cd8671c9a20e01cc08388560f043303d",
+            "flash": 57386,
+            "ram": 33768,
+            "timer": "TIM5_CH1"
+          },
+          "embedded": true,
+          "external_devices": [],
+          "hardware": "9d01f7ea42a749a7032a81971960979e497ceea91e21978af9e4a7fb54f3f904",
+          "hz": 16000000,
+          "mcu": "STM32G474RCT6",
+          "moved": true,
+          "scope": "native",
+          "system": "97e196ba2cfa919af7ebdc1f4943e484f7e6242c60428eff6b56002d575deb75"
+        },
+        {
+          "build": {
+            "binary": "2dd8177f4245a530fd5eb18d0893ccea4213da95fdac3eca1257c6e830c5484f",
+            "checks": 132,
+            "elf": "d25345198f38348ed2150262e192bcea87b8dcccaa0bf2af1dfc41a0214a622f",
+            "flash": 57350,
+            "ram": 33768,
+            "timer": "TIM2_CH1"
+          },
+          "embedded": true,
+          "external_devices": [],
+          "hardware": "25da077b8075dda7294e4ebc4f4e6794caaa71fca54bc0b2be8ba76469f6271b",
+          "hz": 4000000,
+          "mcu": "STM32L476RGT6",
+          "moved": true,
+          "scope": "reset_cpu_mpu_compare",
+          "simulation": {
+            "binary": "f3cacdba2d6f1ccc3d192ec6296d554fc77b85e9e815ec2e2a1d54c33d496c16",
+            "checks": 132,
+            "elf": "5adccd078d7ac78527901980aa528282128ee6ab42dd8d01f006dc0f18ccbeba",
+            "flash": 48182,
+            "ram": 33672,
+            "result": "TICKS 3"
+          },
+          "system": "daf2454a4a9cc12d353bcf9c48e16a98738930b9efd459b87145ccab03b6621b"
+        }
+      ],
+      "schema": 1,
+      "scope": "Private kit, portable project builds and QEMU CPU proxies. No target or radio access.",
+      "starter_comparison": {
+        "catalog": "d5224eaabf98de57ed5f1c96dfd1210e327abc5ea411d2b7c3b0c32c9ec2cb56",
+        "families": 25,
+        "original": "5f3646dbb0458f22e7443f59d8fc3f1fae4589c8",
+        "original_cli": "c1d7e8c6ce6343c3787ec501782fb9735d3ed595ed239837773e8c92717f7d32",
+        "pairs": {
+          "Protected": 52,
+          "Standard": 69
+        },
+        "sample": [
+          "STM32C011D6Yx",
+          "STM32C071C8T6",
+          "STM32C071C8TxN",
+          "STM32F030C6Tx",
+          "STM32F100C4Tx",
+          "STM32F205RBTx",
+          "STM32F301C6Tx",
+          "STM32F302CBTx",
+          "STM32F302RDTx",
+          "STM32F401CBU6",
+          "STM32F407VET6",
+          "STM32F722ICKx",
+          "STM32F730I8Kx",
+          "STM32G030C6Tx",
+          "STM32G070CBTx",
+          "STM32G071C6T6",
+          "STM32G0B1CBTx",
+          "STM32G411C6Tx",
+          "STM32G431C8T6",
+          "STM32G474CBT6",
+          "STM32G474CBU6",
+          "STM32G474CCT6",
+          "STM32G474CCU6",
+          "STM32G474CET6",
+          "STM32G474CEU6",
+          "STM32G474MBT6",
+          "STM32G474MCT6",
+          "STM32G474MET6",
+          "STM32G474MEYx",
+          "STM32G474PBIx",
+          "STM32G474PCIx",
+          "STM32G474PEIx",
+          "STM32G474QBT6",
+          "STM32G474QCT6",
+          "STM32G474QET6",
+          "STM32G474RBT6",
+          "STM32G474RCT6",
+          "STM32G474RET6",
+          "STM32G474VBHx",
+          "STM32G474VBT6",
+          "STM32G474VCHx",
+          "STM32G474VCT6",
+          "STM32G474VEHx",
+          "STM32G474VET6",
+          "STM32H503CBTx",
+          "STM32H523CCTx",
+          "STM32H723VEHx",
+          "STM32H742BGT6",
+          "STM32H743ZIT6",
+          "STM32H745BGTx",
+          "STM32L010C6Tx",
+          "STM32L010F4Px",
+          "STM32L100C6Ux",
+          "STM32L151C8TxA",
+          "STM32L151CCTx",
+          "STM32L412C8Tx",
+          "STM32L4P5AEIx",
+          "STM32L552CCTx",
+          "STM32N645A0HxQ",
+          "STM32U031C6Tx",
+          "STM32U375CETx",
+          "STM32U535CBTx",
+          "STM32WB05KZVx",
+          "STM32WB06CCFx",
+          "STM32WB10CCUx",
+          "STM32WB30CEUxA",
+          "STM32WB50CGUx",
+          "STM32WBA50KGUx",
+          "STM32WL30K8Vx",
+          "STM32WL54CCUx"
+        ],
+        "sample_digest": "04673b44249a91a6e2767e8666ea28c1740af2f320c852a314cbb07bac5ddf50",
+        "sources": "04c1115f10e2ddb2480dc4b2fc186624403a941e69ece6c5df00cf7275c4de86",
+        "unchanged_rows": 2442
+      },
+      "status": "PASS",
+      "test": "704a93d162f028bc205e2cb543b77ce0a3a772d28615fd42228f9eed1246527c",
+      "verifier": "10bf6700837fdc7d13ee9a816a71ea28387a2a8c6ac63d08c797c946d1566bdf"
+    },
+    "mode-reference": {
+      "git": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+      "physical": "NOT RUN",
+      "projects": [
+        {
+          "build": {
+            "binary": "91fddd8b8c74459c695cec0df4198b4a78ecd5a303691af401258f40d1258ea2",
+            "checks": 132,
+            "elf": "3c4bc490f1355bc5a6fc16429dc9b17e06bc0002f79933842ea82c5f4b192703",
+            "flash": 57306,
+            "ram": 33768,
+            "timer": "TIM5_CH1"
+          },
+          "embedded": true,
+          "external_devices": [],
+          "hardware": "318936ba0e8239df43620d3d25c27171aab1c62842d5671495055f74758704fc",
+          "hz": 16000000,
+          "mcu": "STM32F407VET6",
+          "moved": true,
+          "scope": "native",
+          "simulation": {
+            "binary": "5dbbb5fd93cdeae40390d8b18812b2c7919c847a5df9062629ae599eb9f5dec0",
+            "checks": 132,
+            "elf": "16c6f051b341cecf7e22528347cd33366d924d7f9e87575ac6b315f8bb86a977",
+            "flash": 48130,
+            "ram": 33672,
+            "result": "TICKS 3"
+          },
+          "system": "9f8358169679abd15f07bc4d845eaa291367e85c254bf3c39fbdb281a110e80e"
+        },
+        {
+          "build": {
+            "binary": "835501e0480802816a76ca953b3839f2c0667ec4a2b8c380b798df40240255ae",
+            "checks": 132,
+            "elf": "a6c985183267ff5bf089d8000a474a36ff7a5c9663ffcc39d937db8f9730c168",
+            "flash": 58618,
+            "ram": 33768,
+            "timer": "TIM5_CH1"
+          },
+          "embedded": true,
+          "external_devices": [],
+          "hardware": "d652b33ec4dbdc1e884df36911b10dbcb30d1596d58006f0aabb025e2e5915ae",
+          "hz": 64000000,
+          "mcu": "STM32H743ZIT6",
+          "moved": true,
+          "scope": "native",
+          "simulation": {
+            "binary": "d7a7ace9c53d3a710c5a80e01dc2773614651f245b8a55719b0ac25b72ef7a4e",
+            "checks": 132,
+            "elf": "8502c95716fb8f7fc4c21c2bea400f910279987e784e18dfa93ca991233d64a7",
+            "flash": 49290,
+            "ram": 33672,
+            "result": "TICKS 3"
+          },
+          "system": "b86fb8b4605e7a17c2bcc74083837390066ef6a91fa5c7bd9a21b9ad2d510b4c"
+        }
+      ],
+      "status": "PASS",
+      "test": "704a93d162f028bc205e2cb543b77ce0a3a772d28615fd42228f9eed1246527c",
+      "wrapper": "47e72263a3e9939a91d02332136ebf7e9f73b0720554099448ad5e598a38ed6f"
+    },
+    "release": {
+      "authorization": "HOLD",
+      "distribution_assets": {
+        "dist/Microsoft.Web.WebView2.Core.dll": {
+          "bytes": 649832,
+          "sha256": "e6c517412c245c0f0d65fc494d4f7bf883eba3cfd7023c3f66cc1fe774ec0a22"
+        },
+        "dist/Microsoft.Web.WebView2.WinForms.dll": {
+          "bytes": 39000,
+          "sha256": "362ede7adc427ff631cd313418d6d331c01eb1f7874a5ca54911130739792145"
+        },
+        "dist/SSStudio.exe": {
+          "bytes": 72704,
+          "sha256": "9ee5919fbddea09a9719570f7dafcd5fc86fac2f35b4e252d4a391c158b1615d"
+        },
+        "dist/WebView2-LICENSE.txt": {
+          "bytes": 1487,
+          "sha256": "0af8f1b807512aae39c2ac1aa4d0cae65cabecb6fd554b8439a5162a0d6eca55"
+        },
+        "dist/WebView2-NOTICE.txt": {
+          "bytes": 3894,
+          "sha256": "106423785c5b7eba0a8e61d1837f2132e9c828e20ad530f565d981c1df60dd90"
+        },
+        "dist/WebView2Loader.dll": {
+          "bytes": 159848,
+          "sha256": "2f965e10aed3b356a408978a0e6d74eb86e3e722dd008fa9ad39f68884479e85"
+        },
+        "dist/logo.png": {
+          "bytes": 2301,
+          "sha256": "107054db5f01f98279bf550de38e220dddcfa59f7f018ed97c5609e139cc468c"
+        },
+        "dist/ss-verify.exe": {
+          "bytes": 10173278,
+          "sha256": "10bf6700837fdc7d13ee9a816a71ea28387a2a8c6ac63d08c797c946d1566bdf"
+        },
+        "dist/ss.exe": {
+          "bytes": 17079132,
+          "sha256": "4622becc8857c8123366488dfae402fbb28f6ae23ac591f42c79cf7fa2ae7ae0"
+        },
+        "dist/ssrtos-0.1.0.vsix": {
+          "bytes": 237864,
+          "sha256": "63aa50018fddbd5cb53e62e1f6d276cab5928621025bea1256cea1604a0b6e0b"
+        },
+        "dist/studio.ico": {
+          "bytes": 10255,
+          "sha256": "152ce693c4853323e6d31536ba17f85fe2b66a91a84e4a709d7649c2abb52ccd"
+        },
+        "dist/web/index.html": {
+          "bytes": 837,
+          "sha256": "536644f18fd5b38c453394d3df86ffeeb69bc71f00df989a1ca4162ccfee7421"
+        },
+        "dist/web/studio.css": {
+          "bytes": 48778,
+          "sha256": "9cd46b10a93b8adfeb0ef3c3fffc24017e89481712494295ca931ae8900609e7"
+        },
+        "dist/web/studio.js": {
+          "bytes": 496316,
+          "sha256": "fc52d40def62d4884628b94d099e0bca3efb89ab0add7a8feb2cd2dd1a5fbba8"
+        }
+      },
+      "git": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+      "hardware": "NOT_RUN",
+      "historical_alpha": "NOT_TRANSFERRED",
+      "installer": {
+        "archive": "2e224efa64af04dd2bcc64a4b5fbe9ea7e24518a3442c2f7923084bd640a9c15",
+        "bytes": 25160704,
+        "entries": 2688,
+        "git": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+        "sha256": "52a84935f50f6f9151bd22f38447cbb65ff4192c1994faee4c507f66907d8a0e",
+        "signed": false
+      },
+      "license": "MIT",
+      "packages": {
+        "SSRTOS-0.1.0-examples.zip": {
+          "bytes": 613423,
+          "sha256": "33763e65b46c2ebe6e14b49d34d0d583adaa7843440f3f0bbe43d366047cc942"
+        },
+        "SSRTOS-0.1.0-sdk.zip": {
+          "bytes": 15286278,
+          "sha256": "2c7744fff33f1cbb0058487db9570241ed1ae03afdf5e0912d5f0eb0c5b186d0"
+        },
+        "SSRTOS-0.1.0-windows-x64.zip": {
+          "bytes": 24269397,
+          "sha256": "2e224efa64af04dd2bcc64a4b5fbe9ea7e24518a3442c2f7923084bd640a9c15"
+        },
+        "SSStudio-Setup-0.1.0-6e9e42a.exe": {
+          "bytes": 25160704,
+          "sha256": "52a84935f50f6f9151bd22f38447cbb65ff4192c1994faee4c507f66907d8a0e"
+        },
+        "ssrtos-0.1.0.vsix": {
+          "bytes": 237864,
+          "sha256": "63aa50018fddbd5cb53e62e1f6d276cab5928621025bea1256cea1604a0b6e0b"
+        }
+      },
+      "public": false,
+      "rights_record": {
+        "bytes": 19233,
+        "sha256": "cfe9282b64ddf164beaf9d2a672aa2af9d53e5e53fec8b526b737ff6b4d8ebed"
+      },
+      "schema": "ssrtos-local-preview-2",
+      "version": "0.1.0"
+    },
+    "sdk-layouts": {
+      "cases": {
+        "STM32F407VET6": {
+          "embedded": {
+            "bin": "91fddd8b8c74459c695cec0df4198b4a78ecd5a303691af401258f40d1258ea2",
+            "configuration": "8e0663043e13815fa33d1da75645badab151bb6dcd538fa9933ae3b364c18698",
+            "elf": "3c4bc490f1355bc5a6fc16429dc9b17e06bc0002f79933842ea82c5f4b192703",
+            "flash": 57306,
+            "offset": 580,
+            "path_bytes": 1355,
+            "paths": 36,
+            "program": "cfc8082f9e896692a470e6ffd8a678993f5c541f17d2d31db2f76f9ce4c4152f",
+            "ram": 33768,
+            "report": "f34a9ce67f38ad5276a38d2a587b09928c87c784fef77c635c3c65a28c6a61e5"
+          },
+          "flash_delta_bytes": 396,
+          "identical_config_files": true,
+          "rust_path_set_after_remap_equal": true,
+          "same_client": true,
+          "same_project_name": true,
+          "shared": {
+            "bin": "dd4a38963039eb4bc96561dcb0bdf5223a0a3e017d8bfd056739fb548d7865cb",
+            "configuration": "8e0663043e13815fa33d1da75645badab151bb6dcd538fa9933ae3b364c18698",
+            "elf": "ee96b86a7926dfdac25c8ace59eb3a7517ce1084930a30925b1fede9d097bbb3",
+            "flash": 56910,
+            "offset": 580,
+            "path_bytes": 959,
+            "paths": 36,
+            "program": "d8d35967a658c09cc6476de5a66fe134d4795c520101adf93de54f2d6d1c3290",
+            "ram": 33768,
+            "report": "ae1e0aff49371e07ac21a9d6af976fa4c152b93409da653bc87e12944bc5109a"
+          },
+          "shared_matches_reference_excluding_stamp": true
+        },
+        "STM32G474RET6": {
+          "embedded": {
+            "bin": "8c9ffc0b83c0b56e640f9767c28ec0be3043bdbff85ced3bec44f63653a170d8",
+            "configuration": "37d486adf5d457be84475481afd2941cac53267c62a5eef2c1823db6eb905912",
+            "elf": "99ea12c4f4fff1582f84fb88c988892c61f832e3472031b43e5dd738246282be",
+            "flash": 57386,
+            "offset": 644,
+            "path_bytes": 1355,
+            "paths": 36,
+            "program": "5afaa30f521d8bbad25bf06e8fcb3ad9d4999454e6b0a16729f92f699ce02ec1",
+            "ram": 33768,
+            "report": "0760d895802386f51b905eec499620d677a66c34411c930e60b60cb805925821"
+          },
+          "flash_delta_bytes": 396,
+          "identical_config_files": true,
+          "rust_path_set_after_remap_equal": true,
+          "same_client": true,
+          "same_project_name": true,
+          "shared": {
+            "bin": "c1a11a5fa63a55d9a1dd1e134f5f7f4eaf9760b6eb0d26243ed3afcd9dec91dd",
+            "configuration": "37d486adf5d457be84475481afd2941cac53267c62a5eef2c1823db6eb905912",
+            "elf": "682eb713b3ed20fb64b56d155d1c1719822ebf25b99c3fde338e2d1eb849969d",
+            "flash": 56990,
+            "offset": 644,
+            "path_bytes": 959,
+            "paths": 36,
+            "program": "e2511bde62d864450e1ee0dcc052802c57ae5f464dfa35a625a3fd5ce828b73c",
+            "ram": 33768,
+            "report": "6caae26f2c5891d289fd889078178cb1f1d6709df37c0e51f0aa1d93e6e3fe51"
+          },
+          "shared_matches_reference_excluding_stamp": true
+        },
+        "STM32H743ZIT6": {
+          "embedded": {
+            "bin": "835501e0480802816a76ca953b3839f2c0667ec4a2b8c380b798df40240255ae",
+            "configuration": "c1e9d5a71f3d28b325c41199a86e8520fd6b97e7c60a7b4e3aee5880a7b35b5e",
+            "elf": "a6c985183267ff5bf089d8000a474a36ff7a5c9663ffcc39d937db8f9730c168",
+            "flash": 58618,
+            "offset": 836,
+            "path_bytes": 1355,
+            "paths": 36,
+            "program": "877974c2353f5e6a8e4aed17b1919141d734e738658a045aee05a7e639600132",
+            "ram": 33768,
+            "report": "82b8819c3e9b71f2c0e08f45afb7fdb2d7910b1646b21c28753bb4c187186708"
+          },
+          "flash_delta_bytes": 396,
+          "identical_config_files": true,
+          "rust_path_set_after_remap_equal": true,
+          "same_client": true,
+          "same_project_name": true,
+          "shared": {
+            "bin": "2258dfce6aeebbe867f9d31aac86ef5856cb24e94a03a3abf6cf405dbc4c7afd",
+            "configuration": "c1e9d5a71f3d28b325c41199a86e8520fd6b97e7c60a7b4e3aee5880a7b35b5e",
+            "elf": "221824376ddd2f3628e2330dad5c2d94cd7de7af0e23c5397a4d5272265f5bad",
+            "flash": 58222,
+            "offset": 836,
+            "path_bytes": 959,
+            "paths": 36,
+            "program": "08b60b65da71d4e8bdda1a8c2728b99131768b3cad1532f8657554b4856c79c0",
+            "ram": 33768,
+            "report": "9fdfe5becefdbd011a59f1697f91d96c607bfd516ed6a0600d9861e589b54a3f"
+          },
+          "shared_matches_reference_excluding_stamp": true
+        }
+      },
+      "cli": "4622becc8857c8123366488dfae402fbb28f6ae23ac591f42c79cf7fa2ae7ae0",
+      "git": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+      "hardware": "NOT RUN",
+      "scope": "Comparison of two independently verified build layouts. Different images. No evidence transfer.",
+      "status": "PASS"
+    },
+    "setup": {
+      "WebView2": {
+        "embedded": true,
+        "runtime": "159.0.4402.78",
+        "status": "PASS",
+        "steps": [
+          "new",
+          "load",
+          "language",
+          "light-dark",
+          "modify",
+          "save",
+          "source-edit",
+          "connections",
+          "doctor",
+          "build",
+          "analysis",
+          "verify",
+          "realtime",
+          "realtime-check",
+          "identify-plan"
+        ]
+      },
+      "cases": [
+        "Unicode path",
+        "spaces",
+        "no SDK environment",
+        "payload equality",
+        "occupied destination",
+        "audit",
+        "modified SDK stops removal",
+        "no host caches in SDK",
+        "added file retained",
+        "portable copy intact"
+      ],
+      "installer": {
+        "archive": "2e224efa64af04dd2bcc64a4b5fbe9ea7e24518a3442c2f7923084bd640a9c15",
+        "bytes": 25160704,
+        "sha256": "52a84935f50f6f9151bd22f38447cbb65ff4192c1994faee4c507f66907d8a0e"
+      },
+      "registered_in_fixture": "NOT_RUN",
+      "schema": 1,
+      "scope": "offline host, no connected devices",
+      "source": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+      "status": "PASS",
+      "templates": 55
+    },
+    "source": {
+      "hardware": "NOT_RUN",
+      "rejections": [
+        "no_receipt",
+        "changed_notice"
+      ],
+      "revision": "6e9e42a0f8a8c22778224f7f1723cdf8a31f012c",
+      "sdk": "2c7744fff33f1cbb0058487db9570241ed1ae03afdf5e0912d5f0eb0c5b186d0",
+      "targets": {
+        "F407": {
+          "elf": "6d41ed203634674cfe3030385ce86030055a6e0df2bfb5cf7d3255bce844172e",
+          "flash": 2484,
+          "ram": 2704,
+          "status": "PASS"
+        },
+        "L476": {
+          "elf": "e389334acc12c62d07f3e1d89743f1cda0344618a7c833a4ef7dfa83d5e2d024",
+          "flash": 2448,
+          "ram": 5264,
+          "status": "PASS"
+        }
+      }
+    }
+  },
+  "review_sha256": "08c77113918cbfd9dd48b560bc8166be4f82df7feb66776ab01b30fa1647cd43"
+}

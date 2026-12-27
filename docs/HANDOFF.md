@@ -1,8 +1,51 @@
 # SSRTOS 开发交接与离线复核
 
-2026-12-26 · 接收点 `8f9849f` · 交接时未连接开发板 · 本地工程预览，公开分发保持 HOLD
+2026-12-27 · 当前本地开发包 `6e9e42a` · 五站实板采集已结束 · 公开分发保持 HOLD
 
-## 四档选型的 Windows 预览
+## 当前可试用的 Windows 预览
+
+本轮的开发包、离线网站和测试工程都从 `6e9e42a` 生成。后续交接提交单独记录验收，不改变制品修订。下面是本机的相对位置。Git 仅保存[脱敏回执](../tests/engineering/preview-6e9e42a.json)和复核工具，没有上传安装器、二进制包或私有台架信息。
+
+| 本机相对位置 | 用途 |
+|---|---|
+| `dist/portable-6e9e42a/dist/SSStudio.exe` | 已按清单核对的便携版，直接运行 |
+| `dist/preview-6e9e42a/` | 未签名的 SSStudio 安装器、Windows ZIP、SDK、示例、VSIX、分发清单及 SHA-256 |
+| `dist/projects-6e9e42a/` | 5 个独立 Protected 工程。含工程自己的 SDK 和 CLI |
+| `dist/site-6e9e42a/index.html` | 从本地文件直接打开中英文站点。132 项历史判据仍标明各自来源 |
+| `dist/review-6e9e42a/README.md` 与 `dist/SSRTOS-6e9e42a-review.zip` | 验收摘要、离线站点、安装与 SDK 布局对照、实板记录及校验表。脱离开发包可阅读 |
+
+开始时打开 `projects-6e9e42a/f407ve`，也可按[快速入门](ALPHA_RELEASE.md#先运行一个工程)另建工程。进入工程目录运行 `.\ss.cmd sdk status`、`.\ss.cmd build`、`.\ss.cmd verify`。编译器、Lean 和 QEMU 使用本机工具链。普通起步工程从内部 Flash 起点链接，**请勿直接覆盖无线 G474 的引导区**。有启动程序时先确认[应用区边界](SAFETY_MANUAL.md#已有启动程序的板卡)。
+
+### 复验结果
+
+- Windows 包内 2,688 项通过清单检查。55 个模板可见，5 个模板经过交叉构建和仿真，Protected 内存示例另触发预期的 4 次故障。隔离安装的 VS Code 扩展和 WebView2 原生自检通过。
+- 使用实际安装器在含中文和空格的临时目录核对安装、占用目录拒绝、修改保护、卸载与用户文件保留。没有在用户账户注册永久安装。纯源码包从空 Cargo 缓存重建工具，移走 SDK 后 F407 与 L476 的 Standard 工程仍可离线构建和验证。
+- 对照 `5f3646d` 的全表记录，2,442 个目录条目一致。两个版本分别建立 69 个 Standard 和 52 个 Protected 工程，抽取的 70 个条目中对应模板的两份配置一致。
+- 本轮 5 个独立工程从中文及空格路径迁移后，均通过 O0、禁 LTO、Lean 配置检查、影响分析和独立制品核查。每例 132 项模型检查，预留 RAM 33,768 字节。下表的 QEMU 指 CPU 代理运行。外设授权均为空，L476 的 IOC 中 USART2 仅作参考。
+
+| 目录 | 目标 | 独立工程 Flash 字节 | 同名共享 SDK Flash 字节 | QEMU |
+|---|---|---:|---:|---|
+| f407ve | STM32F407VET6 | 57,306 | 56,910 | 3 个节拍 |
+| g474re | STM32G474RET6 | 57,386 | 56,990 | 3 个节拍 |
+| h743zi | STM32H743ZIT6 | 58,618 | 58,222 | 3 个节拍 |
+| g474rc | STM32G474RCT6 | 57,386 | 未对照 | 未运行 |
+| l476-ioc | STM32L476RGT6 | 57,350 | 未对照 | 3 个节拍 |
+
+同名对照固定两份配置和 C 应用。三个目标的独立工程均多用 396 字节 Flash，RAM 相同。每份固件含 36 处 Rust 源文件路径。独立布局前缀为 `/project\ssrtos`，共享布局为 `/sdk`，文本长度差合计 396 字节。地址与镜像摘要也有变化。共享布局与[参考组](STM32_REFERENCE.md)匹配，独立布局单独验证。不能只凭配置摘要复用镜像结论，其他模板请读取自己的实际构建报告。
+
+[有线四站](../tests/alpha/PORT_NIGHT.md)、[无线应用观测](../tests/alpha/G474_APPLICATION.md)及[两板片内试验](../tests/alpha/PORT_DEVICES.md)按原固件计入。整包的 `hardware=NOT_RUN` 单独保留。第四档仍限三种有实物证据的料号和原测试条件。包的公开限制见[许可证复核](LICENSE_REVIEW.md)。
+
+### 复核交接
+
+第一条命令只读仓库记录，后两条需要本机交付目录。校验示例会逐项比对初始配置、应用、已登记的 SDK 文件和编译产物。开发前建议复制示例。修改后请按实际工程重新构建和验证。归档核对不操作探针。
+
+```powershell
+python tests/engineering/kit_receipt.py
+python tests/engineering/kit_receipt.py --preview dist/preview-6e9e42a --review dist/SSRTOS-6e9e42a-review.zip --projects dist/projects-6e9e42a
+python scripts/local_preview.py --check dist/preview-6e9e42a
+```
+
+## 历史 Windows 预览
 
 `e5837c7` 的[工程复核记录](../tests/engineering/mode-kit.json)绑定 2,650 项的 Windows 套件。对照 `5f3646d` 的全表建项，2,442 个目录条目未变。另取 70 个条目，两版分别建立 69 个 Standard 和 52 个 Protected 工程，两份主配置摘要一致。此检查仅覆盖这些起步条件。
 
