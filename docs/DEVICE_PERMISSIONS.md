@@ -48,11 +48,18 @@ permissions = [
 2. 打开 `build.lean` 后，`SS.cfgEndpoints*` 和 `SS.cfgGrants*` 检查生成的数字条件。独立镜像检查器重读最终 ELF 的 `GRANTS`，逐项比较应用、设备、权限位、始末端点和独占标志，并检查设备、引脚表以及实际启用的系统调用。
 3. 事务经受控入口，用当前线程的应用身份查表。转移长度与端点的检查在实际操作之前完成。非特权 MPU 工程另有直接访问寄存器的故障测试。平坦地址空间不能阻止 C 代码直接访问 MMIO。数字定理未证明 MMIO 时序、驱动实现或外部器件的正确性。
 
+在完整 Windows 包或已编译 `ss-cli`、`ss-verify` 的源码树根目录，用新的 PowerShell 终端执行。前两项使用临时工程，最后一项请指定一个尚不存在的目录。只看配置及驱动清单可省略两个 `--matrix` 以及最后三行。
+
 ```powershell
 . ./scripts/env.ps1
+$bin = if (Test-Path ./manifest.json) { './dist' } else { './target/debug' }
+$env:SSRTOS_CLI = (Resolve-Path "$bin/ss.exe").Path
+$env:SSRTOS_VERIFIER = (Resolve-Path "$bin/ss-verify.exe").Path
 python tests/host/device_grants.py --matrix
 python tests/host/packages.py --matrix
-./target/debug/ss.exe test tests/simulation/memory
+& $env:SSRTOS_CLI new D:\Projects\MemoryCheck protected_memory --embed-sdk
+& $env:SSRTOS_CLI test D:\Projects\MemoryCheck
+& $env:SSRTOS_CLI verify D:\Projects\MemoryCheck --simulation
 ```
 
-以上测试使用临时工程和模拟器，不会打开调试探针。设备权限应与应用故障恢复、调用超时和引脚安全状态一起设计。
+授权测试选择一组有效的引脚组合，使用单线 SDIO 或 SDMMC1 以及独立的 H743 QUADSPI 信号。工具只检查配置、目标制品与模拟器结果，不会打开调试探针。设备权限应与应用故障恢复、调用超时和引脚安全状态一起设计。

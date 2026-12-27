@@ -22,6 +22,12 @@ if ($run.ExitCode) { throw '安装失败' }
 
 对上述非注册安装，可再以 `--audit --dir "目录"` 核对清单，或以 `--quiet --dir "目录" --remove` 卸载。开发者可运行 `python scripts/studio_setup.py <Windows.zip> <新建的Setup.exe>`，与 ZIP 同目录需有相应的 `.zip.sha256`。测试见 `tests/engineering/desktop_setup.py`。
 
+## 打开工程看结构
+
+在「打开已有工程」选择包含 `hardware.toml` 和 `system.toml` 的目录。默认打开「工程结构」，点应用看线程、本地端口与源码，点连线看传递方向、容量和溢出策略。需要修改时用「编辑连接」或改 `system.toml`。文件夹中的代码需在 `[[apps]]` 声明才会进入工程。未保存的编辑会先保留，避免自动刷新覆盖草稿。
+
+切到「驱动与授权」，从设备或应用定位宿主，左侧是已注册驱动包要求的接口，右侧是应用得到的完整权限和预算。让第三方驱动只访问指定设备时，使用独立的 Protected 应用，通过端口对外服务。可按[图文指南](PROJECT_START.md)生成 `DataChain` 和 `CounterGuard` 两个工程，或直接查看[驱动清单与权限规则](DRIVER_PACKAGES.md)。
+
 ## 第一次使用
 
 1. 打开「开发环境」，按目标检查编译器、目标库和其他工具。仅编译 Standard 不需要探针。Protected 还需匹配的 Lean 和受控编译配置。按需选择安装，核对来源和安装位置后再执行，详见[主机工具](TOOLCHAIN.md)。

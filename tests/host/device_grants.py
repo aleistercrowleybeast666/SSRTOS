@@ -1,12 +1,13 @@
 """Validate application grants against real board routes and re-check the linked authority tables."""
 import argparse
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
 import tomllib
 
-from editor import run, ROOT
+from editor import CLI, ROOT, run
 from image_check import alter
 
 PROFILES = dict(f407="stm32f407vg", f103="stm32f103c8", g474="stm32g474re", h743="stm32h743zi")
@@ -23,6 +24,12 @@ def board(profile, names, dma=True):
         pads = spec["pins"] if name != "FDCAN1" else {}
         if name == "ADC1" and profile in ("f103", "f407"):
             pads = {"PA1": "ADC1_IN1"}
+        # The database includes alternative pads for each signal. Exercise the
+        # default one-bit card bus and a single non-overlapping H743 NOR route.
+        if name in ("SDIO", "SDMMC1"):
+            pads = {pin: pads[pin] for pin in ("PC8", "PC12", "PD2")}
+        if name == "QUADSPI":
+            pads = {pin: pads[pin] for pin in ("PG6", "PF10", "PF8", "PF9", "PF7", "PF6")}
         assert pins.keys().isdisjoint(pads)
         pins.update(pads)
         extra = ",vrefint=1" if name in ("ADC1", "ADC3") else ""
@@ -171,7 +178,7 @@ def linked(path):
         return
     output = path / ".ss/build"
     original = (output / "firmware.elf").read_bytes()
-    verifier = ROOT / "target/debug/ss-verify"
+    verifier = Path(os.environ.get("SSRTOS_VERIFIER", CLI.with_name("ss-verify" + CLI.suffix)))
     subprocess.run([verifier, path], capture_output=True, check=True)
     for delta in (0, 2, 4, 8, 12, 16):
         alter(output, original, "ss_table_GRANTS", delta)

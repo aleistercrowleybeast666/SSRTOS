@@ -117,9 +117,9 @@ def smoke(archive, desktop, extension, records_only=False, *, local_preview=Fals
         tools = sdk / "dist"
         env = environment(tools)
 
-        def invoke(*args, error=False, limit=360):
-            r = subprocess.run(args, cwd=work, env=env, stdin=subprocess.DEVNULL, capture_output=True,
-                               timeout=limit)
+        def invoke(*args, error=False, limit=360, run_env=None):
+            r = subprocess.run(args, cwd=work, env=env if run_env is None else run_env,
+                               stdin=subprocess.DEVNULL, capture_output=True, timeout=limit)
             if bool(r.returncode) != error:
                 raise RuntimeError(f"{args} returned {r.returncode}: "
                                    + (r.stdout+r.stderr).decode("utf-8", "replace")[-1800:])
@@ -174,6 +174,14 @@ def smoke(archive, desktop, extension, records_only=False, *, local_preview=Fals
         count = check_catalog(sdk, cli("catalog"))
         invoke(sys.executable, sdk / "tests/host/cli_help.py", "--cli", tools / "ss.exe")
         print(f"PASS SDK relocation, help, SDK discovery and {count} official templates", flush=True)
+        if local_preview:
+            # Host fixtures default to a developer checkout. Test the shipped tools
+            # explicitly without changing the environment for discovery tests.
+            harness = dict(env, SSRTOS_CLI=str(tools / "ss.exe"), SSRTOS_VERIFIER=str(tools / "ss-verify.exe"))
+            for name in ("app_folders", "packages", "device_grants"):
+                invoke(sys.executable, sdk / "tests/host" / (name + ".py"), run_env=harness)
+            invoke(sys.executable, sdk / "scripts/prepare-structure.py", work / "MapExamples", "--shared")
+            print("PASS installed application folders, driver manifests, grant fixtures and map examples", flush=True)
         check_community(cli, work / "Check_Driver")
         for template in ("protected_records", "stepped_io"):
             project = work / ("Check_" + template)
