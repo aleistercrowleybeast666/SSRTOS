@@ -88,7 +88,7 @@ function routeDetail(c: Link) {
 }
 function topicDetail(name: string, publisher: string) {
   return (
-    inspectHeading(name, tr('主题'), 'wire') +
+    inspectHeading(name, 'Bus · ' + tr('主题'), 'bus') +
     section(
       tr('发布者'),
       `<button class="map-jump" ${action(() => focusNode(publisher.split('.')[0]))}>${esc(publisher)}</button>`,
@@ -237,7 +237,7 @@ export function overviewCaption() {
       '线程',
     ),
     count(sys().connections.length, '连线'),
-    count(sys().topics.length, '主题'),
+    ...(sys().topics.length ? ['Bus × ' + sys().topics.length] : []),
   ].join('  ·  ')
 }
 

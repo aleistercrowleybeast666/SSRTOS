@@ -101,7 +101,9 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 ## 图形开发工具
 
-打开工程时先看「工程结构」。滚轮缩放，拖空白处平移。点应用查线程、端口和源码，点连线看通道与容量，在同一张图上点「编辑连接」改路由。切到「驱动与授权」核对包需求和宿主权限。手工编辑根目录 `system.toml` 后，未修改的结构页会自动刷新。详见[追加应用与查看授权](docs/PROJECT_START.md#三用-ssstudio-图形界面新建空工程)。
+打开工程时先看「工程结构」。滚轮缩放，拖空白处平移。每个消息主题在图下方显示为一条 Bus，箭头向下发布、向上订阅。点应用查线程、端口和源码，点连线看通道与容量，在同一张图上点「编辑连接」改路由。切到「驱动与授权」核对包需求和宿主权限。手工编辑根目录 `system.toml` 后，未修改的结构页会自动刷新。详见[追加应用与查看授权](docs/PROJECT_START.md#三用-ssstudio-图形界面新建空工程)。
+
+下图为早期界面，当前版本将主题卡片改为底部 Bus 横条。
 
 [![应用、主题与端口连接](docs/images/project-start-structure.png)](docs/images/project-start-structure.png)
 

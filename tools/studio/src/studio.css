@@ -33,6 +33,9 @@
   --hero-start: #133c86;
   --hero-end: #216bdd;
   --wire: #6080b0;
+  --bus-teal: #097871;
+  --bus-purple: #7543a9;
+  --bus-amber: #93520d;
   --console: #11213c;
   --accent: var(--action);
   --radius: 10px;
@@ -83,6 +86,9 @@
   --hero-start: #122954;
   --hero-end: #174b98;
   --wire: #7697ca;
+  --bus-teal: #51dac6;
+  --bus-purple: #c2a7ff;
+  --bus-amber: #ffc77d;
   --console: #091221;
 }
 * {
@@ -1348,15 +1354,8 @@ tbody tr:hover {
   stroke: none;
   font: 600 11px var(--mono);
 }
-.wire.publisher {
-  cursor: default;
-  stroke: #bb8647;
-}
-.wire.publisher path {
-  stroke-dasharray: 5 3;
-}
 .wire.chosen,
-.wire:hover:not(.publisher) {
+.wire:hover {
   stroke: var(--blue);
   stroke-width: 3.2;
 }
@@ -2551,6 +2550,43 @@ dialog#confirm p { max-height:55vh; overflow:auto; overflow-wrap:anywhere; white
 .map-node.inspected {border-color:var(--action);box-shadow:0 0 0 3px var(--focus-ring),0 5px 16px #16468116}
 .map-node header {padding:0;background:var(--paper);border-bottom:1px solid var(--line);border-radius:12px 12px 0 0;touch-action:none}
 .map-node.inspected header {background:var(--wash)}
+.bus-rail {
+  display: flex;
+  align-items: stretch;
+  border: 1px solid var(--accent);
+  border-top-width: 4px;
+  border-radius: 8px;
+  background: var(--paper);
+  color: var(--accent);
+  box-shadow: 0 4px 10px #233e710c;
+}
+.bus-rail.inspected { box-shadow: 0 0 0 4px var(--focus-ring) }
+.bus-rail .inspect-title {
+  flex: 1;
+  gap: 14px;
+  cursor: pointer;
+  border-radius: 4px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 6%, var(--paper));
+}
+.bus-rail .inspect-title:hover, .bus-rail.inspected .inspect-title {
+  background: color-mix(in srgb, var(--accent) 12%, var(--paper));
+}
+.bus-rail .bus-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  letter-spacing: .08em;
+  font: 700 12px var(--mono);
+}
+.bus-rail .bus-owner {font: 12px var(--mono); color: var(--dim); max-width: 32%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap}
+.bus-rail small {font-size:12px;white-space:nowrap}
+.bus-rail .bus-socket {width:auto; height:100%; flex-direction:row; gap:4px; font-size:12px; border-left:1px solid var(--line)}
+.wire.bus-tap { stroke: var(--bus-color); stroke-width: 2.4 }
+.wire.bus-tap .tap-gap {stroke:var(--soft); stroke-width:7; pointer-events:none}
+.wire.bus-tap circle { fill:var(--bus-color); stroke:var(--paper); stroke-width:1 }
+.wire.bus-tap.related, .wire.bus-tap.chosen, .wire.bus-tap:hover { stroke:var(--bus-color); stroke-width:3.6 }
+.wire.bus-tap.related rect, .wire.bus-tap.chosen rect, .wire.bus-tap:hover rect { stroke:var(--bus-color) }
 .inspect-title {
   display:flex;gap:8px;align-items:center;color:var(--ink);font:600 14px var(--mono);
   padding:0 12px;cursor:grab;width:100%;height:100%;min-width:0;text-align:left;overflow:hidden;
@@ -2564,7 +2600,7 @@ dialog#confirm p { max-height:55vh; overflow:auto; overflow-wrap:anywhere; white
 .map-node .socket span {max-width:117px}
 .map-node .socket small {max-width:62px}
 .wire .wire-arrow {fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;pointer-events:none}
-.wire.related:not(.publisher), .wire:focus-visible {stroke:var(--blue); stroke-width:2.3}
+.wire.related, .wire:focus-visible {stroke:var(--blue); stroke-width:2.3}
 .wire:focus-visible rect {stroke:var(--action); fill:var(--wash)}
 .map-ident, .map-section>header, .map-pair, .owner-card>header, .access-head, .driver-use>div:first-child,
 .map-source, .map-port, .map-route>span, .grant-line, .grant-line>div, .board-device, .flow-chain {

@@ -1,3 +1,4 @@
+import { arrangeApps, busTaps, CARD as WIDTH, RAIL, type Tap } from './map-layout'
 import { attachCanvas, type Drag, type Point } from './map-view'
 import { tr } from './locale'
 import { Link, Port } from './api'
@@ -42,21 +43,21 @@ type Block = {
   topic: boolean
   index: number
   height: number
+  width: number
 }
 let camera: ReturnType<typeof attachCanvas> | undefined
 export function unmountGraph() {
   camera?.dispose()
   camera = undefined
 }
-const WIDTH = 206,
-  PORT = 30,
+const PORT = 30,
   TOP = 66
 const pos = (b: Block) => s.positions.get(b.key)!
 let nodes: Block[] = []
 const sys = () => model().system
 const reading = () => s.page === 'structure'
 function selected(key: string) {
-  return reading() && s.selectedLink < 0 && (s.focusTopic || currentApp()?.name) === key
+  return (reading() || key.startsWith('@')) && s.selectedLink < 0 && (s.focusTopic || currentApp()?.name) === key
 }
 export function focusNode(key: string, scroll = true) {
   const node = nodes.find(b => b.key === key)
@@ -67,7 +68,7 @@ export function focusNode(key: string, scroll = true) {
   s.focusTopic = node.topic ? key : ''
   if (!node.topic) s.selectedApp = node.index
   s.render()
-  if (scroll) camera?.reveal({ ...pos(node), width: WIDTH, height: node.height })
+  if (scroll) camera?.reveal({ ...pos(node), width: node.width, height: node.height })
 }
 function inspectPin(b: Block, pin: Pin) {
   const matches = sys().connections.flatMap((l, i) =>
@@ -124,6 +125,7 @@ function newLink(from: string, to: string) {
     return
   }
   update(() => {
+    s.focusTopic = ''
     s.selectedLink = sys().connections.length
     sys().connections.push({
       from,
@@ -134,11 +136,13 @@ function newLink(from: string, to: string) {
       max_age_ticks: 0,
       shared: false,
     })
+    if (from.startsWith('@') && s.camera.autoFit) resetLayout()
     s.wireSource = ''
   })
 }
 function linkNext() {
-  const src = s.wireSource || outputOptions()[0]
+  const outputs = outputOptions()
+  const src = s.wireSource || (outputs.includes(s.focusTopic) ? s.focusTopic : outputs[0])
   const free = inputOptions().filter((name) => !sys().connections.some((c) => c.to === name))
   const source = src && resolve(src)
   const dst =
@@ -174,6 +178,7 @@ function topic() {
   update(() => {
     sys().topics.push({ name, source })
     s.selectedLink = -1
+    s.focusTopic = '@' + name
     s.wireSource = '@' + name
     s.showInspector = true
     resetLayout()
@@ -194,6 +199,7 @@ function layout() {
     color: hues[index % hues.length],
     topic: false,
     index,
+    width: WIDTH,
     height: 96 + Math.max(1, a.ports.length) * PORT,
     pins: a.ports.map((p) => ({
       key: full(a.name, p),
@@ -202,46 +208,21 @@ function layout() {
       input: p.direction === 'Input',
     })),
   }))
+  for (const [key, position] of arrangeApps(nodes, sys().topics, sys().connections)) {
+    if (!s.positions.has(key)) s.positions.set(key, position)
+  }
   for (const [index, t] of sys().topics.entries()) {
     const key = '@' + t.name
-    const p = resolve(t.source)
     nodes.push({
-      key,
-      title: key,
-      color: '#a96618',
-      topic: true,
-      index,
-      height: 124,
-      pins: [
-        { key: key + '/in', input: true, label: tr('发布者'), port: p },
-        { key, input: false, label: tr('订阅端'), port: p },
-      ],
+      key, title: key, topic: true, index, height: RAIL, width: 0,
+      color: ['var(--blue)', 'var(--bus-teal)', 'var(--bus-purple)', 'var(--bus-amber)'][index % 4],
+      pins: [{ key, input: false, label: tr('订阅端'), port: resolve(t.source) }],
     })
-  }
-  const columns = new Map<string, number>(),
-    used = new Map<number, number>()
-  const deps = [
-    ...sys().connections.map((c) => [c.from.split('.')[0], c.to.split('.')[0]]),
-    ...sys().topics.map((t) => [t.source.split('.')[0], '@' + t.name]),
-  ]
-  // Place leaves in successive columns. Break cycles deterministically by
-  // choosing the first remaining block, without changing any route.
-  for (const n of nodes) {
-    const unresolved = nodes.filter((b) => !columns.has(b.key))
-    const b =
-      unresolved.find((b) => deps.every(([k, d]) => d !== b.key || columns.has(k))) ?? unresolved[0] ?? n
-    const col = !deps.length && nodes.length > 1 ? b.index % Math.min(3, Math.ceil(Math.sqrt(nodes.length))) : Math.min(
-      6,
-      Math.max(0, ...deps.filter(([, d]) => d === b.key).map(([k]) => (columns.get(k) ?? -1) + 1)),
-    )
-    columns.set(b.key, col)
-    const y = used.get(col) ?? 54
-    used.set(col, y + b.height + 40)
-    if (!s.positions.has(b.key)) s.positions.set(b.key, { x: 42 + col * 312, y })
   }
 }
 function anchor(key: string): Point | undefined {
   for (const b of nodes) {
+    if (b.topic && b.key === key) return { x: pos(b).x + b.width, y: pos(b).y + RAIL / 2 }
     const i = b.pins.findIndex((p) => p.key === key)
     if (i >= 0) {
       const p = pos(b)
@@ -259,65 +240,151 @@ function curve(from: Point, to: Point) {
 function lines() {
   // Carry long routes below intervening nodes. In particular, a direct queue
   // must not obscure the publisher-to-topic path at the same y coordinate.
-  let lane = Math.max(0, ...nodes.map((b) => pos(b).y + b.height))
+  const apps = nodes.filter(b => !b.topic)
+  const buses = nodes.filter(b => b.topic)
+  const taps = busTaps(apps, sys().topics, sys().connections, s.positions)
+  let lane = Math.max(0, ...apps.map((b) => pos(b).y + b.height))
+  let top = apps.length ? Math.min(...apps.map(b => pos(b).y)) : 0
+  const middle = (top + lane) / 2
+  const offsets = new Map<number, number>()
+  function leg(x: number) {
+    const used = offsets.get(x) ?? 0
+    offsets.set(x, used + 1)
+    return 20 + 10 * (used % 3)
+  }
   let back = false
   const path = (from: string, to: string, name: string, index: number) => {
     const start = anchor(from),
       end = anchor(to)
     if (!start || !end) return ''
     if (end.x < start.x + 12) back = true
-    const x = (start.x + end.x) / 2
+    let x = (start.x + end.x) / 2
     const bypass =
       end.x - start.x > WIDTH + 48 &&
-      nodes.some(
+      apps.some(
         (b) =>
           pos(b).x > start.x &&
           pos(b).x + WIDTH < end.x &&
           pos(b).y < Math.max(start.y, end.y) + 14 &&
           pos(b).y + b.height > Math.min(start.y, end.y) - 14,
       )
+    const above = buses.length && Math.max(start.y, end.y) <= middle
     const y = bypass
-      ? (lane += 30)
+      ? above ? (top -= 34) : (lane += 34)
       : end.x >= start.x + 12
         ? (start.y + end.y) / 2
         : Math.max(start.y, end.y) + 64
+    // Give long links space around the cards, and keep channel names off bus drops.
+    if (bypass && !above && taps.size) {
+      const free = (v: number) => v > start.x + 62 && v < end.x - 62 &&
+        [...taps.values()].every(t => !t.space || Math.abs(t.x - v) > 40)
+      x = [x, x-54, x+54, x-96, x+96].find(free) ?? x
+    }
+    const bend = above ? -10 : 10
+    const exit = bypass ? leg(start.x) : 0
+    const entry = bypass ? leg(end.x) : 0
     const d = bypass
-      ? `M${start.x} ${start.y} h8 q10 0 10 10 V${y - 10} q0 10 10 10 H${end.x - 28} q10 0 10 -10 V${end.y + 10} q0 -10 10 -10 h8`
+      ? `M${start.x} ${start.y} h${exit-10} q10 0 10 ${bend} V${y - bend} q0 ${bend} 10 ${bend} H${end.x - entry - 10} q10 0 10 ${-bend} V${end.y + bend} q0 ${-bend} 10 ${-bend} h${entry-10}`
       : curve(start, end)
-    const selected = index >= 0 && index === s.selectedLink
+    const half = buses.length ? Math.max(18, name.length * 3.5 + 5) : 32
+    const selected = index === s.selectedLink
     const active = reading() && !selected && s.selectedLink < 0 &&
       [from, to].some(k => k.split(/[./]/)[0] === (s.focusTopic || currentApp()?.name))
-    const accessible = index >= 0
-      ? `role="button" tabindex="0" aria-label="${esc(from)} → ${esc(to)} · ${esc(name)}"` : ''
-    return `<g ${accessible} class="wire ${active ? 'related' : ''} ${index < 0 ? 'publisher' : selected ? 'chosen' : ''}" ${index >= 0 ? `data-link="${index}"` : ''}>
-      <path d="${d}" class="hit"/><path d="${d}"/><polyline class="wire-arrow" points="${end.x-17},${end.y-4} ${end.x-10},${end.y} ${end.x-17},${end.y+4}"/><g transform="translate(${x} ${y})"><rect x="-32" y="-11" width="64" height="22" rx="6"/><text text-anchor="middle" y="4">${esc(name)}</text></g></g>`
+    return `<g role="button" tabindex="0" aria-label="${esc(from)} → ${esc(to)} · ${esc(name)}"
+        class="wire ${active ? 'related' : ''} ${selected ? 'chosen' : ''}" data-link="${index}">
+      <path d="${d}" class="hit"/><path d="${d}"/><polyline class="wire-arrow" points="${end.x-17},${end.y-4} ${end.x-10},${end.y} ${end.x-17},${end.y+4}"/><g transform="translate(${x} ${y})"><rect x="-${half}" y="-11" width="${half*2}" height="22" rx="6"/><text text-anchor="middle" y="4">${esc(name)}</text></g></g>`
   }
-  const html =
-    sys()
-      .topics.map((t) => path(t.source, '@' + t.name + '/in', tr('发布'), -1))
-      .join('') +
-    sys()
-      .connections.map((l, i) => path(l.from, l.to, l.channel, i))
-      .join('') +
-    `<path id="rubber" fill="none"/>`
-  return { html, bottom: lane, back }
+  const links = sys().connections.map((c, i) =>
+    c.from.startsWith('@') ? '' : path(c.from, c.to, c.channel, i))
+  let publishers = ''
+  if (buses.length) {
+    // Direct routes keep their labels. The rails start below all their return lanes.
+    const left = apps.length ? Math.min(...apps.map(b => pos(b).x)) : 0
+    const right = Math.max(left + 370, ...apps.map(b => pos(b).x + WIDTH))
+    if (back) lane += 48
+    for (const bus of buses) {
+      lane += bus.index ? 62 : 76
+      bus.width = right - left
+      s.positions.set(bus.key, { x: left, y: lane })
+      lane += RAIL
+    }
+    for (const [id, tap] of taps) {
+      const bus = buses.find(b => b.key === tap.bus)
+      if (!bus || !tap.space) continue // Incomplete TOML drafts retain their CLI diagnostics.
+      if (typeof id === 'string') publishers += busLine(bus, tap, -1)
+      else links[id] = busLine(bus, tap, id)
+    }
+  }
+  return { html: publishers + links.join('') + '<path id="rubber" fill="none"/>', bottom: lane, top, back }
 }
-function block(b: Block) {
+
+function busLine(bus: Block, tap: Tap, index: number) {
+  const { x, y, port, publishing } = tap
+  const bottom = pos(bus).y
+  const route = sys().connections[index]
+  const channel = publishing ? tr('发布') : route.channel
+  const label = port.split('.')[1] + ' · ' + channel
+  const title = (publishing ? port + ' → ' + bus.key : bus.key + ' → ' + port) + ' · ' + channel
+  const chosen = !publishing && s.selectedLink === index
+  const related = selected(bus.key) || selected(port.split('.')[0]) ||
+    (publishing && sys().connections[s.selectedLink]?.from === bus.key)
+  const attr = publishing ? `data-publisher="${esc(bus.key)}"` : `data-link="${index}"`
+  const arrowY = publishing ? bottom - 9 : y + 9
+  const direction = publishing ? -1 : 1
+  const caption = tap.space > 135 && label.length < 21 ? label : channel
+  const width = Math.min(tap.space - 8, Math.max(54, caption.length * 7.1 + 16))
+  const d = `M${x} ${y} V${bottom}`
+  return `<g class="wire bus-tap ${publishing ? 'publisher' : ''} ${chosen ? 'chosen' : related ? 'related' : ''}"
+    style="--bus-color:${bus.color}" ${attr} data-bus="${esc(bus.key)}" role="button"
+    tabindex="0" aria-label="${esc(title)}"><title>${esc(title)}</title>
+    <path class="hit" d="${d}"/><path class="tap-gap" d="${d}"/><path d="${d}"/>
+    <circle cx="${x}" cy="${publishing ? y + 3 : bottom - 3}" r="3"/>
+    <path class="wire-arrow" d="M${x-5} ${arrowY+direction*6} L${x} ${arrowY} l5 ${direction*6}"/>
+    ${width >= 54 ? `<g transform="translate(${x} ${bottom-33})">
+      <rect x="${-width/2}" y="-11" width="${width}" height="22" rx="6"/>
+      <text text-anchor="middle" y="4">${esc(caption)}</text></g>` : ''}
+    </g>`
+}
+
+function rail(b: Block) {
   const p = pos(b)
-  const app = b.topic ? null : sys().apps[b.index]
-  const packs = app?.drivers?.length ?? 0
-  const label = b.topic ? tr('主题') : packs ? tr('驱动包') + ' × ' + packs : 'APP'
+  const source = sys().topics[b.index].source
+  const subscribers = sys().connections.filter(c => c.from === b.key).length
+  const active = selected(b.key) || sys().connections[s.selectedLink]?.from === b.key
+  const drawing = s.wireSource === b.key
+  const port = b.pins[0].port
+  const caption = `${tr('发布者')} · ${source}${port ? ' · ' + formatType(port) : ''}`
+  return `<article class="node topic-node bus-rail ${active || drawing ? 'inspected' : ''}"
+      data-node="${esc(b.key)}" style="--accent:${b.color};left:${p.x}px;top:${p.y}px;width:${b.width}px;height:${RAIL}px">
+    <button class="inspect-title" type="button" title="${esc(b.key)} · ${esc(caption)}" aria-pressed="${active}"
+        ${action(() => focusNode(b.key, false))}>
+      <span class="bus-badge">${icon('bus',16)} BUS</span><b>${esc(b.key)}</b>
+      ${b.width > 540 ? `<span class="bus-owner">${esc(source)}</span>` : ''}
+      <small>${tr('订阅端')} × ${subscribers}</small>
+    </button>
+    ${reading() ? '' : `<button type="button" class="socket out bus-socket ${drawing ? 'drawing' : ''}"
+         data-end="${esc(b.key)}" title="${tr('从总线连接到输入端口')} · ${esc(caption)}" aria-label="${esc(b.key)} · ${tr('从总线连接到输入端口')}">
+         ${icon('new', 14)}${tr('订阅')}<i></i></button>`}
+  </article>`
+}
+
+function block(b: Block) {
+  if (b.topic) return rail(b)
+  const p = pos(b)
+  const app = sys().apps[b.index]
+  const packs = app.drivers?.length ?? 0
+  const label = packs ? tr('驱动包') + ' × ' + packs : 'APP'
   const pins = b.pins.map(pin => {
     const route = sys().connections[s.selectedLink]
     const highlighted = pin.key === s.wireSource || (route && (route.from === pin.key || route.to === pin.key))
     const attrs = reading()
       ? `data-socket="${esc(pin.key)}" ${action(() => inspectPin(b, pin))}`
-      : `data-end="${esc(pin.key)}" ${b.topic && pin.input ? 'disabled' : ''}`
+      : `data-end="${esc(pin.key)}"`
     return `<button type="button" class="socket ${pin.input?'in':'out'} ${highlighted?'drawing':''}"
         ${attrs} title="${esc(pin.key)} · ${esc(pin.port && formatType(pin.port))} · ${esc(pin.port?.accepts.join(' / '))}"><i></i>
         <span>${esc(pin.label)}</span><small>${esc(pin.port?.data_type ?? '?')}</small></button>`
   }).join('')
-  const title = `${icon(b.topic ? 'wire' : packs ? 'circuit' : 'apps', 16)}
+  const title = `${icon(packs ? 'circuit' : 'apps', 16)}
       <b>${esc(b.title)}</b><small>${esc(label)}</small>`
   const idle = !pins && (reading()
     ? `<button class="map-idle" ${action(()=>focusNode(b.key,false))}>${tr('尚未声明端口')}</button>`
@@ -326,7 +393,7 @@ function block(b: Block) {
         s.appTab = 'ports'
         return s.navigate('apps')
       })}>${tr('＋ 添加端口')}</button>`)
-  return `<article class="node map-node ${b.topic?'topic-node':''} ${selected(b.key)?'inspected':''}"
+  return `<article class="node map-node ${selected(b.key)?'inspected':''}"
       data-node="${esc(b.key)}" style="--accent:${b.color};left:${p.x}px;top:${p.y}px;width:${WIDTH}px">
       <header data-drag>${reading()
         ? `<button type="button" class="inspect-title" title="${esc(b.title)}" aria-pressed="${selected(b.key)}"
@@ -334,8 +401,8 @@ function block(b: Block) {
         : `<div class="inspect-title" title="${esc(b.title)}">${title}</div>`}
       </header>
       <div class="node-body">${pins || idle}</div>
-      ${app ? `<div class="node-meta">${icon('kernel',13)} ${app.threads.length} ${tr('线程')}
-        <span>${icon('lock',12)} ${app.permissions.length} ${tr('授权')}</span></div>` : ''}
+      <div class="node-meta">${icon('kernel',13)} ${app.threads.length} ${tr('线程')}
+        <span>${icon('lock',12)} ${app.permissions.length} ${tr('授权')}</span></div>
     </article>`
 }
 
@@ -343,11 +410,11 @@ function dimensions(wires: ReturnType<typeof lines>) {
   const side = wires.back ? 78 : 32
   const points = nodes.map(pos)
   const x = (points.length ? Math.min(...points.map(p => p.x)) : 0) - side
-  const y = (points.length ? Math.min(...points.map(p => p.y)) : 0) - 28
+  const y = wires.top - 28
   return {
     x, y,
-    width: Math.max(0, ...points.map(p => p.x + WIDTH)) + side - x,
-    height: wires.bottom + (wires.back ? 80 : 32) - y,
+    width: Math.max(0, ...nodes.map(b => pos(b).x + b.width)) + side - x,
+    height: wires.bottom + (wires.back && !sys().topics.length ? 80 : 32) - y,
   }
 }
 function canvas(controls: string, summary: string) {
@@ -364,7 +431,7 @@ function canvas(controls: string, summary: string) {
     btn('', () => { s.showInspector = !s.showInspector; s.render() },
       { icon: 'details', kind: square, title: panelTitle, id: 'map-toggle' }),
   )
-  const editing = controls || tools(add(tr('新增主题'), topic), add(tr('新增连线'), linkNext),
+  const editing = controls || tools(add(tr('新增 Bus'), topic), add(tr('新增连线'), linkNext),
     btn(tr('返回查看'), () => s.navigate('structure'), { id: 'map-done', icon: 'check', kind: 'primary small' }))
   const locator = reading() && field(tr('定位'), {key: s.focusTopic || currentApp()?.name || ''}, 'key', {
     local:true, choices:nodes.map(b=>b.key), onChange: v=>focusNode(v),
@@ -416,6 +483,24 @@ function linkContract(c: Link) {
     tag(tr('单次发布合计') + ' ' + (total ?? '?') + ' / 1024 B', total && total > 1024 ? 'failed' : ''),
   )}</div>`
 }
+async function removeBus(topic: {name: string; source: string}) {
+  const key = '@' + topic.name
+  const affected = sys().connections.filter(link => link.from === key)
+  if (affected.length && !await s.confirm(
+    tr('移除 Bus') + ' ' + key,
+    tr('同时移除这条总线的订阅连接。') + ' ' + affected.map(link => link.to).join(', '),
+    tr('移除'),
+  )) return
+  const index = sys().topics.indexOf(topic)
+  if (index < 0 || '@' + topic.name !== key) return
+  update(() => {
+    sys().connections = sys().connections.filter(link => !affected.includes(link))
+    sys().topics.splice(index, 1)
+    s.focusTopic = ''
+    s.selectedLink = -1
+    reroute()
+  })
+}
 function inspector() {
   const c = sys().connections[s.selectedLink]
   const links = sys()
@@ -427,24 +512,23 @@ function inspector() {
     )
     .join('')
   const topicEditor = sys().topics.map(
-    (t, i) => `<div class="inner-card">${row(
+    t => `<div class="inner-card">${row(
       field(tr('主题名'), t, 'name', {
         render: true,
         onChange: (v, old) => {
           for (const l of sys().connections) if (l.from === '@' + old) l.from = '@' + v
           if (s.wireSource === '@' + old) s.wireSource = '@' + v
+          if (s.focusTopic === '@' + old) s.focusTopic = '@' + v
+          s.positions.delete('@' + old)
         },
       }),
-      del(() =>
-        update(() => {
-          sys().topics.splice(i, 1)
-          s.wireSource = ''
-        }),
-      ),
+      del(() => removeBus(t), tr('移除 Bus')),
     )}
-    ${field(tr('发布端口'), t, 'source', { choices: outputOptions().filter((v) => !v.startsWith('@')), render: true })}</div>`,
+    ${field(tr('发布端口'), t, 'source', { choices: outputOptions().filter((v) => !v.startsWith('@')), render: true, onChange: reroute })}</div>`,
   )
+  const activeBus = c ? -1 : sys().topics.findIndex(t => '@' + t.name === s.focusTopic)
   return stack(
+    activeBus < 0 ? '' : panel('Bus · ' + tr('主题'), topicEditor.splice(activeBus, 1)[0]),
     c
       ? panel(
           tr('连接属性'),
@@ -543,6 +627,7 @@ function dragWire(pin: HTMLButtonElement): Drag {
   const key = pin.dataset.end!
   const input = pin.classList.contains('in')
   const origin = anchor(key)!
+  const bus = nodes.find(b => b.topic && b.key === key)
   const rubber = $<SVGElement>('#rubber')
   const previous = pin.classList.contains('drawing')
   if (!input) pin.classList.add('drawing')
@@ -552,7 +637,11 @@ function dragWire(pin: HTMLButtonElement): Drag {
   }
   return {
     move(at) {
-      if (!input) rubber.setAttribute('d', curve(origin, at))
+      if (input) return
+      if (bus) {
+        const x = Math.max(pos(bus).x, Math.min(pos(bus).x + bus.width, at.x))
+        rubber.setAttribute('d', `M${x} ${pos(bus).y} L${at.x} ${at.y}`)
+      } else rubber.setAttribute('d', curve(origin, at))
     },
     end(e, moved) {
       clear()
@@ -580,6 +669,13 @@ export function mountGraph() {
     const routes = lines()
     wires.innerHTML = routes.html
     box = dimensions(routes)
+    for (const bar of surface.querySelectorAll<HTMLElement>('.bus-rail')) {
+      const rail = nodes.find(b => b.key === bar.dataset.node)
+      if (!rail) continue
+      bar.style.left = pos(rail).x + 'px'
+      bar.style.top = pos(rail).y + 'px'
+      bar.style.width = rail.width + 'px'
+    }
   }
   camera = attachCanvas(viewport, surface, s.camera, () => box, $('#map-zoom'), (target, down) => {
     const handle = target.closest<HTMLElement>('[data-drag]')
@@ -592,8 +688,8 @@ export function mountGraph() {
     if (!item.matches(':focus-visible')) return
     const card = item.closest<HTMLElement>('[data-node]')
     const b = card && nodes.find(n => n.key === card.dataset.node)
-    if (b) camera?.reveal({ ...pos(b), width: WIDTH, height: b.height })
-    else if (item.hasAttribute('data-link')) {
+    if (b) camera?.reveal({ ...pos(b), width: b.width, height: b.height })
+    else if (item.matches('[data-link],[data-publisher]')) {
       const label = item.querySelector('rect')
       if (label) {
         const r = label.getBoundingClientRect()
@@ -605,15 +701,19 @@ export function mountGraph() {
     }
   })
   wires.onclick = e => {
-    const link = (e.target as Element).closest<SVGElement>('[data-link]')
-    if (link && !s.busy) selectLink(Number(link.dataset.link))
+    const link = (e.target as Element).closest<SVGElement>('[data-link],[data-publisher]')
+    if (link && !s.busy) {
+      if (link.dataset.publisher) focusNode(link.dataset.publisher, false)
+      else selectLink(Number(link.dataset.link))
+    }
   }
   surface.onkeydown = e => {
     if (s.busy || !['Enter', ' '].includes(e.key)) return
-    const wire = (e.target as Element).closest<SVGElement>('[data-link]')
+    const wire = (e.target as Element).closest<SVGElement>('[data-link],[data-publisher]')
     if (wire) {
       e.preventDefault()
-      selectLink(Number(wire.dataset.link))
+      if (wire.dataset.publisher) focusNode(wire.dataset.publisher, false)
+      else selectLink(Number(wire.dataset.link))
       return
     }
     const pin = (e.target as Element).closest<HTMLButtonElement>('[data-end]')

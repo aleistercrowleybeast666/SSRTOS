@@ -2,6 +2,7 @@ import mark from '../../../website/mark.svg'
 
 // Original 24-unit stroked paths used by both app hosts.
 const paths: Record<string, string> = {
+  bus: 'M3 12h18M6 6v6m6 0v6m6-12v6M4 4h4v2H4zM16 4h4v2h-4zM10 18h4v2h-4z',
   arrange: 'M3 4h7v5H3zM14 15h7v5h-7zM6 9v6q0 2 2 2h6M14 6h5v5',
   details: 'M3 4h18v16H3zM14 4v16M17 8h1m-1 4h1',
   chip: 'M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',

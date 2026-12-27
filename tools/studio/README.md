@@ -49,12 +49,20 @@ Use the menu button to collapse the sidebar or show the labels in a narrow windo
 | --- | --- |
 | 缩放 | 对着目标滚动滚轮。也可点 − 和 +，或让画布获得焦点后按 `-` 和 `+` |
 | 平移 | 在空白处按住左键拖动。在任意节点或连线上也可右键或中键拖动。画布获得焦点时还可用方向键 |
-| 移动节点 | 左键拖标题，按 Esc 可取消本次拖动 |
+| 移动应用 | 左键拖标题，按 Esc 可取消本次拖动。底部 Bus 和引线会跟随应用布局 |
 | 显示全图 | 点缩放百分比，或在画布内按 `0`。保留手动排布 |
 | 恢复自动排布 | 点“自动布局”。布局仅保留在本次浏览期间 |
 | 扩大画布 | 点“收起详情”。再次点击或在查看状态中选择节点或连线恢复详情 |
 
 Scroll to zoom around the pointer. Drag empty space or right-drag anywhere to pan. Drag a title to move a node. Click the percentage or press `0` to fit. **Edit links** and **Back to view** use the same map. Save explicitly to write changes to TOML.
+
+### 消息总线
+
+`system.toml` 的每个 `[[topics]]` 对应画布下方一条 Bus。箭头向下表示发布，向上表示订阅。应用之间直接相连的端口仍按点对点绘制。点击横条核对发布端和全部订阅者，点击引线查看单条订阅的通道、容量和溢出策略。多条 Bus 分行排列，横条不占应用列。
+
+在“编辑连接”中点输出端，再点“新增 Bus”。在右栏修改主题名或发布端。从横条右侧的“订阅”拉到目标输入端，也可以依次点击。删除已有订阅的 Bus 时，确认框会列出将一同移除的订阅。直连和其他总线保留。图上的 Bus 表示消息关系，不授予 CAN、I²C 等物理设备权限。
+
+Each `[[topics]]` entry is a horizontal bus below the app cards. Arrows point from the publisher down to the bus and from the bus up to its subscribers. Select **Edit links**, choose an output, then **Add bus**. Drag **Subscribe** to an input. Direct links stay separate.
 
 ## 六个工作区
 
@@ -75,11 +83,11 @@ Scroll to zoom around the pointer. Drag empty space or right-drag anywhere to pa
 
 1. 新建工程，选择模板和空的目标位置。硬件页选择精确芯片，填入板名与复位参数。在“引脚与外设”选择 IOC 文件，逐项比较上次导入、当前配置和新值。调整保留策略后点“重新比较”。核对文件摘要、时钟和冲突后，点“写入硬件配置”并确认。CLI 复核文件与工程修订，保存合并基线和配置备份，保留 system.toml。
 2. 在应用与线程页添加静态入口和端口。新应用先保存，再用“生成入口”补齐尚不存在的单文件应用。复杂多文件和私有设备初始化由开发者实现。
-3. 在工程结构点“编辑连接”。由输出拖至输入，或依次选择两个端口。选择输出后创建主题，在连接属性中将源切换为 @主题。布局可重新排版并缩放。表单与 TOML 共用 ss draft，语法损坏的文件可在配置源码页修复。
+3. 在工程结构点“编辑连接”。由输出拖至输入，或依次选择两个端口。也可以在连接属性中把源切换为 `@主题名`。布局可重新排版并缩放。表单与 TOML 共用 ss draft，语法损坏的文件可在配置源码页修复。
 4. 校验并保存。磁盘修订改变时保存会被拒绝，备份在 .ss/backups。Protected 的默认建议值需逐一复查，特别是分区容量和预算。选择 Protected 时自动启用强制选项。不具备所需能力的目标无法选择该模式。
 5. 检测工具链，构建或运行仿真，随后查看资源分析和验证结果。实板操作默认为预演。实际烧录、调试及串口会话需确认型号、板卡及每次操作。调试启动本地 OpenOCD 并暂停目标，结束时需停止该会话。Shell 只有在配置了控制台的工程中可用。
 
-在 SDK 根目录用 PowerShell 加载 `. .\scripts\ui-tools.ps1` 后，运行 `node tests/host/studio_viewport.cjs` 即可通过合成事件核查画布交互，无需启动窗口。
+在 SDK 根目录用 PowerShell 加载 `. .\scripts\ui-tools.ps1` 后，运行 `node tests/host/studio_viewport.cjs` 和 `node tests/host/studio_buses.cjs` 即可通过合成事件核查画布交互，无需启动窗口。
 
 测试用 --self-test 在独立缓存目录新建工程、编辑真实源码、保存、构建、检查图形化报告并复核映像。不会操作硬件。脚本另在隔离的无头 Edge 上用真实 CLI 操作桌面及窄面板布局。测试资料和截图均位于 D 盘缓存。
 

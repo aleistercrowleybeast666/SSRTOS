@@ -689,7 +689,7 @@ async function main() {
     await page.mouse.move(box.x + 80, box.y + 104, { steps: 6 })
     await page.mouse.up()
     assert((await drag.boundingBox()).y > box.y + 50)
-    await page.getByRole('button', { name: '新增主题', exact: true }).click()
+    await page.getByRole('button', { name: '新增 Bus', exact: true }).click()
     await page.locator('.topic-node').waitFor()
     await page.locator('.link-item').first().click()
     await page.locator('[data-key=from]').selectOption('@bus1')

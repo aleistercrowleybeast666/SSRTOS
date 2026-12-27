@@ -112,7 +112,7 @@ export function attachCanvas(
     if (gesture || busy() || !e.isPrimary || ![0, 1, 2].includes(e.button)) return
     const target = e.target as Element
     const point = local(e)
-    const background = !target.closest('[data-node],[data-link],button')
+    const background = !target.closest('[data-node],[data-link],[data-publisher],button')
     const panning = e.button !== 0 || background
     const drag = panning ? pan(point) : start(target, mapPoint(view, point))
     if (!drag) return
