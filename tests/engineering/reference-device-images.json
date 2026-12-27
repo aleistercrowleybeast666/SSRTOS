@@ -1,0 +1,2298 @@
+{
+  "failures": [],
+  "groups": {
+    "f407ve-adc_window": {
+      "adjusted": false,
+      "checks": 140,
+      "configuration": "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+      "flash": 89346,
+      "headroom": 27576,
+      "offset": 780,
+      "part": "STM32F407VET6",
+      "program": "850e6ba93371f1696eb1ba6dfea914c0e6327c7731a1add239c9fd1134548217",
+      "ram": 50640,
+      "report": "49bfcc2cf0c643ab54cc29163c86f1160e3bd05125f016867695e59b5a962927",
+      "unused_in_smallest_app_slot": 6972
+    },
+    "f407ve-device": {
+      "adjusted": false,
+      "checks": 139,
+      "configuration": "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+      "flash": 76542,
+      "headroom": 31504,
+      "offset": 748,
+      "part": "STM32F407VET6",
+      "program": "eae1ff92efc7f209ec393ba77e2b96c0414bb3e6239f09822012a6189f8a9331",
+      "ram": 67008,
+      "report": "f04a6472027d87af1881a6897eb356c023f54f1a0bc10cc6e00cd0db747ac18c",
+      "unused_in_smallest_app_slot": 7500
+    },
+    "f407ve-dma_recovery": {
+      "adjusted": false,
+      "checks": 137,
+      "configuration": "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+      "flash": 90198,
+      "headroom": 27448,
+      "offset": 764,
+      "part": "STM32F407VET6",
+      "program": "b29daff8f75cd3bf951d8b63b5c29561c2e2441cde04fa82fb9521074298ac4f",
+      "ram": 50552,
+      "report": "82bdd742cfdac10b79e1d127d19ec5f82ff30f40b3454e9346567ff8669d3154",
+      "unused_in_smallest_app_slot": 6524
+    },
+    "f407ve-stepped": {
+      "adjusted": true,
+      "checks": 138,
+      "configuration": "ebc40feb01e4ffb87dd7c7be09476a1428f24d7a5193f405f9c0797f4d9700c1",
+      "flash": 119590,
+      "headroom": 5904,
+      "offset": 804,
+      "part": "STM32F407VET6",
+      "program": "cfd52520597afaa1028c8a35ac589cf5df7a96ec951b104274329cf3cf0f4394",
+      "ram": 50896,
+      "report": "4fb6c1fd3b5c9b5f8c6a76ca2911cbf7cc71e34858a255a0a59c6076b9314f60",
+      "unused_in_smallest_app_slot": 2480
+    },
+    "g474rc-adc_window": {
+      "adjusted": false,
+      "checks": 140,
+      "configuration": "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+      "flash": 89894,
+      "headroom": 27048,
+      "offset": 844,
+      "part": "STM32G474RCT6",
+      "program": "a017ec9798fb4125d0a86f4aa85335ae43a3cc8713ed774d727ec0b23be8b914",
+      "ram": 50640,
+      "report": "3833723539b9aeb8c8781a20c35636e751c5d7ea18abc8bb1c827452bda038fd",
+      "unused_in_smallest_app_slot": 6972
+    },
+    "g474rc-device": {
+      "adjusted": false,
+      "checks": 139,
+      "configuration": "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+      "flash": 76906,
+      "headroom": 31160,
+      "offset": 812,
+      "part": "STM32G474RCT6",
+      "program": "b771d95a8c60398946b3bf63ab6e335235f4b40340a81c61cfa6a6f39e9c94cf",
+      "ram": 67008,
+      "report": "76e6bd9b1897f8a5e9fe6c25bef5d85d8de3f1e218cfe81e3cbeda5f9c62d24a",
+      "unused_in_smallest_app_slot": 7500
+    },
+    "g474rc-dma_recovery": {
+      "adjusted": false,
+      "checks": 137,
+      "configuration": "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+      "flash": 90466,
+      "headroom": 27200,
+      "offset": 828,
+      "part": "STM32G474RCT6",
+      "program": "387af1f3d8285d731f68e11c50f31907d0664b719022cdac2bfd4c314d552b75",
+      "ram": 50552,
+      "report": "60cac0f8c7c921cf23bce687d419427bfa9f66319b91d3bd5903e51066c455a8",
+      "unused_in_smallest_app_slot": 6524
+    },
+    "g474rc-stepped": {
+      "adjusted": false,
+      "checks": 137,
+      "configuration": "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+      "flash": 100750,
+      "headroom": 15896,
+      "offset": 836,
+      "part": "STM32G474RCT6",
+      "program": "f7afed5503b0d0d0507aff4cdb50bac6e7811b8d6de231fd869ea78bcdad0b1b",
+      "ram": 50712,
+      "report": "605b7e4788d59b75c4e509ea91ab13975f9cabf557c8b274b2bee2083ad5f6dc",
+      "unused_in_smallest_app_slot": 7088
+    },
+    "h743zi-adc_window": {
+      "adjusted": false,
+      "checks": 140,
+      "configuration": "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+      "flash": 92326,
+      "headroom": 24616,
+      "offset": 1036,
+      "part": "STM32H743ZIT6",
+      "program": "1ec2fea65d7e57eeb66204a3cc2a57f84d6e2b262281e972f6f99820a69aa05f",
+      "ram": 50640,
+      "report": "6985cb8c2488ec117cd91838e17d630fe64668cc5d4b2fa9416dc65fc2fb4258",
+      "unused_in_smallest_app_slot": 6972
+    },
+    "h743zi-device": {
+      "adjusted": false,
+      "checks": 139,
+      "configuration": "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+      "flash": 78938,
+      "headroom": 29128,
+      "offset": 1004,
+      "part": "STM32H743ZIT6",
+      "program": "365b95fa2d306a583d20d7685e49ff5fd8ed55a09a7113764bd15929d613bdf7",
+      "ram": 67008,
+      "report": "d5ecd38fa4488c95a4ccb56f294741fe044156621a00fee78d6b34eb1c6b9730",
+      "unused_in_smallest_app_slot": 7500
+    },
+    "h743zi-dma_recovery": {
+      "adjusted": false,
+      "checks": 137,
+      "configuration": "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+      "flash": 96710,
+      "headroom": 20952,
+      "offset": 1020,
+      "part": "STM32H743ZIT6",
+      "program": "2689c6b441c4040eb9716463942aa7e9f8d68a89d56cec129aaa525491dee7cf",
+      "ram": 50560,
+      "report": "d34f8647eafe688fc9c6e96228f126f79d0d6ec23d01723005e5919a0108a866",
+      "unused_in_smallest_app_slot": 6524
+    },
+    "h743zi-stepped": {
+      "adjusted": false,
+      "checks": 137,
+      "configuration": "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+      "flash": 107162,
+      "headroom": 9480,
+      "offset": 1028,
+      "part": "STM32H743ZIT6",
+      "program": "2fea28380996b5ecce14c31914d4c49911e57d3cd9b0ddb0c2c31c04237c4e71",
+      "ram": 50720,
+      "report": "18c7531c6801b6fe726e6738f78666e3f47dc503e4e860bf7a5fdb47ad4ca2ef",
+      "unused_in_smallest_app_slot": 7088
+    }
+  },
+  "images": {
+    "STM32F405RGT6": {
+      "adc_window": [
+        "33304d4702e31043dff8d668ed4975196c2484c51df88ce523e2a67316167597",
+        "ac5886d23252bd432db6dc6dccca3307c521be86703fa459c3b7803a6b7bc316",
+        "10faa9b3426185bf4bb8cf0f84f834755483177d7cd1b02817a9f755588fabea",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "2e5a72fd8b803666e3d4906364367d0b0ee62f2522d031038cc00bfbf36ef95f",
+        "116663339d83b6ece7492bdbf4ad74ae38dc95cb9ce10f8aad147177a8bb0906",
+        "00cf03d1443bb51dbdd9b4827e1a838ab7717e47f3531b6a2731028c8a935065",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "d8d1885501df9aeb1ec9bf1c4ec90bd47fecbd7279e3f8549c8faef669d15f80",
+        "280f93a214c157aaf19733264167fa66caa4a17a134d1dcd00910c54ff71c8e1",
+        "f6ddae746f1a98bc6a6464a50283030a395399b45ccb16eaf9737fc6f9bc16d3",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "58b98cb24a6cdaf4236f954a23fdce911e805db34f4b99d80d9848e314c5e859",
+        "d585d2717c31c342b963ecc54a8c4311eae3f3b01349ce36cc76697dcdad2aa5",
+        "749997078e4dfe6a30f91a15db342897364951b8a28d8500ef13cee9c81d1414",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F405VGT6": {
+      "adc_window": [
+        "82a6efd345012d64197fa272a0b73540429fa2b2943b8544d7120cb510373adb",
+        "fd3981b43c88d421f07eac7c3f852457438187e46ee9ed375bc637d75a4196cf",
+        "e0dea12c59bd03199bc951abcd28130c11ed37f98c1bb75e655698ee158dd50c",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "6c3fd2e0ddea602e2a82f1c2941cf7cbb2031f9ab6cf692c8eaf561a908fbf5c",
+        "fc2b93c3fbe8a61853dd7fe568a816cbe7423000d43027233297f7b0f485d8e8",
+        "998916cacc7a982c61a7591e58af9f37ce9aa4fe00586839b69368eb2fd38595",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "23c9d0f0c9126740727ea7704572252291fdafc195148c6d65fe8d2f5c757129",
+        "7622b938d322779809b7f98380a7311c93284a3c4614d1b4bba96d9b8f0e2488",
+        "c81c4ce0fb632ba4665031030bf81238bbe3ea7412eb04fdd5bf7f3b54b47896",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "dc27a92cef8752b9b72c27f6906ae3db498316dd924084568f69d155cbfaf23a",
+        "5d26c3b61a75a02eff0062dc4877311a872864847d38d051bfd97d830b023a0b",
+        "d28c164c1d7893c44b541fe824fbf9c264287c425bfc9175bde1327ef3fe8b78",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F405ZGT6": {
+      "adc_window": [
+        "5564dc7eaa1aed9ecd772b55db407d95ea0d8a5c794dd4e94efba18e483620f6",
+        "7c2a7914abdd00082aa37df152a9efd7381b8624d3e8567ae21c2e531a666a2b",
+        "882aa5a89deafa2c6b4f91e60cd49395e5ca75d0b5fd0fe65b3e177510865649",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "d64004378bfc3e0290388a1ed10970c1bf2ed8b6feb73ba404bbba4a0ff678d5",
+        "28d0d231efbc5bf0c423810b62ead079cfedcf8c6c3743f765e4d5be68fb4648",
+        "e4d6f48b305123496cd1935d0a9b5ed94d1ad864844261b6021df58599e4f1e3",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "acb1ecae1403913627cad7960814dfa9d433614c37ef962c5e70819a45c47ab8",
+        "38a1de945200fd37d47bb4e126076a082a5a2f959e2200750caa0afa8ace9fc8",
+        "fc5625da0349373da84fbb534c862fe92e4cfd8c31c0c8b6e01b800cc0e84ecc",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "493ff61432257ea7bce91f8c6fe58b09e76f0a7f86ef9e2faf26886ac9450099",
+        "6316d39b9107b68c7bb502a915dc9f16b3265423db7a6b35b072aa4cfdd5ca7f",
+        "87988fdcabff32bdc42ee32ea05ed6f7b8346720368cf2fc3eace2d9fcc7b6ad",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F407IET6": {
+      "adc_window": [
+        "146462f3bc261550307eaadb58524b2dc5aaaae859502e1584f7580f5e4d8b81",
+        "ecc053de498671f25deb7c5520be2ba50e6b8484f77e61d099adfc09b69bb06d",
+        "dad51370cd0cd25100dd8e184a3bea9218aa0fdb16d3bcd3299c2180191d0e71",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "cf2fd76a2a5921f13c08f9151a6e5741c79758a67a8a795b6fa714b7de81bb05",
+        "f3f018ffced0eae76dc80c54a82915f8932a4bb0501c418383075ceccd2402b4",
+        "f32c2e6c9bcb644049fa8f56d088a1de36595052b1796df894c86242c3716979",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "4604261c7dd676f3819343312fd8370710e9164f44211c349028fa479a99ab78",
+        "b74feff00671bf94034865e74a21a8f8c5d8a54da1b61a02ebb4c08ba1edcb93",
+        "3c802a40b99bc4ccac94c5d230e01b96ffb270469d39b36cee61239b35910070",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "1c3e138b23997677fdeb21a6bdb278ae32a2798ff78969d4846a8e232d9c925f",
+        "3406895f1bdf850adfe97609ae5ebb5b7c44120dd166f02d9f3039832b80cc25",
+        "279ffc4815e61ed82ce128eb4b4853e3579b76591ca005ad6bac5e0a8219627a",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F407IGT6": {
+      "adc_window": [
+        "80f3c3ac6a32057aa3ce96c7944aed8f2f0540cb98555a507152f6e48732cc78",
+        "156ed32db6cf82f4593960d1ccdb024e5fe009f3b3bc4560466ae9a47c253694",
+        "80734390b353d343cb924ccda60b2a481829bb4b723c7daec6304adaaf9e35a4",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "cac55df00be076af51f59cb227030177e21dc9ceca92e83ddeb36d0b41b4aab0",
+        "c403f2ffb082c70675f0656375a3f77c83ca7c0b6744f2b5c3bbf8e3a2458adb",
+        "66d3a191e319150481e324903cadba1420369206cc9c3279de1f47acb8aad0a8",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "a692702cb5a88e9588c56fd1ff702346787837269e0d4eb54f3b3702836864e3",
+        "e37e40c793706f3d3e156e3dde26a8d7d8c79f3af16cbdd4af2c857eb5ac990e",
+        "3ffaa6551862d89dd6cb4eff7787f8a120766e9d0467570f30c3bc3c69373df9",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "9a25c7f74a92192a6944dbd1713731238faa9f93a358d9c7f59dc09295f7968e",
+        "2f81dc2c319f3eede1df6cbc09e1beb122b24aad086450dfe798d5f0174f50c0",
+        "4a86505d38505a5ce81cf6d484866843bd00a165cde2df40549b789a95ff1978",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F407VET6": {
+      "adc_window": [
+        "e397a48eae3948bedf319534d6af5d838385df6d8ffdd61ce6922550c051632d",
+        "a64c16fb45c62d0b2c4ffcfe6612d094600a942097116a5d1dc705f229e02936",
+        "ef75ccff07a4ecf9432c8ce9f924c9bbac5ab7f0d686ce41f6eac2392e21ef75",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "3764841daef6573ce583ea7d8000424892774a7da400972dd5743ce4417080cc",
+        "9784b707cdcef920bd7edf9148cf4c8583b5329e9321baea3c264be3940646b6",
+        "48f46c4735be8c34171bfb2436ddab19cce2c01d8230f2218f6cd789cd6f850a",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "103e63b9ab9763ad142eaa5d8e4ef3f2d5363b4796a6e479d5b40be5ca507fef",
+        "cfa6e467fc616e02608e68ec2354a0cbd5b035b7721c9ef0483ea8e1801f373a",
+        "2fa589af91fc43e11ddd3b3310c102e51bd4418363f69cbd7bbfaf383448f6d5",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "90a8d97542ebdfbdf2b4a4091e5db20e7563d1752f261e391eaad8cd11e954af",
+        "3fe91987a6f6d8c9f0c503108da416c6d83b8851fc60c4b05f692bf406eda198",
+        "ebc40feb01e4ffb87dd7c7be09476a1428f24d7a5193f405f9c0797f4d9700c1",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F407VGT6": {
+      "adc_window": [
+        "931a029be241e284b1ba3afa7b867522e90a281ccf6ef6aa23021ea7d000c486",
+        "a638c29c258622e8bfec728941f9c2eae26a166ae643ff72d6c018c81b69b73f",
+        "177c1fbd056ef2d7a0a941d094424652a9a1f14fe97b426ea896222019fd8e4b",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "9809052eb7d0472878a6d097599c7619e85b9d8986122ad581cbe753d7ce464c",
+        "e79bf5d1e6a2e0c5d2af3ff19641a65108eea53ce68d9fa728cc453cf7e88121",
+        "57eafc98288e55c438cd62612da1b6b854762c5673c355625c09fb5fa1d9824b",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "bd6acb7378d4a48e092a4bf3ea86962902d8f274b41ca3be8f0f02ca2d5bbb94",
+        "42a694d172a12e5988cd0230e5986dde951febd00e8b6b63628a2c7c762607b9",
+        "cec01e6d20de2412f9d67b6c909f429ff3a2442b3bbd11924390b6b08fe551bf",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "76ac30ef25c45a7d33ad330dc7ceea9081740912c779efa2e760686d0e64f93e",
+        "6cdcebb1ca20854e637a2267f934c82df138392c37e88054d9a2afe3b128256b",
+        "24b05472cfc197e571eaf111bbe1e64f3e0ba262fc983df7446b375748b75d4e",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F407ZET6": {
+      "adc_window": [
+        "29ac0144beae86459be9b7c8d9d2dd404c38140718737cb6f90d05055fe673db",
+        "d8c6deb42e70ffb92423350ad557d3b2b0970024bc757aa744402e1b4c0da4a4",
+        "4e93ca12f978df97e7018e9d3421ac514b9316137080610a1e8ca6867d2732f7",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "27228fcb57bd1fffe47e74fe99682af9649948d72c9582ba3099375637276e31",
+        "85329349e49e0ab288fe00c24277bd8c4ac7ee836515f2d19d651265ccf5900b",
+        "68b799610a6a5c61895fe2f1151e62e9c4e725f1226bfa2ac0cd1947a056dc01",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "b0fcfba365d34aa01ec42b5d5364187ce38c1b39423882d9c5602b7019fba044",
+        "0a17876dcbcfdf911dfb5c576ce6b934e4962bd11b6b7e830246ea0e3b26dd05",
+        "428cb8c043e23d3ff2b9b8abc63c01e66cf0a4695f17c4cb7d69b6c1e7aecf81",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "b0584bb2cd47898de0b083a50c37a4a9fa5066e9426cf9dd7e85c66b7ef0a882",
+        "9a09b6379c3a9af7c976215119f0e9fab0c469ea36d3b060454322fdc749fed9",
+        "a5545e80fd88c40da4f4916aa897a399d102240c7ea30fea6f7c766f2665ff6a",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F407ZGT6": {
+      "adc_window": [
+        "3f03dd068bd5a871d241ad7b63484dddb11c199f4bad79ef197f5970a93ad86d",
+        "c0a0a6872f2b2cc05bb1690d3bd833c0dc7883f57653ebf3ba2d6f9d43cf03ff",
+        "22bb38cb4139222cf07a574a30af7df8e4d52012d9552fba402f3b8628a39f02",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "a51c650741f51da7649d53d7d3aaeb88a2b21833db89105d0033b80cbc3689f7",
+        "589461be5385d9fe755cb9f3f84deb66380d0ad21c495dc1e08ef8b91a0304a0",
+        "200cfc144d54b0bb13209dc3bfd19b049c4e858810340bb5499b926fec500db8",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "94c4e820673a0d76bebc3bf7b5817a1cd29c2ae814932d282052fcd5d3c56f75",
+        "fe2cc7b1fe9d48fbe5ea776b7282c4d7d853db134db5a4f33dd7fe15f863bb95",
+        "1e1d81368bb32a52cc634aa65d83a75ec98bb76ae81428dd76c862d7e8fb93e2",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "fc8e78a38626bdc00896341e7e1ddf953202187f45bc684192615d03bceae83c",
+        "db199d3e546ba86a91528baf7641e1c6ecd75acc016022737204a684e2c75a13",
+        "d3003e17209cb2c3f07cb3f8f66586390e5d9026b475051b2120d7771d53a1d5",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F415RGT6": {
+      "adc_window": [
+        "ceeb732bfd2d66674a70034c4b7c5d062e325f3e2e790bfb94d8b7dfe7eccea6",
+        "2d65537123cb3facbf83ab40fe9b68ed64d1dee3c9be8c9a1cd578f506356c33",
+        "1b8bada96399bc4fcf8fb9425b66efbceddd7319f45451dc08d45a4ac24869ac",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "af2471b1a55c7bc5ea242aafb962f9cb3c5540389540ae65e33e8f3071498964",
+        "02d416502695c056c5f7a88aa192ff79b992d58bf9253ca604ecb44a05b2da6b",
+        "fbdf7e2cc7c66073449f9ba3a4b7b72a96aea2ec8e236a11ec80213bd2003ff0",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "6e6a1a1a9cba848095f5aa0330f26f17965d476d730e6535cd095bd41da3d235",
+        "6b33f2e2e673e5b07c96c4d0dfbce1e6ec4f1ba3b65ed774cba811d2fa7ede31",
+        "61784df51c8fb46cac7fd5ad54841f81d649d2110502dc9ac85f9703b92724ba",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "f617852adb69f560c40d803d8f14a53db7e1b0480c7d8cf353779b01abd45deb",
+        "0737da9ab1fdd5d57d087bf01a76f369218cc278cc231e7a12123b90217d00c4",
+        "90699a1d4e43cd568a6ec3407ba2ff386281358a1573243bbce3b1272505cd28",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F415VGT6": {
+      "adc_window": [
+        "77f0f8ddc170e1d223d47d731d961aae6c079c4029641c8d2ec083b3b02a46b1",
+        "8e48469489b0ecf9915ed0b81cf6560749ea3a1046ee4f4f173f5255b35cdf7f",
+        "aaddda5459e4f013bf340d8375444eee12eea901898feb78ab187f9daecc922b",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "c41dd8a1a78608fb4061307a76c5a9af549b2134e891e00f7e8741f1987a7940",
+        "3a8606666f5c24bec36da3c62a86dde456867f41f9d383ff2fc440a4ba97e0e5",
+        "d07e37be45023db5764da7a61e2bcc80693c5335f0799f306a9ee676a8a90636",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "23fbcd922558f47071c392a915ea022ce90bcb91f5bdfd3d987eb55c0c4573b0",
+        "5889f48911ba58f178d207a93ef75283499ac1c137ced00cb5f39273e1039ae9",
+        "f9cb532859646b610fa6a9b0b1521d724fc5362a121e20ca0ddb679220f8e4c7",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "2465a488a098b97c68c43c366ffbe93512529a9724209131f62f118fa42be928",
+        "5466f951ef1a16c5108aea22e71cf08f9d9c11c061852f10c2c68ce9ea6a1005",
+        "b4b3c53125df5f96976b7765b3a78adeb9cfb499117cedc48675ab243b5f9515",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F415ZGT6": {
+      "adc_window": [
+        "19344deea2ec044927a6eb7ec9693eb6c1385b931379ffd0dabb54a97ce478bb",
+        "86d7a1e645bbbac2fa12b2fdca769f909be33e95d5ef136b43136599ec76e386",
+        "0c42b9d212e396ae930c99c619694f378b6ddfea5790c9125462b9167250c91b",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "6274a4e85c1db7923ac8eed9424650c327ccbb4d5d9a130c1c548884bb0c877a",
+        "0a1991dbe0c20c7267f8cd1fc48926f70ab6a2a17ea23191ec5d9dfa8645cbba",
+        "d83853863fbda6c6365a25df1b2bb2fff33e74b6f07be6577f034d2196499600",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "f33549e1085c5668dd0a2b424b2318981090f120d5a5452d42b70d27145cc92b",
+        "fcbe24dcee46033c74be47faf8550c6666e4c2616fa7018ff385feedc0e4aea1",
+        "e82edbb9c98c7f82892e6bd6f8b0124eec7fe5e93b6e3cceb72c3a1843449185",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "e8b0ec1da0620fa9c865070bc1e11e8dddafc03188dd64c48aaa976521374a05",
+        "7fd2a6582ca1044712f9a93c4c7e5919d80116ecd56b79adacfce8f46cf188f9",
+        "6ec3866cb53231789b31945be66b4383fa177371f33286017bab2ff8d4e34a1e",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F417IET6": {
+      "adc_window": [
+        "bdaa8d43e7464943d74896775e75318ff67f89c3f9cdc204c08dfbede3c76695",
+        "532ce351141acba9c7e8031cbb46580d1862aa5024b6ef7361f3b771ca0fadf3",
+        "ebc9557bfe4d871146ed4a32fb8751f0c689a2132a3ea244807f2bb6e8c30e93",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "9b5949152534c159de8b4f6b70d88dd559dcb9083c3c362030ee2cd4e4b7ddb4",
+        "ce9d46bcf740bffb0992ddc58f5c4921770145f35ccf03b2e4829d8e309bfa6d",
+        "68898a1d02546bebc93e16aaef0400516458d66ee3309cb781798794f1150c21",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "379ba4b9224f9c4ddf0f01cdcccc2b328d204f1119cf575db6d2f4fa83e94fd9",
+        "5df21fe4d34678b8e0a2a514cb04ddb032ef4d684d5ce0edd8f438c708c9fde4",
+        "8ccff46bbedf50516ad01260b0254c86b898d1f4d624ea10bf7ffbc5519859a8",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "a2bbec25dbf7d1309b021107c137676b6e64b954f32f3e054a913fd31fa1f509",
+        "acf66a9b5e7695de263e32a9359d08adee1bb32dd571e4d79e17958bd0cb62d8",
+        "df29a92dfdd04ffe316dbd871fc20c9f3fa7e452d1bceb806d27c024af595cde",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F417IGT6": {
+      "adc_window": [
+        "17e5cad160f1cd5490497fe918c977f60b2407e33b5f6ee5b3663da33a933d70",
+        "a8ab17ec53b660afa14915e8e8bb0e51ff25e6b9f30c36013577c54bbb301cbd",
+        "fb4a11010456dacadc6ff45b5a52ee8c7b163a1282521de5d28f2f0efea67537",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "1c8bc4c0d59d9bb74287570a1b844f1f5ef9444e06abad2926fd178499c3c72a",
+        "5c2d958c9adf62a4f0cb6d0920cb7ae454b2a039eec7306960194be204c246ad",
+        "36596213e4edd2c88da3e972b4ff38eac154bebf16e4a80ba99e5eda0151eb0b",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "3f5030e46042ca95b58c6ee1cb13c055738dca214b651627c1f8d7f578a99a4e",
+        "6c34d902ddd27b3c4e53d1f2158275bde7206bc2bd8431035e2de3f8cff406df",
+        "b49f7a591ffe0eb3ee195ae3fc30649015c953025be76bd5423b4545c096bded",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "87793014f02ea1f9112ba2f59c02e0ac2871b94331e848a1e41e78d72a8f1349",
+        "1eb96531c43aa5c48415c101074d63cb27a23de7f13542bbc30841ec447d0b7d",
+        "f22bd5847b6d5e130656640cf0a1e12838e29cd0ca52c2c8165571c10c93c441",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F417VET6": {
+      "adc_window": [
+        "d173cefc5505528de00a4c596e335bd0f799eef16153401f619a1769695327d1",
+        "7385a030a4dc02d253dec665fe889376aabb88174e6c7411bbfb8a997f52e000",
+        "76acaef6af2249e4d0d1115364bcbbad2cbf6bfc77a3373c203827f7a46ed7ed",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "c6916a710970708e29f95f448a7c26d6d7739b91f6da8775b33c6f37dbadd566",
+        "1a8a8b6b7857b901ee277e393cca1d80808436bb06f62915dc9e9aecf73229a4",
+        "b9169b3c7014d9e2d1ca18bf3aa9b2855b6d70d1388da7170127163e3d7d56b6",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "e69404e4bfc21631a70fd4b27472ac35adc400d8ce9c70a9b03a8e9efb9142ad",
+        "45172461be4d481512c47a8dc6a05a654c6ab9f2cefe392feeb5d6224bfc6bd1",
+        "551f4508c6c98a0bd6f4bfe4994b3c4ef0bad1bbcffb5125f479e0f83022aff0",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "cf29bae62051f030036bf0044ad56c429543a0011efbb0a62622fe4ca5d2b494",
+        "bb03b46e1bcb852fe4cf631b775ae72e31627d6d67298155dd056dc007fef560",
+        "2e8e2fe30972b1f32ff4e92fd65bf564d6efd82ca6e4d2b4cd4130298611b1a9",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F417VGT6": {
+      "adc_window": [
+        "9e4b23788465d74243d82102979431a58f6b02b7101996c8eec9337617a499b5",
+        "03610a325a24cf7806a509ef2739362fff16209ca462e727b8455ff65797ffa6",
+        "115da568b706e30df7b293f5f50d6a461d41027c25c96f02d6b9b0d25838bbdd",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "d039c7de516071c151012e1b179aca98822f6f0e689e45d8cfa2d09b5011f801",
+        "bcbc4f91a0b9a3603f97f35e189a034f0e210559da1eca59e187f3a59544daea",
+        "e3d36523c85700ebf4a2a15ca7128f6c59db8db26efc38c865f3c437e9e1ad89",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "7ce12d06e3b9cc8cd43cff9ac5ed4ade3cd0366ce19d96cf601ff353e9f0d9e1",
+        "c86c2c3e8d2029d053495ef9e2df6fe1c2fe754f2d214511390698f2950a4ac4",
+        "03c07d89adc09fb401d9fe6ec6f2fe45838201b71cd099fcd97294a038019aac",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "c3c9ab94ddeb983cba542d8c4419f7ac9cec6976769c9c065d7787a4a1d710c8",
+        "2333360c47a19d0eb6037da38492a5f2f8f3f8fed296b0cf0a0df42ab52ed275",
+        "6ca39a36591684d269909bec0a3b508cd3065910620b84586673734f21a484d7",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F417ZET6": {
+      "adc_window": [
+        "a2e9f1c6628db468003b03c8b5d0a607206197288421e1d86f43c31a448523b7",
+        "e255d427e2820f3056860a764ce4ca811c0873e01e24863576df58fbf9ea3575",
+        "65c84a0598061b6bd621091a5d84013adf020160884690e617e929bbd813e2cf",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "3fa3c6ba4f76868bb343c8e44d5eaf765e94b7f545ef6044da00595b95b1f5a2",
+        "1f923b984a89b91bcea907f70e5df8b2dbe4a5c0513372e35bdd46581b7d8d23",
+        "f7abf606421dbf7cf7321c20e419d63258b80f791a12d7ed4e3f6b029568212b",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "ecf0e0c69e54c4be26b262e3009582a0a2f77b540a1a21998dcfe3f043592726",
+        "6cfc0ddcb6761a825d9eae221fd1f7bac56b77f2193cb2e9839f1068956b9974",
+        "4d9e17f06826d7874865b0ad982b8e30993bbd6fa5f92ced74eebb843776d0ca",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "5fcccfe48e3bed3355d798b800a6e7cc877edfaab8bd60c6e5629b088cc46e7f",
+        "c6f68f754a7186bee25f58a5adb2b670ece6ee26467965ba3910002ff8445881",
+        "13f0b2f626e3c6defce31afc3b74032b8aad19afb75e7f5a9ac01b732078787d",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32F417ZGT6": {
+      "adc_window": [
+        "229d5519b0e3e38f8cc4919a6b7b0f0400c35791bac8efc49865036df4f9fc1a",
+        "31903234fc566685e6ca0291ae12592e609def90542988cff6dd2a76b6b97d62",
+        "17243c8609bf16b2bf39bcdb8d9dc77de0e15053bbc1d3ce603f92d8644ff5a9",
+        "55f114bf60e7d0fe2de667c3a4a4423eff0186daa71d4f22ecc7ecbfdc58125a"
+      ],
+      "device": [
+        "94f2910b2cee5ec08338b78e9c84b74f993537de7a484d8bcb2c0b96f4f7a05d",
+        "cf3042c1cddda9dfe8dcabcaa2dffce7dace95d4d950885fbe702f502f77213f",
+        "14c67f8aacc7a2dd5cc8be0a770edf4025c42935d4d8dcf886974c3e3d7b86fd",
+        "04f61df403522ed88459e89f0ff064262d83de3c6e9131169b43dc58198efd63"
+      ],
+      "dma_recovery": [
+        "75340ea04cabd3039f12cea6dd081bfbdcc36fbe0ca03aeb89bed567496ffea0",
+        "dfcc7de40dceab0d89837b70e74cba5e0420760df4c9eb592c95f668791bb43c",
+        "d44d9bed8774b6256df21346527f6602f2db774fe2b3d65dd134de079f685ebb",
+        "b618863c1f3177e4f5ecc4ed55ba9b71aafad4d04d28ac02892ac55e4815ba12"
+      ],
+      "stepped": [
+        "784e391a19111cd5b6a9dac09830bafcf69947b9bb0c118cc3a0edfba9da26e5",
+        "1dd3e0f2fe25e318b936080526a615b7a78717f66706e2f96aa07f449f08c160",
+        "f843ad1b6acd1c3b5d1d6449f2d277e1d5da689a61578ff4ba8bd9cb405e44be",
+        "4091a5bf683b13bb2b857e9463126d75aaba47396d8eb0007a6717c02c3d0b17"
+      ]
+    },
+    "STM32G473CBT6": {
+      "adc_window": [
+        "cddbfb576272dff0c9435f41c125d443f9264d25020ba98d0574063e3c2cf58e",
+        "91624fccce5dd43ee8d8b6ff2b38472a0e869a729db26b95f83e61f4199b678c",
+        "7ede5dd2ade6329dbb9777ab296e0664145e565faa6b03a56a8a20104e9d828b",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "887dc30e121491a60439e6b7be03ba5684d692969e0eb5c808063486fe7477cb",
+        "49e0c1804ce8ad912b048819fbc97884581676d0d7cb37cde1fa7ae7b0c10374",
+        "30cff47025478578d48a90bc84c59dddd18306fb7e8ff1a5493df1a26c931f61",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "8a3370e090f214698e22a8942f031b8276e61277fe5710b481dc58888b59c150",
+        "2e02e251ad2e97e3d65abd457f2238387476d1a0498a1c50c8794af36e642f85",
+        "e0013187caf4b1545248c2ad66b5ad3bce31c395069ef9eec59fd8dda096c953",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "fed17d8ad2fe27a7c094f76da10f01795d863027bb71ddb8ef7b5380d0eff152",
+        "162118741ed71373ad901281bf5e85018be8677688c7c3df209e9eabb59b274b",
+        "c40ca297003cb4af02b9c0372538e75db070e584a7ded457b5bfceffea27053d",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473CBU6": {
+      "adc_window": [
+        "67f613af252fbb2ef47bf9d7ee3e4bfcd9dbe865f7be012a21b0e0ae6304f01d",
+        "2a88ecd66d615bfa32b2368939242e39c4599182f94a92fda44796abfa3ca832",
+        "b523b0cfa9cec1cae9f56f865880705ace822a88721bdda2ddd753a1597eb4ba",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "db17d2ac15633753aee87514691b27cd68a89d6e560fb986c22f9e82e66d0f5a",
+        "d890e77ecfaee684c77cdbcfe4d97df6aeffb7a77ec7a10894af45251dcef9d0",
+        "f132e49f90158516f12069db3a40f4bd5efd7088a71aeb282397c304bc54ffb4",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "11dc5732146d6a55418325d68861dce0597abe43bf4b4a26996458c01be044d5",
+        "6b67346ffe5df3691bb566d31ff7e9a4694b3a0e31e6290c387ee5dffeaa2be6",
+        "6c4ce6aa1f2f399d52b1b4313c0c3329df75113519e0d742be037c136922c423",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "5d8417b2c0c41db6e227fd9ccec1eed2fbaec619638a953f361b4f48d209c795",
+        "a3c7da6b5565ab3f0e18fa6e7d19bc5638c299b144441712205cd86c75e15441",
+        "5fa6051d0e6e7909f922a2fdfe68a301720b4af2a0fb3fa00c9d4ab4f3643a28",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473CCT6": {
+      "adc_window": [
+        "f4ab5d3f7b7399c6d68871e02ab186bb1a1bc4588de3d3ba112025e135aea77a",
+        "6ec7847db8d4828afc254f70c6e352bb8c91ea994c5b28c8ae9a690f99e7cb19",
+        "bb2a3c126327934e56c787e05df738bcf0435a8ffb60f00730c2d4d33100523f",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "fb0726987b7c59ee3cc5726ef9982dc5c7773c45cf6152a354156d085dce10c0",
+        "3135ae10ac493331431d099baf08933298e6ed93a32dc4a636a33820c1cd89a3",
+        "cf6c2fbf7faa67f0f407e1b3b700c86f6f7a39aaa02fb8fc6737add33f5eac64",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "95f62755689dbc78e0c9d7896782550dba87429c50643402401374f7016ec0b1",
+        "26403872d855a76adde2cdcafdbc0f70604c4a980993d2b43ab7a6a9692e6ef5",
+        "f989410b7d79bf5da6f2e569f3f19014d3df2ba4ea96b29086c40ab6eafd12e8",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "02688206d1e7914d37904d15dfb3f31616b27b66ceede1f5ea57beb410280e59",
+        "08f55f5a9c11f58ab7c1e1581492c22a0e2e6e2444288e7a822d6c26764e9144",
+        "59a65fbbe7491d2e5c67a16716bec9e70f6a17985c0c9eee60c9c5f9f6f1998e",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473CCU6": {
+      "adc_window": [
+        "2bf080e6f99a3ca6289b48b4c069956b36640f8aaea575815d216e7e0f5545b6",
+        "3a69e60ba16f13669e1b47b758eac81b1f608847a7f08627ab20c5e250e9811e",
+        "0e0429c94029f4fac4fd4e7ec2a022a19d0504ca9944653439e4e2bba79914b2",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "c41623ff60ca2ccc8ff4fd29bf6734645399f22b41853ac419c7ef3db039fd34",
+        "341a0340bbd6a31a4cba5012240be47ea4be56d472fccd133de805e0ce083c4a",
+        "de9c377db6aa0bb2136af31ed08214d78adb1b0af6597645e04950bd94f66a7f",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "3f3424af615a3d57618aec64a85c29039e0c4e96b4b26b2890ecdc3c01608e6c",
+        "1e76b6dd91a7609772444de2bfa048cb9210cb26ca91623643bc2cad53978448",
+        "af0f181b8f2275f60afc20cf4af12b6f9c168828455e781903d25baada7fffc0",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "402570fb34cd07567203da144ccaec711a42f9f24cfa4550bb7d5e04c3cc1499",
+        "6a0fefad63a722e7acccfa9fd4d97c0411931bd8c61796f018bbc25b56d0754d",
+        "4a7059b2ef1e06fc9dd7d9c180b0344568ae84032049ab4a09f1dd882b44977d",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473CET6": {
+      "adc_window": [
+        "a1697695551a65b2c2b649053eec1a0e0303c2e5606d08947c69fa34187251a2",
+        "ed72380c6f8704eed3d50ef94fc2039298a0ebb1412acb82030f84f19cf5f6a8",
+        "87131a05f0dd0f8d28177451c6772badb251c4b32e6c4d0e546e4d9faaa6e49e",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "7368396e365423f614bc3bb59cd10013ee89fc1bc74a24810b5226b9c9622ad7",
+        "d2a5d7ccbcac5ee01db02dc3489426fb578e5ff61a76f7c9169c94c744924186",
+        "cec61edd81bf574a38502ed7d4fd4921655ae678f3f54be6abe8ad1e418e54a3",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "749fd4c037adede827bce71855debdb9cd2a0b8aade2beff7a7422aaa148ff6a",
+        "9dc5e93b7199ff6b60a18ce0e60184d32a57568dcf84adfdae1b18fcf501eda3",
+        "abe7e9c9063bf1877f924f68ca614dbd0e583d8d0e069dcdc0ad5091252339a4",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "45dbf8b979f92a1c40110eb47d46c691a44008d82914d0e47b694b6abecd5895",
+        "b3f21c52fe2bc5bb9f5a24896562be3ae9afdcbf45e41cf7d4bb8cc16eac526b",
+        "1b816768bfbde70bfc5daeb90116784f65016d952ce7ee5b4c11f37f63c6f3f1",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473CEU6": {
+      "adc_window": [
+        "6a8b773ee3a586eebb8d172308502f714b1ecec77385c68bdfe5aad815ac1b05",
+        "c0187d2f5ee54193f8fede3fa9ccdbd884aa16b56e08f32d9b8674492cfcbafa",
+        "3d5baaa93d82cdde887ef0f52bad18aed9cf1fa25118f7be8055f848edc122b1",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "e063751f66734665c1556bef8f90631c7a5575cf61744c1b5076edd028a9553e",
+        "a25b74f3e8b34f843a99181aea842b571227d8176bbf19d00c9253421335270d",
+        "c6e130e39a8be38c2b0be404885eb5978b943bde1d47c121514014fb7981266b",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "cf203f5f6d7e83cfd4cb3668aa539c800eacf61b211927bd799be99cc3140fa3",
+        "8e0f826b4447fa5258a015bf9ee8a10c2119d0557ef557a53f2212b734437df7",
+        "5c438f2e4a7da533f365e3ac9fb431e1191aa11cfa7505bbfa062a10ff41818c",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "3ca294e9f85c52c2d7bfbc783393b11fc2ac45c1ab170808c1cea03f9b15edf8",
+        "660e7385ff7bbef785e9767e8e9c534e9263027649acd389c0e6abc6bad45161",
+        "617c866f740bfba3beeda790dfcc4965c10bc25eeb78f11978142323bc4d825e",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473MBT6": {
+      "adc_window": [
+        "07b34963729fb3e28282256b7599b0df83acfe2204e9fbb2b8404f72b544ad5e",
+        "6279e2405d87e0392377a902bc3a0040ca52f0c6d7f5c6654b20aeea5fc4f6f4",
+        "7c198f7c7584d7554745c4b7e5097645fc05b3ea82c599a0afbd746182577085",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "51d3297175634445f1a7a09b0863f8c7a5dfb096b33d7622899617b758a043b6",
+        "9325ba2bd7c4629590a7e75bd54ba5f9c1bf2da0c862d8c2bc747c73c777dcdd",
+        "59b91e1c145283d65b8a45b2159a68f56e0998b464ff130facae15fdcff6562d",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "f8a608ada5cbe25b1908ed1289a547881f7f9b1f20a3c96ac8e8daa08df2f646",
+        "e68f8ae4e7d0eedc59d4e4e5ea1532ab19976ded0f4ba125bbec9622c4ca6bb4",
+        "aefd29c00f20fd6c12bf9722bba5b0e64ec573ca7cc715ef496f268ce327f49f",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "8abdabd774dd3e411639f2c1132cedf3d0a49b0ad6cad8e3fe87d30b4c6b1b16",
+        "61a8249efe28da8ae129a704373a5d01c709394f1d3030651b5468f7c029141e",
+        "eb714a280692ba9bfedde736a39f780414475913b8ac845879e570b2052edb4a",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473MCT6": {
+      "adc_window": [
+        "f0b4582475a038cdab7d998528b98ba137cb0b8b7cc6536c66677d78dd4cc4e6",
+        "c83a7a431be58079b6909139b4e4bc86da7f67423cbd45358d6eab672357cdff",
+        "7a3cf7b66eb7fb393a89d71ce99e3bb4e613ee87af8da85751aa79453e1ca840",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "76cf5f351a877fa7cc923b7cf651c632eb08a60d9d1fabb295172d9721b6dc29",
+        "1ff618294732007998390e9d4aec6027324d28806d090ded75dcd4d50998f254",
+        "aa3487c41847b831f02e94a1d6d0de4f5cca29f2ce31f98ae1b659a916bf3497",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "0a25b523d9a05db6090620bc5cbac1e65f6dcb28a7f42355f4fbef9184d94df1",
+        "812fbb32d7b72e2d6d9649f4b68578442fd3006ec3593de84729cc11515fa656",
+        "0f7adaff026bf1bd754eb5424dfa75a515f6a9bfe07f02cdb2cb92aa52112170",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "b91cad6e451f3b10359d67f0e063eb1e782d2a92104ee99efe9b11e9c35f90dd",
+        "2e55db38a52bc9b53001ca4ade3ed074b2821f4a1b972392c4046ba4bd78ef70",
+        "89a2b9241ff5f1702eac0619151b731f9a98140f40747b3432b485684c75ffb3",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473MET6": {
+      "adc_window": [
+        "1014cb6f3560ef70a2b572cf0950922ec8d8c01b7227dea57a8f2b1a8590bce4",
+        "d35dbe9c6b78c16d96f74e361100574ddcae41113ede6381ce584d74088054ba",
+        "49f799e6d5307905eaf21f54881aaf81a3cc0288f1b70507f129f48e620541c8",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "775e19e48efb2aefbb7bf0b4f5c75946e18a88733200d96b3233b012a2d58eea",
+        "81cd296f55fa7279fda9ebf177a671798d15eef03c87632e73ffaeea1a0514f3",
+        "b69954efb7dc20eff04ae5b53fd7b29320961d51bfece0e153b17110e20db9c9",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "f34142f0221979708147e0651070b4e3492eb7397cf038a847c241606ce14166",
+        "cbf3b51c0a9d342e38fa0f0d3ce510bb283737c73ef384b8bc744f262c2b2b0c",
+        "876aae078d664b290efa05f006400fb0eb9fdca61a909b4722dadbdf3e1c048a",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "460dde714b537155c26614ded9a382556a2706f11697829dfb16f224aa73fe20",
+        "a5a0b926e0608a34077aaddcf6ece072b4517fa564a0f007883254d2b76611f1",
+        "b454c8ff25b7961cb7dea5f4ef65b4c1520073e2312f4da01ea463aa842df5f4",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473QBT6": {
+      "adc_window": [
+        "7c75f56c1b353f4d2054d2bc1f2823c43bee2edf870fc7a6f05063036853ddf6",
+        "2424f6dd6c1a5e57279f3cc87fa73f3e1a8573c09afdd90db1d7641eb8f915e5",
+        "72ad136ed74925a2f3df896c690d43954c0ae297af043aac98ef0720a6d2de63",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "290bf2bfc168705b38c92625143feba11901b1ee5b1425c5d3f7b27692298335",
+        "0d588a9830914472f4124517509ee4230f159d494c91ff1ee1654818bb089d6b",
+        "f66a0a560bc747f4ab97fc911c654a193925e80880acda36cf5f00fc48fc0714",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "542d99848946066e730cd9a1d1c814d15a57ff84cd480f3ec6bd09819b31dca2",
+        "386f9892870e9fd1c625cc4ea4a957c401e8550c3ab63feb5313001154975ab5",
+        "357b4e1baf3e8bae7610912bae77a41cf71935b9db3fbfa35a151338067dedea",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "05ff18f0c16a1f853baa8fc8e9496ae7918b4e98d094d9f2997521dc83c8b65c",
+        "ee58d019f45a55663c7cad8adbd457f9b149a50546e29117950c7fdf858217b9",
+        "ff6047fd0fe50ec7b28dfae30463f630800aebd23dfc8307fcd10df333b8bde1",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473QCT6": {
+      "adc_window": [
+        "b71eb99ab149a54a3c49ea37586ea48a933e1e1201170717e482d69cccef0d22",
+        "f6d1e81a42679b09f3f8da20a74fe3c48afb0fe95fcad103f8e135f8d1452be6",
+        "f6f39d61ad7133877ed34c375f89a8daf93cb85ba535ceb3cdeb984b077d5bfb",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "bd6fcdaa64b5cd715f84b4b68cb265cc9dbf983ce95470f3de46b470fbde7757",
+        "445c165d078bf9d0b8fe55314f241aa77c3efd9fa48a0e82ad613567bd3354fa",
+        "171dbaf557fea9213804db347e1ef41a31591a75a7b8e57471b09c0787b698a1",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "451a5e467c21a8f5855a98ffbf6ffcacbe008a91eb9dc4bb08d68662ef3d3db7",
+        "bdda96188b99905835ce100c7784fd64fb54c4eccbb9a7fc8bb147f074d2d0a2",
+        "79afa4d89cbf5f9f284fe05f04ccd3aa981f6ddca260081784cb51e87bf355d7",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "2a7fd958e66d2cc0dc51a38591de110d000c9ab6560c6ae90db872a0098ba5bb",
+        "e305e5d87862251919b570e4ac9c49517d84948ead3a56f83fa37cef44b5cde8",
+        "07de6409f8683cac7f43a1d7deb923f212cf8800940915c00ad8259e8c8c0636",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473QET6": {
+      "adc_window": [
+        "abd7746700fffb1500e7e50b34db27ec2f2339855eac7189aa92b69ce94342e2",
+        "658c03287e3b192f48cf569ca2ad4f4f28d32b098f4793d094cb622f787738eb",
+        "53879cc6d0ac4c8cb06dd7576a71e8d800e874bb5eb5a73a84113447edf37384",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "884a987ea0a03940bb8f4e5eefe32537ea5d7d432cd5b693ccbc9989e516a8f0",
+        "99a3993bd7ebe8cf3c5df28b0c5a98001e4fe2058a9be90754daebdb7923a270",
+        "c677283c6c31cc1eedac19f3ed8d6b664e495967106c06f0cc6607728b6109af",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "2fffef35588d2ad9aaa17fdfbfe1ae2626a3f6752e8fe63ca988d7467a629d21",
+        "f268f0975bcd3b7f96997d0af1494d5395aec291b6673074d5009b359f504fb6",
+        "31745c2a5ea79901e4022052e9435a4efcad871896cd52c0bf50c0d5640c6aa1",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "598757ca8c49ea53a30d628a691e63a372d5e7418e66a2142af750ed2c29b814",
+        "c56abc287440f1b8ebd99a032dfe8e2e3aebcca3990ffe6a60e04f42e760138a",
+        "c27e3ab8aadf1f1d98f8dc40cc15ccc19863edb7f5ca049c61bd7e55de89dc45",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473RBT6": {
+      "adc_window": [
+        "35188269c3ffeb07655492c5b117deed684ac39d4e5d76233092833baadc7db6",
+        "4bf418cb6aac80e0e12748dca32807df51fdb04d59434fc6f43fa59e2f785523",
+        "74f2a150c500a69453ee094ab92cc47cdb09d4b64ac617f6d6856de6ea817719",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "f318113264d464bf3877b97c01961e7ae7790d1b4e4b2710a92c3c0d98d6c87f",
+        "76def42735bbdcc0ef7b411d75fcdb4c8ff7e833b539604f8a053ef0e04f0cd1",
+        "522c35b3b99daefdaabda84f1e784ddfe754fc3d3ce837355fc12b6e0f7b78a4",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "659e7356367861fd20ff854b07b61c0498ab855acd7a9a299ac7acff7da8a4dc",
+        "a775e08c8f4e610cb6cbbf2ba19563d71701540c114708f1de3a844f84df6e5d",
+        "031a99a7758ecb4b6daeb36e3b796342e69f9ed3ed99a21c6edac974d199e910",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "4bf65307efa4d47cdd346064161adbefab6ef2baf3a1f3751512f0f971479318",
+        "ed40651f6343b7ac617db0d6800fcc547568d2bd23616ff60137ccb5a58974a6",
+        "028c39894ad830ccf33ec2bdb06ba63ac43c454c941fda8d32f3308844373596",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473RCT6": {
+      "adc_window": [
+        "7e969a0836945d5713a0243636021cf0f5939b103e639433bd949bddec9680a9",
+        "b1fa8857f8eb7c5352617f6b4a936248ce64e344c9fb82937998208e3696e699",
+        "9b9cbd6570e50ab15199599791783f44fa4ff1d8fd8c19cea9a80ae9c8847fda",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "7c3aff5342e795307e767a13804462680c0573ee86900b046d4edfbeec0c1c56",
+        "1dcb1307023840181a84e8723948b35018959810e8ccfc470fb8a3e35b8cc82f",
+        "86f56c975f300d68017f7e5b885381b4dcf5a4e9350a2d6479b06be1ac2df4e6",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "fb9ab1d8345192cd2e67efa960abfefad4ac00cb0e46a2bc389a6fa1cb5f4dbf",
+        "b7b176eb89f0ddaade362dc8e03a3c1bc24918882bbf4b68efbad70f5df1553a",
+        "1053fd7924b59a714b208a09ec23f1f05080899eabec5a3baa744f0465be070f",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "f257efe22032f103f58e20903ab0dd7cec14ace39a066718c975bab63128965f",
+        "a1efb660401d4ac4bd9640cde94a7444509a5eac67e37601b15ae149617b0dfc",
+        "94f683261bd44cdd936718f0d3d94615f8d223e6cdf72986464b29d832af19c1",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473RET6": {
+      "adc_window": [
+        "173c1869de99705387d111df4275aa4a68c115f707dba631be93fa6364c3f97f",
+        "b5b2b18811b66bf79978fdd2f77260b1fc4afe0ba024b0468b85afe2a72a1b01",
+        "c28d8cb18ec68ada2b76064ac45a4374fa955e72a95f28a9e6c49dd19d40ae6c",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "234cd035381412235e23d9deb7ac3a52b8d9583239cc5cabbdee2382c3553720",
+        "579c97fde15e8100f1661cbef3e49251aa237426d151afb0c1ca2ab755eed203",
+        "f3fc4fca279a4ddbb4a232fe2e05b2fd30f71589f0ba0ab248c0941da513a218",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "4162894aa98cca811932cb383d21f32e215c8a89d270518690efa4a8969897ef",
+        "0b76a47bfdb50f90b30590d81a4ce30f6b2719e9993357f75053d35f40b87e35",
+        "ea277c654ec651e244bffd592a14917bc2cf7f92ef4ea1b5d8944831dd967114",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "e741f94315c68d7e344526bad61126d38e51d9a3fc57f54da9804e892392d9dc",
+        "01ae682b1e7a34ad137683cbc308c33d39132a1b242ca606a95d5499173a18ca",
+        "345af769efe280104bf077b6e49334ae32592006086e1cdda52dd745f432e3d0",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473VBT6": {
+      "adc_window": [
+        "d5fdd1da828751515379dd54d8cc9da72d6411dddd1ded3cc6bcc12ed6a5a55c",
+        "32782a6b08b1a5ecc617fac1ea53801ae75281964209aab93e172450d29889b4",
+        "700d9126fec06d55320694779e51f740aa0b6e0ea3843418775571d0c252ed58",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "29e316a0ac4ac962898b42e64618f5a41100107db9aa8132ec47b144579ed200",
+        "8e276c5412522d09470c242226a9a47d32d460f4d88ae54d11665c56b4f4674b",
+        "521edeffecf753cd7e0174214be53f812729ae896bd2f43675c47354e962f2ee",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "a65ea9ac8b8a9a95830ad6b47db6ae8fed569438ef0acf9d52f7df882fdeea56",
+        "03370baefadaefb22c5a27c65738d0b632150730df892dd64daf2adfc560a036",
+        "7d4fc29314c3acd57d470d44e4d16fc5cda40082943c070d7dde9d61a758d676",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "05ffb1f7125068f01db7a8f78ef43f809b9ace20890d85f4446a194a2d9fc23c",
+        "cfbe80600aa39305a7d798ca4f70418af79cd3e50fd686a8ed62a985c56b3b57",
+        "4a3c884dcaa5cd9065146223305adfeef669a4c44df710589a23cea4320563a7",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473VCT6": {
+      "adc_window": [
+        "fc5c8dbe8b11e210bdec5e39a5886ee5eba32e30b64d873aa48876861aad9a8d",
+        "cb25478fb1ea2303374ac0a60b85e7c9de5cc2c1fd9982a4a1078896b810dc1a",
+        "9f2c7fd4b9a41c15e30e0c351225b3150a290d314637d368d6d3af901af7c821",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "e8f326ca34170ea208532b5880aa10ecff4a6db71ca48c0553b8a94574021cc0",
+        "4d69c2a19ffd808b27848a337c4cff40a3ebde083ce3c461fe841a79609c50d5",
+        "41695ffdae4c4d948559250209197506424fc5ee27cb6c93b942bb07313d1b72",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "f9a7c6f74bc740d8ef4f7107332991fae14fb04a0cc38d4e3ff3bfea4647f8e8",
+        "41701653869863270079a6fa88ef44a62571f49d8e80f18288c8f88debff0c8e",
+        "60998ebfd3c102a1930b14fb2918e0ada767dd19e37a9eb87c991078aa971a77",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "6963009fca399bf4c00812ccd4b32f17d2b3b9c6e557a4a85966e255a3a5ce76",
+        "272dd70447153f2e812480d81a93872325f2553fbbbe7869d323c522c51cfe06",
+        "be0f2e9a30bba2f3540735c3fdfea106b326785a9fa70c8dc71d29ab71d849ee",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G473VET6": {
+      "adc_window": [
+        "f3e36a5f0dc99356747d29d2719069b3ceb6f9700b739e41c50b56439b8dcce8",
+        "3f2b4e349c69f7fc235cb89fafa044728385a889fe479e1497b4d6c3785f04ae",
+        "8f933aa1c7ba863398a90a9f9a02a1a685b6f492edc7287c654ace710837e342",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "5981674b637a2f6387cd8ee683cb534267a7a9bd4a481e4c2dca11c91b6a2df3",
+        "85f95ad4cc457ecbdb3d5c045dfa1b62d94882f7420f4d881d0cf83c96cdc819",
+        "70ab1f9ef776d5b7469f92607ca55fbf1057b096ccd839651be3e7f0e82f3119",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "6dfc8af31dfd6105067b9fbbe6212bb168456b98562f70f2e7e9e634d08f159a",
+        "6859053ea9418af669f3d9c5ae07ce8e51086a86f98f9215dce4a1291e574eb8",
+        "80242736911e0cb52022c9bee9a24ba794eff494ca758275a73cef8f277b7bf8",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "c5b70c7f4aeb1d394836fa1132a7512ffa071440fa593feef02aed36fd3192bf",
+        "8012e10906c23f33f65d67bfa0af03f3ea0f546ed201f4e3912294f4b2679bd6",
+        "e5e5c47bf223599996d14729ea10e6ddc35c07b1a091e4e84c6c029bc2caf438",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474CBT6": {
+      "adc_window": [
+        "efc45342c3fa89183b25a4fe3bc300c74288702716ccabaff6a3b01924c0e6ab",
+        "05ce20058ce4646ad3338eb6fc1185bfeefbf051f574b5f2ef95b88b8b162029",
+        "8ed92d0d1581b50499f6622c1387501d8eb2245555ee3c413cb74d029818264e",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "a29322f8db385d2ec8f38ee83f3446c47d9f4d279f8950f00533dd76ee449920",
+        "692590311715f5adaedbda889d40ba449908161fe91028774150af1552ddd52a",
+        "17b443eca857d982a17905812155667fffe60bff3694130b69d5beed5e34d610",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "03cc348a61c3dfd096b3ced95752ef34e7c29e9f52428f4aeec621909bbdebcb",
+        "8e1077755aeb98be20fda11f719ca446a3b6958686ce9fe82e464f5d2d646671",
+        "8de9230c0ad31b1e621075b471b5d3b952dfe86d5cc3ad6d186b2034f26c4550",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "c9388626610a4a920b7c69e53959d9255acc2cc4efef9ad6c34be02067df559a",
+        "204bc0fd0121e6abff2f3c22fa8cd0515c85132c722a1505b9dd3b79852ba1fc",
+        "06b28bee667158d5cbd3ed38b2d0d3380f06deeef71c6fe016ace3f558a2b082",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474CBU6": {
+      "adc_window": [
+        "b058a588aaed05070a8fda21a8075f54dc27324d4e9da8857ca7782cdc8d9aa4",
+        "cc77c63101d4fe9f64ae9cd7441e1656e67bda78667ac080f9df9ad127d81bea",
+        "e82a0643b84248fa740236d306c5f0856562c5c9376a9fe7a28eaf60089126aa",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "be7c9317fee787dda743e3467420c11ea68ef70d8e7d35996de39323568983d8",
+        "303e4bf097001ec07906c084596adaa89166019db101918ef6abe25931ccc76a",
+        "32c2f668271a4a05010123cbb85cfc5692f3edf772e62d56ccef750779d3eca0",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "29f9d22d2afbd43ccd11baac83db42c3b923d0ca168331dd2333b73a7803bae0",
+        "1d7af7697efff9552c443aa437fcb1b12d4a5f1d13a1f25b1891051e753d74e2",
+        "97fe5eac6a95890ed8d2019526b469ef69013e4ed3892471bfb2e431495fa86f",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "1a1fd78d65eab3d1bfe4fbd93b61a7ccd6100dad6c4521030716cca7c3a6daf3",
+        "be6dab79848514fde959c7a5cd41dc4a3f2d2322b08555f4ace04d22b6077a0f",
+        "5c86acddbf1256cfac53363bd0cc4b36e528f1f92a10efa9da5c585b403a4ce7",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474CCT6": {
+      "adc_window": [
+        "cb87797fc6264ab22a0700aad0d931bac5629fe18fd07a0957867e09045f6743",
+        "6d9dcdfc62b1ef9697b70f2853c275660eb72ca2318ad1252a65be3eb81d3c8a",
+        "dccacaed9dc2490ea8e2005632d17c703ddef540ce8c41d4501f77db7706957a",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "87a6b33ec9f854dfed76fd9ca07bf13e67020c95b6ed61632e561f88fc433800",
+        "3cc765b70f14bb38d572a6cd4c8d04d3431c8d27a6a30e83a1d993b8cb5c5a0c",
+        "0b1b2df9e849805ae85328932c13ed42db72cd2db2316e16393cd6f60ebca8ac",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "c748df315c41055b3bef62c62fff9c8bac8a64166f37ce8caff1c05c1273dad5",
+        "e16cd4a52440485d490429c3d02803f5ce1d201dd1f3e1a572c646d4387dc0c8",
+        "eac6e5517fb419f4aa04d759ccf84a0d6da4388e28cd408ccd4c03dcc7f21372",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "d558859ad570335845bbbe29b04b3d66b6e44ae5127cb55d290ab1c925a06e82",
+        "bd7ed9f30d741f79fab5522e1a06d10615ab1ddf4681fe237b310e24e408e3b4",
+        "c2635e8b2347ac585ed5811f8024cd076a15852f8786e65879b8d8fa125401dc",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474CCU6": {
+      "adc_window": [
+        "05e3161f4871281f97bc02c559170aea35a4df37f7c420ccbbe28222bca6780e",
+        "0b7867f1e08c53c0653096580b4c477090b8c917576272880677392266475f15",
+        "c9b8e88103ddfcb2359e3cff338876392bfc1ebc6414856f37abf7ade189fab8",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "dffaa433a9e2f877fd8c96d18738c3e0cbf94ab6718699713406c2eebf9c6f12",
+        "d0e4dff8a1ccb3871972937ceb9a9f9f337775710743cfe8c037bba987d1b55b",
+        "0dfe0e550883a7df711495f081b3e7c71f19b0c0f9b4d63f8eb5fea86b40f715",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "bca82f184bbec79bf3543191400f880429c4f559f8a404150b461af0c893bb07",
+        "0e55a1147eaf6d8673b4305c565594185e6112f8e7f59acd0008481dc8d9403b",
+        "6bca975a0670b1aa5863ab9809cc7816f2e378cca42fdb39139314f3e4240c7e",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "15af7f903a5923f9c9bd714f57d074d7eedaf46708412be1e9d79a7222229008",
+        "5cffdd45f1d7561f43b916a4c2b39a534a436bb86330cccbab8b956e6e96c552",
+        "27491262acc53e0cc8a5d071a75d59eaa59862e73f2cbd7bef2bc899f30b92b3",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474CET6": {
+      "adc_window": [
+        "746cc80b2c0171b511d58365824651d38bdfde026dbc049ced96263ff9a9d442",
+        "706a46a68649e2e2ea88a16ebe34cfc6ad4007b980a3284d616b1c7b30bacc2d",
+        "87203478ad964a1d34fa0938e1c8c125a819d2367cfcc80fb01c384edba785fe",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "53e0b2ebe9199b44d9b1f2344f4b0d1d25116f1fa1a5261b366e09b6414916ed",
+        "858387e5224c7ee98c1deb1f4b3901fc2929e9f12f63195ff98516e62c60b78a",
+        "93e74f0a7db8119e9827fd59c52dfcbc8848004f797b33957a6df2c09570db97",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "34a26d42b5b480e0f67db3b8ba87627449c0012ebf813a97544e89671cf83326",
+        "5d36a3de37d23a1cdaf3e8500c1c3ee1218e6295a62eda3d81fc27e88ca12ae8",
+        "3d13038bf4c93ddf3aba8bf57349e2f2eaad22db23a8ffc57ff7a72bbc34435b",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "2f98a9e1ee2cbd661a8843437407895fc127c1a15ae9671b6a19bb0d3e56d74c",
+        "ff2c991e2778e9d001bb165b5ed6407af828eb3df05034ae178daabe0ea1523e",
+        "24f37b017f08fd6054a1590ade8bff06e628d09bcde4d85eb2c65879b1b80b03",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474CEU6": {
+      "adc_window": [
+        "dc4d459fc0bd86d624391606eee2abe869e329fca97aa093e9c65813d5185351",
+        "49c2aec35aa6b1355f92c40fe1bbaaf640fa04ffc5d9b75af480993d8ce46221",
+        "11f37efbca2549bc0ae8a0e5df55e9ddbd4de0364c14789466b603fca61b9083",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "7f295f1baadc0b2b1f62c6c364c53a081e4a09e62ab318518937377a9b98deef",
+        "1ea0295c037bccf3a0be8b5c139f26dafa815790b457e94146eba227a98bf4c1",
+        "c7f9f6d813c237003a40b61244d246e9e2cc517b7334f9a29f35a0ada98d993b",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "b9064c068ccd23207a876bb70da099647b56ee816dabd89799598fc0edb436f6",
+        "e631893fe21b30befb33b99190d216305236ad103d8d2266401aa74e0d5dccd2",
+        "e50292f5db35c2566a8600bb0a4a96616a2af1c87bcd2c66660094b921295d83",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "92ea265c56e1fad5c6b2631fdd8b1644ad567cdd1f0d010c18eb9e0aa8c5eaab",
+        "3c31fc7a57facd7d39cf23d2c773ab5d9ac40fc27f9baa4fe8b7cffa9aa03752",
+        "5f7cfd24e11596b0edbfed3dc5e0c24b368efe4ab6dde10a6ab84550a68991f3",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474MBT6": {
+      "adc_window": [
+        "9584f78657af67b6e81be2451fad36b3a84d23384cdf0c65f6dfae57e1c0fadd",
+        "13dc1f4fce02d56c05579174de74e862459df4fc3e9d91aabd881001e93c6f0e",
+        "3303818dac24799e6a9d30951de3911556dc0af444cfe4fea422d28c39f92781",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "77768e67df5d6a8b970c831f4216266acecfcb10efc594a92db3487edf07f0d0",
+        "bf46ce7604b0365890018e73c207e236b9712c703db5eae31612743308e3e56a",
+        "92598c75521d118aba1039a9be4e7d5ec7068c22e66c42066793becc95927f3b",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "a10fe41455f750f96f206f5c3a62effa6b220e4a3cc146f9820e79623b1ea63e",
+        "01d2b4659b414587c0d303b80be83bdb698d3b3d44319568b9aa55ef197d1382",
+        "f89734a79c8a2cff0e37bebe078a6fb67c0cc01771e33f311c502efd795eb890",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "573a71aa173057ea91e134e186e906a81ec5182e0ad33005ab26ac5f5da99663",
+        "f59495277d154de6f55187102e8eae35d4551b74878b915533f245209be1735d",
+        "d873a7063b3d6b6a4c6b0ba911e98b65f096b44c66b346e510fb09a88afd0c27",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474MCT6": {
+      "adc_window": [
+        "5f0b9b04e1aebbaf958e341254a61c829ce3acc65525cdfd7747773f41ddc5dd",
+        "11a83dfa11768150641c95b0257b79731d0a06b33a4e4c7c845b30fe6ca9bd2d",
+        "e702ab6605f2c7d383d98ad8c4d2edf188cd005ed9429120a0cc5a5cce47e621",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "2f12edafd988574580bd66871e89298551fad141d46a9d6e633e5bacd2947acf",
+        "2d125a3c9f9ff8e7266a668592e87f6e0c974c182febe040ef6a963af25e7088",
+        "97008c1155a480ee9c8ec1b1fb08a8eb9ae359a227d05bd60d8af4b2974dba52",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "36b44083d7bb37e3f6bd9b8a3ad5cb65f05bc5400f3a45a86edba43d6cba30e1",
+        "e2fa29b30573c2e0f696aa98f9d4aabc5d7e68f49106ee1382c0591bc711b1fc",
+        "a4110b69f91b5c1dcfe7050f208392ecd5eb9a5b9d712fba5e6dc968391139e9",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "4bf56246f830f65e829875a30dfe687968114eae850e39ffd0b6ff8c5f7ac2b2",
+        "8ddc9e64f2ea5e7682ab8f8a86360a51f5a2d762fdea842a5b2790db3d67817c",
+        "8be5544a7c1634fa25def2b93a738554be2da07626695f11231a43f624af59d5",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474MET6": {
+      "adc_window": [
+        "3da6597594583bb8c0e11b242c998449a369cf301e05509a180dff9fbb6d422c",
+        "f439a317ab8ca08024f7be63ea48f48b6d7e78e9e929ed7d1b0b7c39f48426e6",
+        "d08bf8ea972e12981524fb88d9ccbc22ffbc88e91408f3aaaef6954e7ef34062",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "f7f89a44f52335fc6ef84f3323bbc2e061cf603890ec0b230d78d1bd2bca8966",
+        "3bd035119701465114cf3b1551aa5aa9e95b5c83d437e3d6f9feed789c092bdf",
+        "2b43c1d2bb42bc19a0d7e83374512ffce961264730ece5ca5e89a8fe6871cd31",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "52ad41b646266d2be2202320739d3c01938269587b2fa6a99e872e49ca6f71c9",
+        "25701a6a4a5bc74c8cce458aaa24e644f01e0d410dfe3812ebaa6fe7b62507cd",
+        "8740f238e1d461bde34d4af7113bd20fdf5443b4940737d7189948b896ef0d49",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "d5120a5dcff93fec2111b4af8f9fff92dd94e87782f68f62462940e65d4347df",
+        "8a7970648b53680332e53e0784b10c92466c4e3b4aa320669ec1145709d50217",
+        "a1f040ebaae6babbc11f393a2ee2f40bcf2ddc7e86c507e03533b1cfa5628e53",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474QBT6": {
+      "adc_window": [
+        "21e301b494a6ed88a288a053aac6a70a06c1a83cf4c9a523521254dc134e7078",
+        "9fd8fe35ad1c674886814b0c7412d901332ae1b5f87ba52e43e77f11c98ab23c",
+        "b4cdb72f47f0104f4ac1a51f22315be4bd4dab7ad8a52e6d20c65c8fcad5e657",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "1ebfde0c7a175442bcaaf09e2cee8c3a10ddd2910d4442f821198611834cae29",
+        "fb659425a9cc7cf961ab841ca05c85012ac956bcfbaa4ce0a20c6a2e7f7bf636",
+        "453349cc67be1907aecc87fcd251c3265a918408ac0082b2ef243035da5bfb0b",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "eaa16b279e6227913ffff7ac62a828047fe2a409bbcbe3f829ac8ada96013f0e",
+        "dfc9984f7d0ac14d527ee86d918c18cb60cda84a3c109ada615c058506810929",
+        "d8d287cef902bdc4db320d87783f1930e664dd15c9d514a37c03acad2d125c0a",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "e313a3a9f422bcf58ed333e3141b6a60d23c1971f32810f70c8267de958f0dd6",
+        "122b9fd0875cb8a1fe88fef1af7c51a8843e9cb10749bbf91ee3a244745012e0",
+        "580c74dd4bdac62f4ec97faa405876d1d10fabf77504ce3820eef8ec5bd44331",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474QCT6": {
+      "adc_window": [
+        "dbb6ca48c467303ed7c54ef8d4ae1c97543e1751c1d6e9f77d302bddd3020852",
+        "0c0c051b668bc4bf453b3d437bef2c6bd5aa257b98c5c30956b460e30679b9d8",
+        "1458f50667f52b80e1988fbf97a606b12765c4a4a7da4bd989e5d631990f0805",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "1c0a813ac5b7ba5140640963ae2a8d09f236c3c7fb84c0727e6da9bf0c038be7",
+        "3af617bd7a007d53a4102498d5858f2ed5f714bbe322c24979fbeabef199edf1",
+        "e1f4b10c82af04dff99abe13daefe580c0e64a7b807cfd0f7bf693fef7b7860f",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "c212501c79e5e3b2cad2f82f8c7615dd6c637bdef0367dad6029dd79fe6cadb4",
+        "d1a4b5ecd3a49cca556143461ae9ec493d7bf0be18318408b16f359354085238",
+        "344e905d25fbc72b643640fd5ff9bfcd0abc1875226bfd1a97520170c16dac93",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "b9cbcaf2254e88a20a445a8cb69acbd71114fa5980486c25d2f44699b758d1b1",
+        "c18c51de561de5cf703fdbd6d8f485d2345993d6cbacf2afa130d31f834305ea",
+        "56687ac3b6db77fdc1da50684df401908b7a9a0044e9e5b4a31bb9bf60fc6204",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474QET6": {
+      "adc_window": [
+        "583e16e48ffba08174e777e4026daf001b8422d594ae752da27b3dd9b569595d",
+        "5be7e3974ef4c7796bd8a29c530084f4f427a127d2821bdd83e2d3927d0c84e1",
+        "d8f23fc9ccca4af768e99c869a67668f25e12e61f7daf95560e3b2aa0b71781e",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "b6652b3c057fcfa380372813a8871187dba14eef96bfe8d26e3f474e3897aa7e",
+        "af70e765a801c13363b0f42c3bdf758abfb894a1b3096ec3d7d6ee51faec3a4a",
+        "2587d7e62c284345ea1c17dba7984a8e3d3874166127ad38cb11d2383a6a04d0",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "1a898d4594c959ccca3e5c0bb9800ec11ae666f163593e95a0c3e7803aad6cde",
+        "15db71c4bc46a64c1b9d5c2d1ec9871d2a4894c2fd5139391b998808817b5c2f",
+        "d07489dad712a0fb5b1a3b51fe14c3c94759072ae24d2d23e8e30c9f0deabc3e",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "0492e396bba04f09e6a14ae14229007026edc0cf836229eb6316505d366e8a9e",
+        "159a4df95c88e25f7767903d06b8921c6bed1dec3f6c7e5574e042ae4a458014",
+        "c329b847e47f3247eb399011a7d49e7d39063e8a61dbd21157ff8c8d3c2c1f05",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474RBT6": {
+      "adc_window": [
+        "4871805b00d91cd62d60e18a730b296c2db6cf2a8099ff44b631c4ba9a47dba9",
+        "eaa043d5786d16ece16fd8051db6d36e5ddd280f2eec368b78e958575f23289a",
+        "5afd850a735dc71fb2606ddc14be3d83f6994d9687a1b724be3a7572f5e3bcda",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "7cddda56f23c4e01073c5cefa15e4126913e0245bc08e2b0377d84c95f794247",
+        "a4c70309a63463d4a150b8a8e0bd694ff5240484623174ea8de6f54e3a325113",
+        "bdf03d9001bcb70e72a142e188bfc8ca25362564927cb2fd8e13abbc1c5fdd5d",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "021123aec47dd73859c1ed26d36624a0589d026705b8d782f1733ee947f63253",
+        "8a28fab9cd54cbe9ed179ccfabe1e1f0e95743bde6970d830d1f608e1b1ff9d5",
+        "b164ea726ea6bcdf4c46e6b535ad2c4c212db3b9f9a0846d04ff552e3e20e5fb",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "b8d8f2da7cf20afb5e5a16f6b5f73879d1c4aa4eda5e2a21c811e730fb6424bb",
+        "a18090d0f883f891d75fb55e1c73c3afe767423992a9fb9c013d24e8c18b2d78",
+        "72aa9ba3d2db93de8e3f8d6308031326ce301a6f44bcdfb8fb09df7c6a6fa1ba",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474RCT6": {
+      "adc_window": [
+        "ec55d7811d8411e3ae98c38d9b2d35899920d627e111484c4d45f4984b2d0c34",
+        "d9f94ea0c2a12f79e06ccdfbba8d543b680ebe9fcaeb734e6c8e20937d5cbf33",
+        "fbbcb94ae23949ae35e63fe9249d2058f8f9c1b2d3e6158f419b68955b923d91",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "aeb3762449bef1c28200a80e46dcd4cc1b69aab422e3e2fd1569d9b95e93f70a",
+        "c9695c7be0aa1f04ba1c434172005e54d9d85e03b6651ccb2bbf89b82fb6af53",
+        "29ced157fed347c9a3e11e9e11140104c6fd57b12744548e8b2f9c84c7aab697",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "68da3fbe2e444561526f8e8464870c4f2e8b4d97d650450af7ca0387121a7df5",
+        "f5ad697cf5a843cb4ee909a9710303c722d8fcc074cc858008a8b29dfce719b1",
+        "98440b34c741038ae62fbb9842a32931abcb36873f5922fbcfad733f293e7882",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "7ad5e699e375cb0f097cc261017b5c8b4082387117f771b0eada0ebce712ac72",
+        "52983ed25b4455f1c97661147b9ef89241c337400ebe7b830d4af92789f02367",
+        "38f88b1f342bf4aae4dfb036497bb42cb5b6ebc130832ed2c462f028aa473fa5",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474RET6": {
+      "adc_window": [
+        "34ec0980b257ef70ad5783e0476c006e929101caed7a630f15fbdc0cf787a74f",
+        "88835d7fdb12b5d0217d7ffc72cfa3d04f6955345c9b7e3031d04071380785bd",
+        "cbf22ce02591009decb2f8c3238dd745c8fefb83d59a9d0635db303067dee68d",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "cc971223491ae4159d9936335879e6e635343bff8bd37cf64a127d2f2e522304",
+        "4816b3416f73247cc2fa0ae084acb8de5b66bef313efd27911fb5ca3260aeeae",
+        "8cdfc0da6fba16b3bfcb89deffef71b7a354510135e6a19b9134f3ba967b1dcd",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "02ca24a5d5e844e817cdd8d8df0424beb8e3a0921c2b2346177a1a46c03f023c",
+        "9721a06466ecf47468a54e7f4c11486b550a8364cfbfd27f35d25fba463a1327",
+        "bc400ee06bd146ff40ea71fa035bc41300eed781fc3ff26dcf3f05b83a8fb64e",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "a0a488cd0ae9f091b9686846b4a97971660d5d92dba96e745145ec9541d7cb88",
+        "83fbb9787e22ddcdb925415d6ef5136d66ba9394682013ba18ec6c4cbc39188d",
+        "3cfe77609a277c92363b9d476a2158403545d3b1de3687930bb4fbbac619ebc7",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474VBT6": {
+      "adc_window": [
+        "ad3aac5eaffc66f16b0f92b48996559b1d8311f332db652d4a80954fa72492da",
+        "8dfa56244233568225ad3cb001d163141df835ad7fd02dbca5347b621a546126",
+        "28e4610aff4e63e85189797d21434afbd34188bc7a9a56fe8f378e4900190dd3",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "506cc41451aab10ac76caab4057a40afbf1278ef2b880cb22a7779ad012adece",
+        "90c4a22ee9fe199f9b4e161b126063f8ba601d12280c1fc9a3732500c8ff4814",
+        "a885acb9a7c8d5dc807882b0218b8d51b69c9affb4a85ecab08faf194fb01e98",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "40f89afedbc7eddf47c88aadcc97e9051e8278fab286459bfe55c248875ef6a5",
+        "d174724ea79c33660dafb71738d3cdcce2ce0c6d7a6273ebfa41d3a3ce4f6b41",
+        "7fbcc4ac9cd96df9b062ab726ef2ab65a5f073e5b62638bb952f36ee77ddf2cb",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "c407a6b08ef9b4a980511482e59d2aa782539678f996559177ef7083e3722ed8",
+        "3a0d91fe58ea5513efcf5fab6764c323baf3cb9bac20f79bbfd70b6ea5dfae08",
+        "21586d4ee45acc0faf1f2a59f3af95011c9a6b66b1035bcf70df94db7890189e",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474VCT6": {
+      "adc_window": [
+        "73598b6e3c8656b198cda03bfe0e88534e1cf599e1779d80ea37bfbb4bc5195a",
+        "1089c8c4e31964a5302ea2252c99e1fda13d50f1c5950c566438a209b76670f0",
+        "d1c4609a14c999c1bdf1c70d7480228caac3292556971eb2dd38d4298a13ca63",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "a524b52aec20ab859aaac0845eaa054a4dd6f7cf88491edc08f575a3439073ec",
+        "461ce0ab7621710d85ffad193258a2e642dc50c3faaa0dd8ab5713774db0898b",
+        "2cda00cd1059a69e93d610c215317e7df6d4a75115f2405eba7897f6187d01b7",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "a7adee6f6901aa20ceac31cb29c01ea72d999a4b976499f028c2e5fe6519a8e5",
+        "2d0b49067b1d0b65926118db98e16a4051b047ea53c78599ef124043a102a7c3",
+        "92233022f8eedc9067e7a0bf12193f7e5effbc0c2469d058b869f1d66f131ebe",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "6ed26183c1851882562c67b4491fb8c801461871cba2f772f89c234a15522e96",
+        "d8f18a66b6722119f3dc70d8e05dc75b2740aff6176766f11ff36a6effb37133",
+        "8788f089c4cf1d446e06896c7e0ec360acb57cfd6409a672fb3eca760703ab5c",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G474VET6": {
+      "adc_window": [
+        "19bca3d10c4300c19b636b4cd45cd05025a855e7ba9f5941971b524ac799b791",
+        "8fb086e0f5ceedd9641412068393d281cc9484b9acbf42eeaa0aea20f5981d08",
+        "fd7c6d44a8b9c97b21ffd1644ab087dd52717a6bf775bd2afe7d26aa15e8d3d8",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "ce8514d65a0cb2273828d979c698fc080a649db363c8e4c3fceb3f82d2596efa",
+        "ce17e3a84990893a6d4f292ceaeae8ebaee70d5d2d27b9b4ee3cd64b09b408ff",
+        "4212213ff9b36a54a95133ff3bfcd54fef1676bc62d8e3bd88ebe695b26d87de",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "705bfecf908f5b17cc384e314dd0e305d0f355e0b3bf770590c22c0077b300e6",
+        "47f713a5548c80248c482a34df1fd42137ba466b4e802c7bcff82cd6e5e94c59",
+        "2b31e45f2b1232deeaf07f393c82c61bd9f1569778cd10a7b4ae5772f08ed7b0",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "01f0db49397b52fcbc5a9349005af63298acb518bbbe7ac5169c5b23660aea21",
+        "f1946cd6a291318820942e07d0211e1f19c546de8510f292a4711a9f613705f8",
+        "d265e8a468b33e1750b29bbae7319dceb01b9b09265a6357fed0f11413ddb705",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G483CET6": {
+      "adc_window": [
+        "d6f56152288f76b7eb0a5e675b4a16a042a34223177f574807e4a90feada347a",
+        "031215b52633807f8cfc7e7ca9fafbb201e69ee12d9516c4051db4d95fb97e47",
+        "fd3650425e5f6202260ad55a67b386897bc8752a72b8cbf1cbbc66a724ddc93c",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "4e95150955878c3cfa790cd8c92a5948659433c76c677b31051ece97fe3bb200",
+        "ff887be251df3a96671b99a5eba50e17198dcff6e1d16fe16201327ac4ef8095",
+        "ec8f0e83984609710a9e08d639a4646435aec176145c70d532a3dcc4b2cd76f3",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "4b071e9ae6ffe7bc4e0f67b8e6c80bb0d7a1bbb24cc5d832f4fb381eab93e765",
+        "20e4603a77898d11677ee3f2e98667d43ea11036db51293743040c3e5d5550c2",
+        "a85cb169e41002654bedd4d7a405ef9c0579c85d553cbe8aefd0ec95bddd9be4",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "74c7557bcc1ff2db1b7a01af40c1260f293ec69fd524dfe27570d8423bdb34ff",
+        "4a578636d26aad83d008ff78fcd76a5f997a74604dbf988ca845b7c8c6477633",
+        "53f57ff8b187e94594c28a945742ea045b0e40b06610b6d2df622458189d88de",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G483CEU6": {
+      "adc_window": [
+        "9343c77211c248bb7576edd6382d4506cc560f120b6b7eb97b44f23acd73d8a2",
+        "72ae371ffe0d6bb2f7839e8a1b0e7f595e088e6a7ed338038f6648164c3df93f",
+        "13b0a05e70f0f0861c9edbd674f5b28e29e4ee8bcc0074ebb147f95ea29351ac",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "e8f139813bcd0cf0c3a524eea62813c8e08f042da3dde54393a3d3044df91a1a",
+        "8ed6c4b0a42f18ed4d7dbe38a1a23da7817b57d4070899b5584586cf3f8a3409",
+        "e0f77156de631dd7809d9d9ee25f118e344c4c5c669c9f736f1808c2f42d9888",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "c3ae3730e28a84d02ad8da6cd0210fc0d45b33e8d32808525f8bc50e1b1d6e8e",
+        "05473bd997f101bd8a403eaf0abf3c66b72c3782850a594acf8c06b0c6b48c3e",
+        "b30c59914b64f02caba4715bc30a10e757eba48e1e7d0a980616a8c175dadf21",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "1c8aa69617308b821e23a618505434b49929ec3190b375c86e3180840161f859",
+        "8b1ab883d25e7319c072037ebd98a9a98c4579fdd6c02904b713f117c74e2305",
+        "6be0fa42ce64e316280d26d662266e13fde2e69d031ce5e271d65768b9d2c7e8",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G483MET6": {
+      "adc_window": [
+        "de98ef7e38d0de2ba077cb2e0e9888358b8b534923177afd7d390d8bf9df9114",
+        "8569ef22bd57be0045739d4435f3c6e75363f531bb4af59cc736d4e635b05c6b",
+        "6c7d82909cd4439660e5e38a01cc6ca1cf5947cddf10307d2cf15572ab9151eb",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "d1496b287d3b82750e295310d6b4aa7a7297a91f31997e55b0fe2134560a81b7",
+        "c2ff47f528c5de6157832cd9bb876c1074f9e12d26bd8c460de2d65e30a7057d",
+        "e21cf9234bb5982887b1ac504fb11ffdf190d3484c1b4457312751e85e28dd5c",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "141d4505d616c1f9546530006019b2a761bf07abb5af294ec4377d52b9e61ba4",
+        "dc1dc32b53931c9d2a622cab863375d01e30996c07d302daea1ca17d0da8a492",
+        "2d7aaa1e1f5b5fdbaa4d7be0f398920fa8f49199920237ff34f65491a8187d22",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "25825c08cff1cb826ae27f8e6b0ad49d8dd0a0a01b0472ac56120ed3a46696a7",
+        "5b1b611c7c401f0a09317121788d5e8b038e5c92a63b1388e6d87881f7843b5e",
+        "a87dd04c884fa86425d0b6ae7dc970c09ee49bbf1276e798bb4e3a44c3655075",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G483QET6": {
+      "adc_window": [
+        "3a00439d2dda342c98df241e22bbf1edb275744dc9face35867bfa0d9368a6a8",
+        "fe36685d85486c89d73ec93cf212c1d0c3769f06855b961718a7daf2729c7378",
+        "d7135157b101c1872051db654fda1be04f4f04d89e9c4593470004a465eaacb6",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "8edb4c37cda537090f223a22b1e08d9a4caac568c0dd54af5851333edbd00f4e",
+        "bd0baa3b696ea928ce0cc30b973194bc7c4cab66b66bfe79ef091d6c0c8f9723",
+        "ff78cd48e8241719fef1d1a9f5e4517849294852296dbfa0a2332547098f46ca",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "6be1eaf79aea0a0731aa7548a1d6c85515037f56818a494e56c378a0f08c709f",
+        "aa00646f16626e10ec37a55f89bd97602a566fbfdd30e7e9e1e2352d7400d3f9",
+        "db826830551e3582012cc8f5ddc6404fef293b31baddbe8001848e0d8b9fbd9a",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "54a7fd4ead28f75946e6aff4458ca1bb9e2729a3ac7074b82c624ef07ddeadd7",
+        "377f947b7181fd87b10661fe67a9864fb1e390ffd3c2ee00771df81ebb5bb419",
+        "2f07cedf1619aab2025178276bc1da3f32790318bfe07f0295f19578e4829a1a",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G483RET6": {
+      "adc_window": [
+        "27d1196629a1a83527e9580d0bfc3edefc9a2c95946f4095fd5b6e4b095570c7",
+        "af5c15222ab21f9eb87e6f05b5faf55c011cba40ec0d0366ffeddb97d8cfa93f",
+        "ac82a9475acfc1fdded89d5a13bbbd7fa8930678e4ceacbbef223932388b9018",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "ae3c7ada5cb76ead6e8b06fbbe192bef01ddb558caef3d4ab18f53c64576e979",
+        "73d79333c28028594741214c7f4a9e2c8c48775bd53089549a60a61154d1dbb3",
+        "c07f11f086f2aaf71a8c5f09ed7498d29aa759b6fd013282670cdbec7ea8eab1",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "6f5c86076ed2f6b18ad15b873bad280131f7de9f7c4232b8d5236aaa0c42c946",
+        "483afe83ff609346985079c1c08cad5c2a9fb0c1edc32c721f80dca55886bb77",
+        "23174ecabc3733b204bd026ce16c76696aa91260d00182048010695217d929a4",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "31bb9e596a6c5a53b2b404cf976c1cba58ec61f2a9d5d4337825ec12a029d7e6",
+        "7cd79fd5d28958cc36e924392d7300049894c0807d1f70b9459103631d6953c2",
+        "f7f8ab5020bf70051f0577d0c681874fe347d3c94d1773d6115b5dadfd5c6ba8",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G483VET6": {
+      "adc_window": [
+        "5a03406b60f200a828a4280af166405ab1b9e3091361a2759d87593b7416ff70",
+        "3023d0af26c1b9865c9ea151753e40d57a30c76874ac8100bffb4a446fc6fe44",
+        "3063b72412a1554046203060b69fe075d46ced636268b6913dd4e3b66978abf9",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "745e199c1d7b762c86285a1f220f00149ac8b202176be33177e059e7836de530",
+        "5260efe026dd953f1053d82021a44d787ac2782c9c5626b78ee9b1a1729ae01e",
+        "09389f07f09dcfa6fe2e2a7ae14d71226634ced8057b4538536fc050a875eff6",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "622c8786f3ffed4352fa693bd4e88e1480ffa3d2786ac2154c01fb67ed728407",
+        "8ce707f939d3253b35bd10673afb67f4f566b88baf9b187a399c9f93bb34bb94",
+        "4f5b334f01c4f18829f1f3d96183d243105e83b49b26fb94b1bd26709ac443a4",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "85ce55e65f7438ee792f7d98ec7ae393842513b1b3ced4b8ec6eff5609551c84",
+        "03d9fa528e0e19986047a2f04a9ec903cdf7fc4719ae6b23e8681633f51a22eb",
+        "4ca5c495b475d2d2f581a9e1744df32bb3839c50c7e8a7012954eb6f0f195d24",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G484CET6": {
+      "adc_window": [
+        "cd4ac8143fca1d3036e862696fbfc9ae51e18d68c19baa44c21878f93c97d805",
+        "4d83919cf7b30a920c0c1b2cfebf5a8f86c6e4eb6427be3a14a8da1b15826856",
+        "82fd693c3ad54df4986cddfdf36d7a11430b4c07612d005a0cc1c62caf3cc1a0",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "3bb40c0e046ed226eef01e9194e3ae17d47c73313d61baab5455889788011333",
+        "f2b90601808dca50dfe6a8eb58a1953d023dc738777d9cb86191e803d54179b7",
+        "fa06c5f2472e9d2e9a990da295fee83d38d299fc977f5c6df54f7b7cd137d0ec",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "9c4396b1f568910ca3587abf1d23a2f31e2c4544e4be3867d4f61601c2517d49",
+        "911f408292a3d44dbba021ef75cad881c54b62b61591b60b0f4297d4fa9d6d6a",
+        "eadb2587472753998ccb20b2a9d000503dbd2b254cd965ecd5e94f5ae06a2a01",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "652b9a1eafcb6b2ae5e2616661beeba23a7e7d1fbee08d33f59521105ba2407a",
+        "6bae26b99542aaa6627a7ae9de7b6d641a4e01fdc0e4c9a922528838f6559cb4",
+        "014edd03ed25e74aa62debb5ce68bdab9487b0673e58bf2b6f5b34678a4c85da",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G484CEU6": {
+      "adc_window": [
+        "54ab04db3e35bf01b4f1c0d1f18693fc1d0595660cb2c4dd93374d79aa3bc6da",
+        "ee95f18dc18445aa4a88e49fe75fa326d7185489f955214e4d1b068c5cf3758f",
+        "6c3e5300e7835dafd172889b6974c9f6ccc8c14ae32f5ff2d331901ba6217ec0",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "e5bd0b86097539d996c2e447c934d659226116dea3f7467e398ce5495108e85e",
+        "18d4f0d6b47c5b8e88a48d5f0988eae0ed1944d65b382016d19e258344e5385a",
+        "68b3c7fc5225b0e046eda95ffbc628ba98bd5d02f643a793e381f4d9b4fad240",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "856d07bf4d69f435618dde5115ddb7f67f9a27d9e33070bc27d95d575278a3c6",
+        "8e6da02d321cf3051b7fd2084991ac24646aef83bb02bba0fe20eb9eebe04943",
+        "d448a7804206168cecb0d76b941c63a8651c475b9ef80fe57186a008971653c9",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "9cf0c0357b6d47d61dcb0f0a76fe81c1048a16fb74b1c20feaf9d4fcdc748392",
+        "0496c42d2dcea1e28ba96a672ab374208708e14c205748c76a165054d65af05e",
+        "b830bd4a6c8a32f9f09b961617a3445e6c0265438dd9b2a7a72286375a2f4ba9",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G484MET6": {
+      "adc_window": [
+        "291ef97bdeb60b925b7ad3e14e8b6b4d43b73bcf979a3fdd02f057d5fb75d1a0",
+        "e4c61ca96f666994199a0c057da384cc19edf2345c219322a7273916f5d3cd49",
+        "5b293ef7150faf4af4dd239c51e81e235773a8dda2dd2fc335620d58e0260957",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "4df1a7dbc310da6b3c2a91d5e26c6f500343d05a3109af11d516fc37d11c1d40",
+        "221f1693a7429edf3e2e86312aeba8f4cf41c9d19397ca0172f458d15a3ddcdd",
+        "611a198742150e4809fbbdbebf5e2b087ef820a13b1e19c03a6e1776ee6bed1e",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "63085c0f51f0aa61a6d6b9749826bdc055ffc0d91e1a6225f51e1450c36f612a",
+        "5092451b8b01df903eaa29e3bea550a9a58c0de594f1bd474046a164e8e27055",
+        "925b80c8083ff23e7c64a29ecf54efe75c8b568ebbca47276d5018a9da8b0e6b",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "81bc730fbcf37e9374653a7552ecfb8250662ff7fec24948bc0c86ed1a94b29d",
+        "9e729f505b9fdb00722325890c593ed650293b11c013448a18247306ac185ad0",
+        "15a4772da40411b9b14ec93d6ea951e84c75ddec02516e63ff42ef7e7ad6a1df",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G484QET6": {
+      "adc_window": [
+        "55988d9a3f5a8e9b2190882e40bf2e62f579550e89028250c4828a5cdcc47cbf",
+        "6748032b601357104b9daba6956803bc593410245bc29654c1b00b9ee4440e0d",
+        "98a9dc9ea32778892ac61092b2eb2987cbc74536e5718c8b5057b04293eb6e90",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "5c91ae4c76dd65270ac7882e36eb6adc3611341682f7b3214f929c19fec354b6",
+        "1deabd8a9785d9d3415bf5b065733272e3fdd3b5fdde9618da518f5ed055affe",
+        "291a37f0b5ee6be0915a77915bd3ba88ad0ae9cf3bbc98bc70a37210588346b6",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "0a772ae13e799aff83516350562c0bde8d2e973d8d000abbb625128ff199c3eb",
+        "932d2d15d570418bdb990e8d0e1d5af20f050e00bcf08e9ff39f474e48826445",
+        "6832967050c2b96c631e283891ed97b30385ddd78633594a9a2769c2952fb697",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "84303b298cfe880aea35e6eaaef7d06de3a191da3d516a8798634e1152864333",
+        "c320e3522daeb68e954315b129430507eacc0911c50732679fdb05d37a4d5e02",
+        "0dafa12b22972b8572f593c45e2e62136f622df99c820a7e6a3d76003c0479e7",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G484RET6": {
+      "adc_window": [
+        "4a5dcce05de94737e28e19ee9033256db70889828ab6a84ae2bf85cf8258a124",
+        "0b7cb147815c4f1d68575579c3a436f0b83c067767e3bba5fc564c743c43db6d",
+        "9b26a314cab7624848909ee58ae10387273a11ca15be01f5b1816035f2a58556",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "9fd32c3504b7c8be94fc64993849d20c6c3d8902f768dab51e55b4ba53c94dbd",
+        "5e1b8680ef504b0940d229882ea6a91ebd44c6c71755c1e04399313c6cd713e0",
+        "5648702780af675b511f0d06b7fea4cde014995a5fe26bb7eb0e4ab2e7196f8f",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "4293af126f9ad3d5f336895766842df21916f8bfdd77de7304cfbf29cbf08825",
+        "2e0fc8bc07ce8c80e4528225c15aa22ebc56de6cb4e5497cdb8ae4f73be2feb6",
+        "4667f0981bc1c239f01e9afed0f2d7e29f43b662a636f9d8861996258cc09775",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "27a71d0b7755f8a1f351c122836e5983f8b0e8b0cf33f05ba7f5387a5eeed9ed",
+        "9bca1d785c591df4d1fbcbef74b8c221a7f3040314d22f52e050c078a47e99de",
+        "6b51ddb371137b8f35b1c2cc1bad5fd8f5abfe4d03012f00e4c7512c3b484ec3",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32G484VET6": {
+      "adc_window": [
+        "e4a24eea9e174bad32beb8dcc47e4b05e061950f0e2064aee33f6c119fca7b10",
+        "3a86374fb187ddf65794453730a07b4ab8ed09f67356b7e421b2dfe8677b06cc",
+        "08da0bc8398a6dc339ee7d418e71ad0e2e18f7c30ce7087cb3d6a302a9515413",
+        "7d34eb55935e7eed3d8650a58a1b0d144a2552e8b4da70b5609c59e0ef50b1b0"
+      ],
+      "device": [
+        "0c02507ecbb1d01f4e6f4a8d1bcab1a880da58a154c9ebb5a7e16198909b8f63",
+        "530aa1339c9aea04e3d984379b99d6076db83e44a273c8eec036aed7e9563f9c",
+        "418d9e73586dfdd28dddb00e3b5febe3ce39cae358546169f8c5d6e71faa3f17",
+        "dd26d258890302119de983ccc4c74cf047965d95a1c08998e1b155baae2b6942"
+      ],
+      "dma_recovery": [
+        "685e0f9a463db139ebec9d4ff0a7d87c874cfc874ea3a6f97c6aaa5744fc56e4",
+        "be5897264d7ab89b91d353bbe7b20ec87ae1f933cf106abe5161007fa0510fc3",
+        "32c0a19de09eac265d1d6c20f5bddb12d8b707ef88c666571d3b7474ad2bb893",
+        "5d773ce662f481df5f3e5c31185b2047a1e208cbef1fc3e1c967dd7f10e818b9"
+      ],
+      "stepped": [
+        "f88914d1325a0c46ba76d11d4898a2776c9c80bc7a060c11205c76cd6283f9e4",
+        "d92354a9ee1e62486f35151d6c6cbfe2bdba10f619a6df4c36517828d30c6458",
+        "32985b6d8e84d4d8b6cb1d31a0a187d6d41cf946a19888e194c619cb5e112aa1",
+        "eb5a6f8aa466f4ded3c709ed9a9d6ea6ee1f8a9eaa2ed4933f81408825c117aa"
+      ]
+    },
+    "STM32H743BGT6": {
+      "adc_window": [
+        "a0654fefc52ebc32e41d8e71ebfec428dc6517168a14d4634a1fc7f114fed32c",
+        "0bc9920729b1e4a07924e076f5722950a3b243827d16cb5148a8bd1ec040de30",
+        "c07620f019aa6d5e7ce2407556e28661f27e822baebcb00d92b542f7d3d798d7",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "f2e4b8b6389e285f57686c16c422614ad0a4f92a566843f95629ec30a509ccec",
+        "496edc3db736e7c6354241a881554beffc46ab0eff942f9a79e260b615a7f01e",
+        "5939ecceb677ab2718f999b57ccda589d179e4bdf7c3da1b879da3e2a5912cd1",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "595e8c6d26c13245f6e8e1f33fb9581e65b0fd6500f0c126649f2afe09924fbb",
+        "f6d646cd8a8a23b9c9148b96a538e335d7c44c9e320a67af0aefc9ebc6933dc6",
+        "df8bc80987cb6d5d360625fc8ce0205c5cd7145e5aa473111bda2cbecb624df6",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "c3efb4142e1166157909d329749e60977117ad27bcda912336c6141488eb9c46",
+        "a90e02d238d3948527ef0ad6f52605dea5019c371378dcd7e8f8f69dface24a8",
+        "e163656011b5f8c2d3767155afa530e1a90e337ab5d03334d4d516f22aad50c7",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743BIT6": {
+      "adc_window": [
+        "f7177d0293d593d96065ae10a46e3988b43ed94f20853f63c2b7a08a8a2974f7",
+        "d576237b49c60a46e8d026d4d0e51b152e8aeeb70f450e492219ac83e40e943a",
+        "90ac6378502b3210baa907d3f41ea8684ae62d1729a667a8832ffcbccb824d8a",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "2984497bb59cacbd34c151991f76e738fac8645748b202f0a477209e00bacd53",
+        "2aa2e92820a93738805a1f517abea64f87d4fd303f28ad81ee0220621891cd50",
+        "a0acb7dd8cd373d5f5259a4da09bcea8b7bf26ef21ff00a0e5a8ba5604fef2f2",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "141f5463c92d8e87d64211792eed3a2857b33b4c7a436af16a42e24c41c6d5b9",
+        "8c5a32c2cab247970152fd73f7c0a2010858cddb95f96df46f861a49acebd91a",
+        "73c9802e32c20e7f950d61a1f8bcb87a8a7d59554c81e63e2a3352a60089f8ba",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "6f6e3554f9e55d1c7ae1df2719f8ee128f35aa7d1c7bca238d76a7a97dad21fb",
+        "d79ca53b7c058ea2060ec4fbcc6fec60a060fcde488572e7cb2d7bd018fbb9bd",
+        "a9501960bf943df0e6bb420c3839ee121fd7c5010b2486b4d2d933c08e764619",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743IGT6": {
+      "adc_window": [
+        "2a388f03bb2ae3b262d03e16406cead70b30e24a1d8dd9c59edcf7791872ccb0",
+        "fcab45689a515430ecdc56d7a65d9f84ab3163c7eba0e1f7d620cab9ce5aa059",
+        "55210753cccd4a7dfc71927b59ef720acd05b22ce77b5121364c89cfb4b89b6d",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "9acd5531f2d1cfc6dedd0705de6dc4873b0e8a6915ef661ad2f2df7252be02d2",
+        "f0e2803964f12c6b15f020d2701996d79f98de72206b04475a25393f73b2acd8",
+        "eed8ccb6bcb3c14d136b13fc9b9635614099c8a23691b27912b602734a82a555",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "cbfa7a770f7026a46d5c3343e8c95c4da28f21cb02de19b7f01a26918da4392e",
+        "38448580ecaffd3e3b11f38d0ed8a2fd4d7f8ab21f6d4aebe52446b6adc16a36",
+        "5b8ff661499e849ccc6070f9b873c523fda61434209f29aa921be8b3571d2144",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "41491b40af9f9add48374cd9e5a6b67dd22211e1f76c8393569857ad269f744a",
+        "36395beb1f5e23a007e721a0ced5814e1f17f9356123c680ad8e2c73f9c3b296",
+        "568022a868f6bdf377cbf1f77fe9f695c6371dbd94018d7c96066c78934c1783",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743IIT6": {
+      "adc_window": [
+        "cc2674fc1167a350df7717ab5ec0371d19f3235c82c2c10176e34f977e5d2214",
+        "5855a0b2b271b461765c5939f3078b7ade27081af46ff6827b4ef11441b60662",
+        "b05633737fd60262d6d8cb0eb6e490a80a09d70ef41c5a43b408c9d929ca068c",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "fcf2add5369838307f364dbd366a75d604d3656cc2ec08e008b666667ffbeec3",
+        "9d32c512578dadd262c07539a782bd23f7b391314517cb44d50f5263da61f4a9",
+        "764ab3657ca3d2cbdd02aaaed79f8afb01374028a1539716115ea741a5016848",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "603fae9b7f4f135ff266a73b5596b883b404e1cefd804a19e30aeb601031c03c",
+        "5313fe6fd5b62f9860e910c597f09eedf24ba82e2c5959690a74d50f2b674f93",
+        "4e816c640ca67fae3f1faf1b01721074e6b401b7ade9e2aecc934a5c535913be",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "417f10dd8d80ef4467e3943c5a7e4b4b78fefdaf521451309c2ff3e614fe32d0",
+        "0f7666f016fb3dc1509a27f49d57b82d05233224cb2f10e9126eaa7b2ec61ca0",
+        "533346238700af5ad7828df8a6e1da726ad1e475425bb64e4681c31bde3e99c5",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743VGT6": {
+      "adc_window": [
+        "962fb536cd534f0e2c48ce441e4dd958df8c1ce4333f795ce9566e3b17a5e2c5",
+        "98259d69bae75fdadccdb969e8fbcadbcdbdee2118f10827bc3aa9f8695a78a5",
+        "5880f4ccb0bfb110f253bf9f70a4147f07b4ddc88aeda6e3b5f6bc5eab88d41c",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "91bef4c405e9ff87ede34238f6fa3b118cd96191323abe7e47477e352386b1ab",
+        "b27cc1bd3e1f1d22c68bfc47aaa0b99a9c391a06086c481300a15042c7ade112",
+        "e644d050f9082818af69246a24ea9b4e0c08cbbb78c82232e8fa8439c826e0ee",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "eeb3534b40b574d47542df4863493c3d8a34dc57ed236f40aa686acda1ea6733",
+        "e7e2d888ac59ba8d4e9673c2ce381e20df6dc5d3023b90bd2fbd67dcb62c6650",
+        "57bc76ac4d597535471789f95bbf3d927a1f17dca1e59a233e4ddafbc8dd8e9a",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "c9c9bc5d8f910a2782cb4c9b2391b9f7ced68bc9a4a18850f1d16e19db0c5fec",
+        "26ff9396d29b19a979cfb79e7374eb9775e05234281491afe8d55611e9566423",
+        "546be0d577ac512e246112aafa051490ba0d4dce149e7e286dbf490b726764bc",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743VIT6": {
+      "adc_window": [
+        "fc5146956d7e68329c366a8b969bab98ab0b3793b9371af465164ef417df40f5",
+        "6717d452d605ced3d611703d62cf865e3788dc46ac05825d9d62b9d447ff1fc0",
+        "7ae68ad04f83700b39797f804150997a8f16a091835f1d8f904cd06846f85cd5",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "4159599bf94018287fb18adfdccbc796a986ea7517a5d452388bfc2e54758717",
+        "d4d987a1187f5bf272b69923bf4849b4c6aa6f7708c06f07972e6c4778548fc7",
+        "53c23695bd6a4f3ca3c69f792c9bc5912dbe7d007644a45ed77fc0eea8a435bd",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "448ddd375e042e306dcae6c6cc5fbd5d07a1ed932915adab1228ed9ce339612b",
+        "16227c0581441be508a4b9e21798091aa7cca338d8b3e8fc27cedbf5fa74c8d8",
+        "f22c31cb37c012b0b367bf4912fefc6a164ba1a5aa371a3f30383d0cea32dc65",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "e8921dc8ce3528c88d036fb3fda4dc3aa85704b18a3fa8b181b7147b221ec9dc",
+        "9b8d712720d8374ed15e00db296c3c3b2d6f49055baa7d15db4b16c78a070efa",
+        "b4731315be760d2428589eba2ce7e279379af35628298967bd3ff2796ec50963",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743ZGT6": {
+      "adc_window": [
+        "0de74737e1a782d3b05b7e98bd532d88f6bbb15d60202bbf7951f1e9057867cd",
+        "54ad8b9acae9ba9983b0b69d12d0109645caf4a644b6ebc52021d594d379685a",
+        "29a1d3adcae9014febe48a55e0f75f65dd111e3af0f3234d9884716ff1e72bcf",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "f0ee184e8683478bf9442df5a83bb8ef86ba15cf1f6741beb7bfc7df836b9740",
+        "d42b686572bca4b1d1bc42072e345ac5b50af4e6855dc0d1e96990396f45428d",
+        "66704bb6037b0045ff1a6477fb55d495e3813876abd7a833568343d5874a4a98",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "828c130a227705df6cfb78f8a410e1a40ec038314b4cbdd04e0206f9ee16be5c",
+        "6d20857bd2b2adb85d35f7ba3f723c8cb1037b341306f3e30dadb8cd5cec0007",
+        "2f4d40d4cd7d9067b7844398ce0d7c36d7d84d2e3460e6752824e62028661595",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "7bec48512e6ba2d8dbe3157995cc724adc7b45c3dfdfcd96a0ddf07c583a6fb6",
+        "9023b0ea8ef4c824b44f4dced0255e52cbf1e8133e98cdd1f8d9062dafa17bf9",
+        "8d6d4b41e2d6f24718e87963c455e7da05fb2e5ea83a27778e6a989cc64de2ce",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H743ZIT6": {
+      "adc_window": [
+        "b929aad2660a9cb982a4edc0293c1389200d679aefc54625ffc248b562731233",
+        "ffbe8eb707231689b7bb6b05ff276ac350ded3c1a64ac016b6b1ec0263189978",
+        "8a5602aaa66f4232569bd3dc3eb0029caa22592c2c9e046f8e4806f138f6a414",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "c3d06d6f61252a5917f312153b155898049010bbecec6b4f76d3d7f072ee88a5",
+        "003a253cdc43298c0dbd80b666870d173174968fab0d5164842955ae4b3d7c61",
+        "7c74e536782e593e128f38aea49224d3ec4dbe120ffa079f46b609836b26c7a6",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "b60b47cba0c7fe5368d35530d588bb82695f5c948afebe2f88d3cb20d28f7836",
+        "799ff01f27a1e1752af18024000bd2b7c261a4b4d4a95ac99aafe9c09f8de855",
+        "8c5da33ff1d66e23c232206051aadedd2b87710ec12f383d4d2f1ddf08b816bf",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "bfdbd3bc945101946ab45f26bd20022e7eeded3ff5440f79bdd4f81931de7b19",
+        "4a9052fcc71b2c1c622516f2666264796a2b2d8cdac8ec95372c72cc7b885fb5",
+        "856320e765b46decc2abc00c10e2810990f56a325ec9da90e72f8ae7b98b1811",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H750IBT6": {
+      "adc_window": [
+        "34f39cf1e8bfedc5a32286fe163fe2a374cb447ac7ea8bdac693eb26705219c4",
+        "44c8a6e0e79726e2f0557d0ad21c1c75a1cbcdf1b349e71c97c9950c7a7f3937",
+        "c5bc2700dffb5d7faa0cb28440d8707fa11e30d400f3594e54df3aa09a5bef74",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "125cb170663e9c2042f1b75593d53258000b6882eeb108704c8998a312bd67e3",
+        "fc612dab9bf246deb5b0898ddb729699a0adf9161a56b8cc050aca7516356ec1",
+        "2dbc3e8388dcf022fb8369fae396003f8cfb479654243fd58d6cd602f8e9d931",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "07adcbc431d699baf26423e42fb17be993fcfff08aad8a533516b44dfff7067c",
+        "7ed60331e5bd969881ccb8ca15c35b5214eb109e3894a7195b566c705b59ab12",
+        "79a699021feb4dc6dd57fafe9ceab9f2242cf0670bf3b648b19fd0f66c387315",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "e2f1d449c159207cf49ebea8c6d75ece392fcac37d3c27fc8953ea1b4df625ad",
+        "509a8ca4bb465c04010cadb83338cb7f9e05f0bd9bb3190bdcf18636d22e706f",
+        "cc214f01ea0f5e5c5e3240d1e10e16ce3c3cb9a0e6bfcd23d1e7549d036cb8f8",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H750VBT6": {
+      "adc_window": [
+        "8f70b964339ff6bc372c41a4ff38d674a838068b05794d9be4fadef76a34694c",
+        "0455791d9a12c7d648c7d5c7bff0d0b3d5440185c741f2928da17bf1a73a1cfc",
+        "e23bc2df7445ed41d3decdecf1654b9bb7a308077f01da902cd3c4d52b792d76",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "dd9cd50b34e12a0e421123ec18178a93fe4efbe76adc0b3211f45601088a8185",
+        "30f95ad78f3831c45a9da15b7ac169c6eb54362ff421dec9965d0f37c0ab7441",
+        "da573e32692fbe2241af6f99b70eda73fadf4e795db66ab7d4637f2e3c5ef807",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "518d037ca54d9f82acc61c80d8d8ba72e773371b35769df8ee132efd297667bb",
+        "917153e2b2e67d4950d8f9509a6be9b5b24f55a899ceb6d15258c4c14bd04555",
+        "3e1660303cb596431e4716cd7d85426599b50ac1bc27a2204a335e855a216b05",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "0397f7214cb74e48ab077bd077badb55bad414a47ebedacb569bd54a2fd23960",
+        "d6970a43a0c58e001c56b4b38312701037f47898dfe694d9d3e1692ee9febfc1",
+        "437c1edffd6c27b2ba371ce3a0925074781224d771bba845e231df866b5c3abe",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H750ZBT6": {
+      "adc_window": [
+        "d5c1ce884a67c5aebcdd6916bf26199b893027674293ac065427d172a3468ee0",
+        "4e4a10945a6e960e2f2199991f6627978017c3e276b843d106e99c2271d736a6",
+        "40d570fe3d6624f9042f6e25c3199ffad009dabb1fa7f170824fdba0f44b7092",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "0c03283e7b8c828ae4efa052e1a525b380c47d5409d99e333f34e61c72d61002",
+        "71ad3927cac7968e4d1b4345829c263fa4f1c5a582c170b6b9cde72779de5b79",
+        "38837ff2362ac984d914ec269fbf32206535f521f68cb96b674e2f4ac96672c8",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "fa7d62cdc34c36baf414d0adcfcdaa70e5bca84fc3de8ec61597c789269b5f98",
+        "b914ed6cbdf615d744caa4357275fcc494a2e6984cbb13fa8a201474efb09062",
+        "c4f586737b83aa6529908304f3b8014f39f2909af3149601915c36dc60c16797",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "5d27a385ec351d25c23197e3fafb6683c42ecffa22a1aed916c8f23cb4bf9107",
+        "22cf822b3990d269699731661841506aadff9b076e452d7655777587ce4fcd7d",
+        "c7bb1eacdd8dbb9fb7f284048e674694012e5efe215c7840006049453746862f",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H753BIT6": {
+      "adc_window": [
+        "f186e66aa77fc9580da3f0990a7ee392a9aacc7fbd8c27ed7cd391e1333e880c",
+        "82387d2fe4fb1bd2bc8b54419fa575ef19bc678413610f397d1e17b6e5388ee2",
+        "ab57ff211b1c264d6c2f9a43f7437b12f1c2a5742b1be40ef5a39c6e46379798",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "a563005e56d16d84ce2e06504ce8b2e6a994b935f5406dc81b1a5b4502737819",
+        "b2bc572f757d123332cfa62cf735fba3ddc1b7af55072f60a5d2e8e5e4efef30",
+        "65f8163e6334669ab7df1389d53f7f1841a76e46020160f3a01e08efe678642e",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "00c3e26a347db60d659798523dc46144b8ce53d30b9911ffb4bdf9350e1aa03d",
+        "2d6532f7eaaf6ba6746786b5b31e477f8c1f97e1586ff47093f7dc9c292e443b",
+        "9060980f2a490f9122768e147a51b22683f6baf90c8b71314407c29d50217a90",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "a97df800eb5384ae6ba8a1c3329728ef22e0086153b07aad8ec8a924053b97a9",
+        "9f319e4d92cdf20a1a22070a57cb3b443f89e516aeb693ed249894145198ea84",
+        "2ca915cb2986e5a27b7176c49c91833dedb05474604d0e5ecce0c34bbc792461",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H753IIT6": {
+      "adc_window": [
+        "bbd74dc11f05e98e5f4f2eb045e97fd66feccf7694c254f2a45af786f05f07af",
+        "53b42bd71a7ceca19572df0a07ef45fad2aa5e551e84884d9541f561c9eaa146",
+        "04426018c6172739f2967d84bbad9a65d8c97c035573d48a92c51993e2595277",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "6fc738536b7cf80816c2aa370346ffba07e5ee5fba0fa5935dddaa44d78e66a6",
+        "66111e337bf7eea41f431cb76d7e53700eca3dacd7ecc5cff645fee78903f87d",
+        "12a46235d947868fe33d5a531a6bf65925f8163aeeb8a751000eee4ac1dbed74",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "d674f7d79193e6ffb4b803154ec69434ba8c97e312ba61190d06d020ecdaf6ac",
+        "f944481adf75e770fe41548d1fa5dd6328634c7864a265b7ec4790cabc435fac",
+        "93208cb58ca7d3f5bb922710fa420804f359742d1e624b318e1e908722f2b061",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "63118a49ed48d68c6bfe5f536cb155e39fcae9ff788151c51a778a2826aeb57e",
+        "ed926186e6de9fa8495bdcd1d0d3deb972c5f256c76d2c675a334d0b0dae65f9",
+        "c35f7a06a2aadecf2f7d97db88be68b5f8379c8bc728155884017b57f4d293bd",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H753VIT6": {
+      "adc_window": [
+        "afa680b435025c6fbd4b653ac47e95f72c9542cf07313a52eca73985622c3654",
+        "f2923f50ad86bbfeeb66dc653c3dccf7a95536ce430668f4b879ab15f36f4210",
+        "4523281234ad55340dbe0832c1aede330e5d07b92c9d094bbc2b55536e06a175",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "9748c27463c0b492daf0deb7bd6c94ab304ae0f8732e839439dcc9ccea5008b4",
+        "efc6e33f68d66d2aeff3da19174b65576d99f1b6e8cd745640253d716035f4cc",
+        "2cc96fe5a9c7a863723951aca0cd9d75f8f5bf17fb9b67d325ee4e941aa88d26",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "682fbb1bb06a2888d689b46cae4d0f8101bfadd7cce3349ea2ada59b0871defc",
+        "25601361e7678db3018d22e99beae403d0d938446e5b2351f61653ada402221a",
+        "5ab3dad47f3fe3a32ee571e0706b1149869a9fe5a0f3ed412e2d5da5ac2b808a",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "7b705cba3004024fb50a06863237ac1828b7cc978b18dc500b4219b60616290d",
+        "7a7c6795fd7b78429b4563ca7256d7a18d91454973347ddba91da31f6819b71c",
+        "729fbbd082488e6d6dc9e06932dafe375337d9f66fd84289bfc07f2ebb124ae0",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    },
+    "STM32H753ZIT6": {
+      "adc_window": [
+        "41ff458ac712b8384c7cea5a9c57cf54fb72bc3ea748adbd7f7100301d6d55a5",
+        "6d5b1d47cb6e35823fa4c2c02e22180c660f6f2c555f618c2d79db1cc77302a4",
+        "6c8fe1b5b9b15944ee567eecfc5752dd69ebb1749d7899c560d38a5666700ae9",
+        "79079be80e65c67887f8d702ca0cd8388d39d434e5a65937e6d829e64d689371"
+      ],
+      "device": [
+        "aa5c8f00758e1ec492c14aea31a5fb2afa432ef646310934d65ae6d53b30a216",
+        "8c3c37666f0fc3fd30cc1f1edc36ca1828a6cbd45b14571ea9a126232f723b59",
+        "795fdbd238f12fbed9799510e5ed897256ff2e0ffe5df160e3711d46e62579bc",
+        "4e4f1549ecd31677bee492732be21bc3c879ba508e2bf1db457b4b8c59646770"
+      ],
+      "dma_recovery": [
+        "0704e619fa512a7d40b3efa65307e7409b2741f20071086207a3a49eb8455c36",
+        "d17499f69e145db253b2500dddbacc974aa0e08525e43ecbe07e8e9f35117e15",
+        "480523d6d34b9c246421749f22092141c4a3e7de6b5f5c78691e1133eb662734",
+        "f9469c7943b9e924a823b6346b2461324f44c9836f9febc52554834d8c3802b6"
+      ],
+      "stepped": [
+        "ebd721676ea2046faf18575aadf7e77d0a200a271b783863d5fb9546f2f653c2",
+        "ec8b3a76a55d8335ad1e1135ee31dcd0109cfc0fff4c4b724da5f3e27098d029",
+        "139381b7b5b504a8269be46092ffaa55b346ccc01c1f86fc85abc638c00a84f0",
+        "8aedc775589849660109d2359d09b7ac9b50bf36658ffb7aa50a5fa93c5ae87f"
+      ]
+    }
+  },
+  "inputs": {
+    "cli": "4622becc8857c8123366488dfae402fbb28f6ae23ac591f42c79cf7fa2ae7ae0",
+    "policy": "7898896c74252c379f7baeb90fe9406d4ce43d9d2a3d7591a870a6d454c20461",
+    "scripts/stm32_contracts.py": "27f145ff15f2fd4062fe3330fdd121676ede0c7b1363d7bc08d254ed33e110ec",
+    "scripts/stm32_device_images.py": "3214d47dfa61252d5d6ed60f2e2945c92220b518bf30285fea986e2226122690",
+    "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+    "silicon": "bbefb9e9e2d08ea6df762ac1af17c0a3c17c62da01d44663d5042135cd801573",
+    "table": "1119d2593f9019d6b1a92527e0ea111f19c6ff730dbe93cc71ca5e3cad2fc5a4",
+    "tests/acceptance/checkpoints/D8.json": "730e586fe27c85b43b252709f716c164edd58c4d38b7c402b0d7973c51e44d8d",
+    "tests/acceptance/replay.py": "85d67306d98309a8fe6a3410690db305b86eb0c4fdacf3508655a60acbd1beae",
+    "tests/acceptance/validation/device-reruns.json": "d331484b0bd26362388c39a8610de04faf379ab58236b6936d437feaf0e6d084",
+    "tests/acceptance/validation/reference-builds.json": "0b8483da7f816ec4a868001be0dac9f282c8c484c76b59778171cffb788b5f7a",
+    "tests/engineering/driver-slot-review.json": "5d91dc5abaec459fdc330c7fa672189f9a74804a9ddc423a49e8f9c5a8c26f41",
+    "tests/engineering/driver_slots.py": "e4bfb57aae3a405a19e07fcfc8a04f9fcced3e1ddab67588e98f8f7b873e2def",
+    "tests/engineering/order_queue.py": "21c5dfdda7f4b82fcf7d2e060450fff5ee980a0731e987c8a00c51dfc81b5aa2",
+    "tests/engineering/reference-drivers.json": "4c0ec83ef4db730d1e2f76b40b5f63ffb98cde0b8cf867a7ef21f3cba01d4e1a",
+    "tests/engineering/reference_device_images.py": "12e59a413d661691b31c689f7ce0ce45cbc9d72f11c22ec12d1445f8b9578995",
+    "tests/engineering/reference_drivers.py": "ba74573291f5952a82898ebf8c19f6ce464a324d322fdfa6ea24c118ae03bea5",
+    "tests/engineering/reference_images.py": "9455d09840e2c1e932ad19483937ba6176d730dad6795d9e92fb9fcd0b1a41c1",
+    "tests/hardware/adc_window.py": "b4f5b8b4ef845b4e6725ba2a4c89b210925ff2a1bcbe11ef9cbe76f8eb51283a",
+    "tests/hardware/guard.py": "373cb8a83f4155a11a69bb3c0e3d6f4ab249fd507afedd0e6c6f8db3f0bfe9ac",
+    "tests/hardware/prepare.py": "f471b5ba609f15786e3b09fe0bdd961912f215fd53686119be81f40fc0e4971a",
+    "tests/hardware/stepped.py": "1b7c9792e2a17610e0ba37e8eb53fd2cb5b041fde16542dfa6959749e9a81c7f",
+    "variants": "e9759fafbe5a92e53ecb85c51cdcfd7c36c75597ce1e4f9e40c46b2734434c13"
+  },
+  "missing": [],
+  "physical": "NOT RUN",
+  "schema": 1,
+  "status": "PASS"
+}

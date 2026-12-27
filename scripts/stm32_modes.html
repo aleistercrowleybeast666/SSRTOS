@@ -160,13 +160,14 @@ function scopeMatch(part) {
   if (!r) return false
   if (choice === 'area') return true
   if (choice === 'same') return r[2]
+  if (choice === 'device_images') return r[9] === 4
   if (choice === 'reset_common') return r[7]
   return r[1] === choice
 }
 function scopeDetail(part) {
   const info = data.reuse[part]
   if (!info || info[1] === 'standard') return null
-  const [anchor,kind,checked,delta,missing,extra,drivers,resetCommon,imageBase] = info
+  const [anchor,kind,checked,delta,missing,extra,drivers,resetCommon,imageBase,deviceCount] = info
   const wrap = el('aside', '', 'reuseInfo')
   const add = text => wrap.append(el('p',text))
   const title = el('a', T('代表平台','Reference platform') + ' · ' + anchor)
@@ -198,7 +199,11 @@ function scopeDetail(part) {
     const paths = part.startsWith('STM32F4') ? 'TIM2, USART2 TX DMA, SPI1, ADC1' :
       part.startsWith('STM32H7') ? 'TIM1, USART2 TX DMA, ADC3' : 'TIM1, USART2 TX DMA, ADC1'
     add(T('四份片内设备配置生成一致 · ','Four pin-free configurations matched · ')+paths)
-    add(T('仅比对授权与生成内容。外设实测仍限原台架。','Checked grants and generated files. Device observations remain specific to the original bench.'))
+    add(T('已独立链接并比对的设备镜像 · ','Individually linked and compared device images · ')+deviceCount+'/4')
+    if (part.startsWith('STM32F4')) add(T('分步访问例为每个应用预留 4 KiB Flash，原 8 KiB 配置链接失败。',
+      'The stepped example reserves 4 KiB of flash per app. The original 8 KiB layout failed to link.'))
+    add(T('外设实测仅适用于对应的板卡、配置和制品。',
+          'Device observations apply only to the recorded board, configuration and artifact.'))
   }
   const labels = {
     cpu:'CPU', fpu:'FPU', rust_target:'ABI', reset_source:T('复位源','Reset source'),
@@ -340,6 +345,7 @@ function translate() {
     new Option(T('F4、G4、H7','F4, G4, H7'),'area'),
     new Option(T('同组候选','Reference group'),'common'),
     new Option(T('起步软件已比对','Matched starters'),'same'),
+    new Option(T('四份设备镜像已比对','Four device images checked'),'device_images'),
     new Option(T('原生有差异','Different native port'),'native_delta'),
     new Option(T('通用起步配置相符','Matched reset profiles'),'reset_common'),
     new Option(T('三系列通用适配','Reset-only ports'),'reset'))

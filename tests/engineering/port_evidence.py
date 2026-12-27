@@ -168,6 +168,41 @@ def driver_controls(index, table):
     ])
 
 
+def image_controls(index):
+    import stm32_contracts as contracts
+    import stm32_device_images as devices
+    source = json.loads(contracts.RECEIPT.read_bytes())
+    stats = json.loads((catalog.LAB/"reference-device-images.json").read_bytes())
+    limits = json.loads(devices.LIMITS.read_bytes())
+    def check(result):
+        return devices.verify(result, source, index)
+    counts = check(stats)
+    assert 12 <= sum(counts.values()) <= 324 and max(counts.values()) == 4
+    f4 = ("groups", "f407ve-stepped")
+    h7 = ("groups", "h743zi-device")
+    g4 = ("images", "STM32G474RCT6", "adc_window")
+    changes = [
+        (("physical",), "PASS"), (("inputs", "sdk"), "0"*64),
+        (("status",), "PASS" if stats["status"] != "PASS" else "UNKNOWN"),
+        (("missing",), ["STM32H743ZIT6/device"]),
+        (("failures",), [{"test":"other", "record":"0"*64}]),
+        (f4+("adjusted",), False), (f4+("configuration",), limits["from_config"]),
+        (f4+("headroom",), 0), (f4+("unused_in_smallest_app_slot",), 0),
+        (h7+("adjusted",), True), (h7+("part",), "STM32H743VIT6"),
+        (h7+("checks",), 0), (h7+("flash",), 131073), (h7+("ram",), 0),
+        (h7+("program",), "1"*64), (h7+("report",), "2"*64),
+        (g4+(0,), stats["images"]["STM32H743ZIT6"]["adc_window"][0]),
+        (g4+(1,), stats["images"]["STM32G474RCT6"]["stepped"][1]),
+        (g4+(2,), stats["images"]["STM32G474RCT6"]["stepped"][2]),
+        (g4+(3,), "0"*64), (("images","STM32G474RCT6"), {}),
+    ]
+    n = negative(check, stats, changes)
+    return n + negative(lambda result: devices.audit_layout(result, source, stats["groups"]["f407ve-stepped"]),
+                        limits, [(("original",), "PASS"), (("slot_before",), 4096),
+                                 (("slot_after",), 2048), (("load_end",), 116977),
+                                 (("overlap",), 0), (("app_bytes",), [4097, 1028])])
+
+
 def main():
     if not __debug__:
         raise SystemExit("enable assertions")
@@ -273,6 +308,7 @@ def main():
     n += family_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     n += reset_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     n += driver_controls(index, table)
+    n += image_controls(index)
     n += reference_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     first_build = builds["results"][0]["built"]
     other = order_record["results"][1]

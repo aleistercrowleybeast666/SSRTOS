@@ -28,6 +28,9 @@ FIXED = (
     "tests/engineering/protected-orders.json", "tests/acceptance/checkpoints/B3.json",
     "tests/alpha/PORT_NIGHT.md", "tests/alpha/G474_APPLICATION.md",
     "tests/engineering/reference-family.json", "tests/engineering/reference-images.json",
+    "tests/engineering/reference-device-images.json", "tests/engineering/driver-slot-review.json",
+    "tests/engineering/reference-drivers.json", "tests/engineering/reference-reset.json",
+    "tests/engineering/port-interrupted.json",
 )
 
 
@@ -74,6 +77,8 @@ def platforms(data):
     parts = data["reuse"]
     require(set(parts) == {part for part, v in index.items() if v[1] in ("F4", "G4", "H7")},
             "reference area changed")
+    devices = load(ROOT / "tests/engineering/reference-device-images.json")["images"]
+    require(all(v[9] == len(devices.get(p, {})) for p, v in parts.items()), "stale driver receipts")
     common = set(load(ROOT / "tests/engineering/reference-images.json")["images"])
     family = load(ROOT / "tests/engineering/reference-family.json")["groups"]
     compared = {part: row["base"] for row in family.values() for part in row["checked"]}

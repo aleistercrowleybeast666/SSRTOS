@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "sdk": "088eed6938df1257af52c19c918556dd314716ef88a0e5972bea6fc508264184",
+  "case": "f407ve-stepped",
+  "code": "SS503",
+  "original": "FAIL",
+  "link": "PASS",
+  "physical": "NOT RUN",
+  "from_config": "5f3d15647526872d8f10d477409abb6fbf76c1e385777cb3d0b70f592eef1557",
+  "to_config": "ebc40feb01e4ffb87dd7c7be09476a1428f24d7a5193f405f9c0797f4d9700c1",
+  "flash": 131072,
+  "load_end": 116976,
+  "app_bytes": [
+    1616,
+    1028
+  ],
+  "slot_before": 8192,
+  "slot_after": 4096,
+  "overlap": 2288,
+  "headroom": 5904
+}

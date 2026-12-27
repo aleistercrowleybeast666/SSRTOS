@@ -6,6 +6,7 @@ import stm32_reference as policy
 import stm32_contracts as contracts
 import stm32_reset_scope as reset_scope
 import stm32_family as family_images
+import stm32_device_images as device_images
 
 
 def summary(index, table, built):
@@ -14,6 +15,8 @@ def summary(index, table, built):
     matched = policy.verify_images(record, mapping, built)
     drivers = json.loads(contracts.RECEIPT.read_bytes())
     covered = contracts.verify(drivers, mapping, index)
+    images = json.loads((policy.LAB/"reference-device-images.json").read_bytes())
+    counts = device_images.verify(images, drivers, index)
     reset = reset_scope.verify(json.loads(reset_scope.LEDGER.read_bytes()), index, mapping, built)
     families = json.loads(family_images.RECORD.read_bytes())
     comparison = family_images.verify(families, index, built, matched, reset)
@@ -22,8 +25,9 @@ def summary(index, table, built):
     data = {}
     for p, r in mapping.items():
         data[p] = [r["reference"], r["kind"], p in matched, r["delta"],
-                   r.get("absent", []), r.get("extra", []), p in covered, p in reset, comparison.get(p)]
-    return data, render(mapping, matched, built, drivers, reset), family_page(families, built)
+                   r.get("absent", []), r.get("extra", []), p in covered, p in reset, comparison.get(p), counts.get(p, 0)]
+    devices = device_section(images, counts)
+    return data, render(mapping, matched, built, drivers, reset, devices), family_page(families, built)
 
 
 def family_page(report, built):
@@ -128,7 +132,45 @@ def driver_section(drivers):
             "[逐项配置与生成结果摘要](../tests/engineering/reference-drivers.json)", ""]
 
 
-def render(mapping, matched, built, drivers, reset):
+def device_section(report, counts):
+    cases = len(contracts.CASES)
+    expected = sum(counts.values()) + len(report["missing"])
+    slots = json.loads(device_images.LIMITS.read_bytes())
+    names = dict(zip(contracts.CASES, ("定时器权限", "DMA 恢复", "分步访问", "ADC 窗口"), strict=True))
+    notes = [
+        "## 带设备授权的独立镜像", "",
+        f"同组 {expected//cases} 个原生条目按以上四例逐一构建。已回放 {sum(counts.values())}/{expected} 份归档，"
+        f"{sum(n == cases for n in counts.values())} 个条目四例齐全。"
+        f"待补 {len(report['missing'])} 份，保留构建异常 {len(report['failures'])} 份。"
+        f"该批主机镜像比对为 **{report['status']}**。"
+        "每份均独立生成、链接并运行 `ss verify`。检查设备契约、分区、计费、模型检查和最终可装载镜像。"
+        "每例只在同一原生组内按前述规则比对，旧实物记录不会写入新镜像的硬件状态。", "",
+        "### F4 分步访问配置的容量修正", "",
+        f"最初的 `f407ve-stepped` 在链接阶段被 SS503 拒绝。128 KiB 测试区中，两应用各预留 {slots['slot_before']} 字节，"
+        f"前部装载段结束于偏移 {slots['load_end']}，与应用预留区重叠 {slots['overlap']} 字节。"
+        f"本次仅在该组的分步访问试验中把两个应用槽各改为 {slots['slot_after']} 字节。"
+        f"实际载荷分别为 {slots['app_bytes'][0]}、{slots['app_bytes'][1]} 字节。"
+        f"调整后装载段至首个应用槽仍有 {slots['headroom']} 字节，两个应用分别受自己的槽位上限约束。"
+        "原始配置、失败和各自的配置摘要见[容量复核](../tests/engineering/driver-slot-review.json)。"
+        "未更改调度、权限、O0、禁 LTO 或链接检查。", "",
+        "### 当前原生组基准", "",
+        "用量和余量以字节计。Flash 用量为实际编程量。前段余量到第一个应用槽为止。"
+        "最小槽内余量为各应用预留量扣除各自载荷后的最小值，不能与前段余量相加用于分配。", "",
+        "| 基准配置 | 用例 | 已比对 / 计划 | Flash | RAM | 前段余量 | 最小槽内余量 | 模型检查数 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for family, board in contracts.BOARDS.items():
+        for case in contracts.CASES:
+            item = report["groups"][device_images.key_of(board, case)]
+            n = sum(p.startswith(family) and case in row for p, row in report["images"].items())
+            missing = sum(p.startswith(family) and p.endswith("/" + case) for p in report["missing"])
+            notes.append(f"| {item['part']} | {names[case]} | {n}/{n+missing} | {item['flash']} | {item['ram']} | "
+                         f"{item['headroom']} | {item['unused_in_smallest_app_slot']} | {item['checks']} |")
+    return [*notes, "", "[设备镜像索引](../tests/engineering/reference-device-images.json)记录每个料号、用例的"
+            " ELF、BIN、配置和所属组摘要。模型检查不能证明最终机器码或芯片时限。", ""]
+
+
+def render(mapping, matched, built, drivers, reset, devices):
     def line(name, prefix):
         chosen = [p for p in mapping if p.startswith(prefix)]
         counts = Counter(mapping[p]["kind"] for p in chosen)
@@ -175,6 +217,7 @@ def render(mapping, matched, built, drivers, reset):
         "",
         "交集只比对 SSRTOS 原生目录中的控制器名，不能用作驱动可用数量。厂商资料定义芯片功能与引脚选项。SSRTOS 维护平台映射、驱动和权限检查。使用者确认封装、接线、时钟与应用需求。引脚、电气特性、未测试通道、控制器的全部模式及 DMA 请求不随同组复用。", "",
         *driver_section(drivers),
+        *devices,
         *reset_section(reset),
         "## 对照哪些硬件事实", "",
         "- F4 按 [F405/407 数据手册](https://www.st.com/resource/en/datasheet/stm32f407ve.pdf#page=34)、[F415/417 数据手册](https://www.st.com/resource/en/datasheet/stm32f417vg.pdf#page=34)及 [ES0182 勘误](https://www.st.com/resource/en/errata_sheet/es0182-stm32f405407xx-and-stm32f415417xx-device-errata-stmicroelectronics.pdf)划分。F401、F411 的向量表不同，即使有 TIM5 也单列。",
@@ -184,12 +227,13 @@ def render(mapping, matched, built, drivers, reset):
         "## 需要重新试验的情况", "",
         "更换使用的外设 IP、DMA 路径、预算定时器、向量范围、时钟源、启动布局、第二核心状态、缓存或链接内存时，保留无关的公共内核检查，单独复核变化部分。新驱动或新型号要重新构建、对比，并对新增行为做对应代表试验。具体板的烧录、启动、外部通信、性能数据和故障现场始终属于原工况。", "",
         "原始台架入口为[计费](../tests/acceptance/checkpoints/B3.json)、[历史设备与恢复](../tests/acceptance/checkpoints/D8.json)、[有线诊断](../tests/alpha/PORT_NIGHT.md)和[独立应用通道](../tests/alpha/G474_APPLICATION.md)。硬件资料和模型都不能替代这些记录。", "",
-        "维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后两条做字节比对，目录使用各自的实际位置。", "",
+        "维护者在仓库或完整 SDK 里可复核摘要与选型结果。驱动配置复现需使用记录的 CLI。复位适配对照还需 [ST 本地输入清单](STM32_DRIVERS.md)和原版设备头文件。持有原始制品时，可另执行最后三条做字节比对。`$driverCache` 是 `target` 下的目录名，`$fresh` 是未使用的输出文件名。", "",
         "```powershell",
         "python scripts/stm32_modes.py --check",
         "python tests/engineering/port_evidence.py --cli $cli",
         "python tests/engineering/reference_drivers.py --cli $cli",
         "python tests/engineering/reference_reset.py --cli $cli --lab $lab",
+        "python tests/engineering/reference_device_images.py --cli $cli --cache $driverCache --out $fresh",
         "python tests/engineering/reference_images.py --cli $cli --layouts $layouts --cache $cache",
         "python tests/engineering/reference_family.py --cli $cli --layouts $layouts --cache $cache",
         "```", "",
