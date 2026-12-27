@@ -13,7 +13,7 @@ EXPECTED = {
     "studio", "toolchain list", "toolchain install", "sdk register", "sdk list", "sdk remove", "sdk upgrade", "sdk status", "sdk rollback",
     "assess", "vendor", "clock solve", "clock check", "stm32 modes", "stm32 list", "stm32 inspect", "stm32 generate", "stm32 select", "stm32 headers",
     "new", "catalog", "platform", "doctor", "version", "help", "configure", "validate",
-    "source", "editor", "draft", "save", "scaffold", "migrate", "generate", "build",
+    "source", "entry", "editor", "draft", "save", "scaffold", "migrate", "generate", "build",
     "test", "analyze", "verify", "report", "impact", "realtime", "clean", "import-ioc",
     "driver list", "driver add", "port new", "port inspect", "port generate", "port check",
     "port test", "port report", "flash", "debug", "identify", "observe", "inspect", "cycles", "monitor",

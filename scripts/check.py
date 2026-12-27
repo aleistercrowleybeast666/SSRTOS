@@ -60,6 +60,7 @@ def main():
     run("cargo", "build", "--locked", "-p", "ss-cli", "-p", "ss-verify")
     cli = ROOT / "target/debug/ss"
     run("python", "tests/host/cli_help.py")
+    run("python", "tests/host/project_entry.py")
     run("python", "tests/host/bench_profiles.py")
     run("python", "tests/host/loaded_control.py")
     run("python", "tests/host/port_schedule.py")

@@ -389,6 +389,8 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         pair.system = editor::from_model(&pair, p)?.system;
         p = pair.project()?;
     }
+    let entry = super::entry::filename(dest);
+    inputs.insert(entry.clone(), super::entry::MARKER.to_vec());
     let hashes = inputs
         .iter()
         .map(|(k, b)| (k, ss_verify::hash(b)))
@@ -401,7 +403,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
         description
     ]))?);
     let mut result = json!({"template":template,"mcu":p.hardware.mcu,"board":p.hardware.board,"mode":p.system.mode,
-        "ioc":description,"review":review,"created":false});
+        "ioc":description,"review":review,"entry":entry,"created":false});
     if let Some(details) = card {
         result["fatfs"] = details;
     }

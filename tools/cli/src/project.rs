@@ -308,8 +308,10 @@ pub(super) fn starter_board(
     Some(candidate.hardware)
 }
 
+mod entry;
 mod fat;
 mod start;
+pub(crate) use entry::ensure as ensure_entry;
 pub(crate) use start::{attach as activate, candidate};
 pub(super) use start::run;
 

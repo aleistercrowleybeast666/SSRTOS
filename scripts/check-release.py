@@ -173,6 +173,8 @@ def smoke(archive, desktop, extension, records_only=False, *, local_preview=Fals
         ensure(Path(cli("doctor")["sdk"]).samefile(sdk), "SDK resolution escaped the kit")
         count = check_catalog(sdk, cli("catalog"))
         invoke(sys.executable, sdk / "tests/host/cli_help.py", "--cli", tools / "ss.exe")
+        if "tests/host/project_entry.py" in info["files"]:
+            invoke(sys.executable, sdk / "tests/host/project_entry.py", "--cli", tools / "ss.exe")
         print(f"PASS SDK relocation, help, SDK discovery and {count} official templates", flush=True)
         if local_preview:
             # Host fixtures default to a developer checkout. Test the shipped tools

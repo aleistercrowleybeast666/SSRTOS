@@ -53,6 +53,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("configure", "[project]", "Read and validate hardware.toml and system.toml."),
     ("validate", "[project]", "Check both configuration files without building."),
     ("source", "[project] [--read <file> | --edit]", "List project sources or read a UTF-8 file. For --edit send {revision,path,edit} JSON on stdin. edit is {action:create,text,app?}, {action:save,text,digest} or {action:rename,to,digest}. Use the latest ss editor revision and the digest from --read."),
+    ("entry", "[project]", "Create or locate the .ssrtos file for SSStudio. Never changes the two TOML files."),
     ("editor", "[project]", "Read the project, raw files and revision for an editor."),
     ("draft", "[project]", "Validate a JSON draft from stdin without saving."),
     ("save", "[project]", "Check and save a JSON editor request from stdin, including its revision."),

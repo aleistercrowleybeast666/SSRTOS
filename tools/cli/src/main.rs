@@ -237,13 +237,14 @@ fn execute(argv: &[String], structured: bool) -> Fallible<Value> {
             Args::parse(list, &["--simulation"], &[], 0, 1)?
         }
         "migrate" | "scaffold" => Args::parse(list, &["--apply"], &[], 0, 1)?,
-        "editor" | "draft" | "save" | "validate" | "configure" | "clean" => {
+        "entry" | "editor" | "draft" | "save" | "validate" | "configure" | "clean" => {
             Args::parse(list, &[], &[], 0, 1)?
         }
         _ => return Err(format!("SS002 unknown command {command}").into()),
     };
     let dir = args.dir();
     match command {
+        "entry" => project::ensure_entry(dir),
         "clean" => project::clean(dir),
         "catalog" => editor::catalog(&sdk()?, args.has("--compact-devices")),
         "platform" => {
