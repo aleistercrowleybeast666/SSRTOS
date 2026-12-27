@@ -51,8 +51,8 @@ def port_scope(p):
        f'{ready} of {total} {family} entries support a Protected starter. {matched} images checked, {shared} matched the reference starter.')}</p>
 <a class="plain" data-board="{board}" href="{path}{board}">{t('查看实板记录', 'See board records')}{icon('arrow')}</a></article>""")
     title = t("哪些型号做过 Protected 实板验证？", "Which parts have Protected board evidence?")
-    note = t("第四档按实测芯片、对应配置和镜像认定。同组可以复用共同的软件检查。换封装、存储布局、时钟或外设时，按差异复验。",
-             "Tier 4 covers each recorded part, configuration and image. Reuse checks for shared software and retest differences in package, memory, clocks or peripherals.")
+    note = t("运行能力和验证记录分别显示。实板记录对应原芯片、配置和镜像。同组可以复用共同的软件检查。换封装、存储布局、时钟或外设时，按差异复验。",
+             "Capability and evidence are separate. Board records cover the original part, configuration and image. Reuse checks for shared software and retest differences in package, memory, clocks or peripherals.")
     return f"""<section id="platforms" class="guidebox">
 <div class="eyebrow">{data["db"]} <i></i> {data["total"]} {t("个料号", "parts")}</div>
 <h2>{title}</h2><p>{note}</p><div class="topics">{"".join(cards)}</div>

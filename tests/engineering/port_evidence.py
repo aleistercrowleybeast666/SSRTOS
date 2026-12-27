@@ -217,6 +217,16 @@ def main():
     table = json.loads((ROOT / "docs/stm32-support.json").read_bytes())
     runs = json.loads((ROOT / catalog.HISTORY).read_bytes())["runs"]
     index = catalog.catalogue(stock, table, runs)
+    for k, count in {"standard_protected": 1704, "standard_only": 716, "unavailable": 22}.items():
+        group = run("--capability", k)
+        assert group["count"] == count and all(
+            r["classification"]["capability"] == k for r in group["matches"])
+    for k, count in {"starter": 2420, "linked": 687, "grouped": 81, "board": 3}.items():
+        group = run("--evidence", k)
+        assert group["count"] == count and all(
+            k in r["classification"]["evidence"] for r in group["matches"])
+    assert run("--capability", "standard_only", "--evidence", "board")["count"] == 0
+    assert run("--filter", "F407", "--capability", "standard_protected", "--evidence", "grouped")["count"] == 6
     for name in catalog.KEYS:
         result = run("--class", name)
         assert [row["part"] for row in result["matches"]] == table["stm32_modes"]["classes"][name]
@@ -298,12 +308,25 @@ def main():
         return catalog.starter_table(stock, index, rows, actual, order_record)
     # Aggregate counts include each directly linked build once. A layout
     # member cannot fill a missing archive. Do not add historical runs here.
-    totals = [len(index), *(stock["totals"][k] for k in catalog.KEYS), len(previous) + len(actual)]
+    t = stock["totals"]
+    totals = [len(index), t["unavailable"], t["standard_only"],
+              t["protected_capable"] + t["protected_board_verified"], t["protected_board_verified"],
+              len(previous) + len(actual)]
     assert "| 合计 | " + " | ".join(f"{n:,}" for n in totals) + " |" in report(previous)
     n += negative(report, previous, [
         ((0, "built"), next(iter(actual))),
         ((0, "built"), previous[1]["built"]),
         *(((0, key), previous[1][key]) for key in ("hardware", "system", "elf", "binary")),
+    ])
+    linked = {**{r["built"]: r for r in previous}, **actual}
+    reuse, _, _ = catalog.stm32_reference_view.summary(index, table, linked)
+    order = [r["part"] for r in stock["matches"]].index("STM32F407ZGT6")
+    n += negative(lambda data: catalog.check_badges(data, linked, reuse), stock, [
+        (("matches", order, "classification", "capability"), "standard_only"),
+        (("matches", order, "classification", "evidence_reference"), "STM32F407VET6"),
+        (("matches", order, "classification", "evidence"), ["starter", "linked", "grouped", "board"]),
+        (("evidence_totals", "linked"), 688),
+        (("capability_totals", "standard_protected"), 1701),
     ])
     n += family_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
     n += reset_controls(index, table, {**{r["built"]: r for r in previous}, **actual})
@@ -385,7 +408,7 @@ def main():
         (("mcu",), "STM32G474RCT6"), (("physical",), "PASS"),
         (("application_start",), 0x08000000), (("guard",), "2"*64),
     ])
-    print("PASS four filters, grade, suffix, board evidence and", n, "negative controls")
+    print("PASS capabilities, evidence, legacy filters, grade, suffix, board evidence and", n, "negative controls")
 
 
 if __name__ == "__main__":

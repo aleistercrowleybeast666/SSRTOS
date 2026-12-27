@@ -190,7 +190,9 @@ def compile_table(catalog):
     supported=starts["minimal"]
     protected=starts["protected_app"]|starts["protected_small"]
     require(all(s<=names for s in starts.values()),"unmatched part")
-    modes=catalog["stm32_modes"]
+    # Preserve the original inventory byte-for-byte. The reference receipts
+    # bind its digest. Current capabilities and badges are checked separately.
+    modes={k:catalog["stm32_modes"][k] for k in ("classes","database","count")}
     classes=modes["classes"]
     require((set(classes["protected_capable"])|set(classes["protected_board_verified"])) & names == protected,
             "wrong native Protected eligibility")
@@ -233,7 +235,7 @@ def render(table):
     x=table["cubemx_review"]
     c={k:len(v) for k,v in table["stm32_modes"]["classes"].items()}
     lines=["# STM32 料号与构建记录","",
-           f"按[出厂起步模板](PROTECTED_PORTS.md)归类，无法搭载 {c['unavailable']}、仅 Standard {c['standard_only']}、可搭载 Protected {c['protected_capable']:,}、有 Protected 历史实板依据 {c['protected_board_verified']}。后两档也可用 Standard。用 `ss stm32 modes --filter G474 --json` 查看具体原因和历史镜像。","",
+           f"按[出厂起步模板](PROTECTED_PORTS.md)归类，无法搭载 {c['unavailable']}、仅 Standard {c['standard_only']}、Standard + Protected {c['protected_capable']+c['protected_board_verified']:,}。历史 Protected 实板记录涉及 {c['protected_board_verified']} 个型号，单独标注。用 `ss stm32 modes --filter G474 --json` 查看具体原因和历史镜像。","",
            "选择完整料号，使用 `ss assess --mcu <料号> --json` 预检，再用 `ss assess board.ioc --json` 或 `ss assess . --json` 核对具体工程。使用当前的编译器重新构建并运行 `ss verify .` 后，才有当前工程的制品结论。",
            "",
            "当前 Protected 起步镜像见[全系列构建表](STM32_STARTERS.md)和[按型号检索](STM32_MODES.html)。下列原生构建列保留历史批次，零表示当时未收录。两批可能覆盖相同料号，请勿相加。", "",

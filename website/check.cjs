@@ -159,6 +159,7 @@ async function exercise(browser, root, output) {
         await tab.waitForSelector('#choices button');
         assert.equal(await tab.getAttribute('html', 'lang'), locale === 'en' ? 'en' : 'zh-Hans');
         await tab.locator('#choices button').last().click();
+        await tab.selectOption('#reuse', 'board');
         const parts = await tab.locator('.entry').evaluateAll(rows => rows.map(x => x.dataset.mcu));
         assert.deepEqual(parts, data.platforms.rows.map(r => r.board));
         for (const board of parts) {

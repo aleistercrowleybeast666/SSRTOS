@@ -1,6 +1,6 @@
 # STM32 料号与构建记录
 
-按[出厂起步模板](PROTECTED_PORTS.md)归类，无法搭载 22、仅 Standard 716、可搭载 Protected 1,701、有 Protected 历史实板依据 3。后两档也可用 Standard。用 `ss stm32 modes --filter G474 --json` 查看具体原因和历史镜像。
+按[出厂起步模板](PROTECTED_PORTS.md)归类，无法搭载 22、仅 Standard 716、Standard + Protected 1,704。历史 Protected 实板记录涉及 3 个型号，单独标注。用 `ss stm32 modes --filter G474 --json` 查看具体原因和历史镜像。
 
 选择完整料号，使用 `ss assess --mcu <料号> --json` 预检，再用 `ss assess board.ioc --json` 或 `ss assess . --json` 核对具体工程。使用当前的编译器重新构建并运行 `ss verify .` 后，才有当前工程的制品结论。
 

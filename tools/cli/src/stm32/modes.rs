@@ -5,6 +5,11 @@ use serde_json::{json, Value};
 use ss_config::chip::{self, reset, Chip};
 use std::collections::BTreeMap;
 
+// Existing callers use --class and classification.key. Keep those values
+// as a compatibility projection, separate from the selectable modes.
+const CAPABILITIES: [&str; 3] = ["unavailable", "standard_only", "standard_protected"];
+const EVIDENCE: [&str; 4] = ["starter", "linked", "grouped", "board"];
+
 pub(super) const KEYS: [&str; 4] = [
     "unavailable",
     "standard_only",
@@ -46,14 +51,34 @@ fn classify(
     reason: Option<&str>,
     template: Option<&str>,
     evidence: Option<Value>,
+    part: Option<&str>,
 ) -> Value {
-    json!({"key":key,"standard_possible":key!=KEYS[0],"protected_possible":template.is_some(),
+    let capability = if template.is_some() {
+        CAPABILITIES[2]
+    } else {
+        key
+    };
+    let mut badges = Vec::new();
+    if let Some(part) = part {
+        badges.push(EVIDENCE[0]);
+        if template.is_some() && super::evidence::LINKED.binary_search(&part).is_ok() {
+            badges.push(EVIDENCE[1]);
+            if super::evidence::GROUPED.binary_search(&part).is_ok() {
+                badges.push(EVIDENCE[2]);
+            }
+        }
+        if evidence.is_some() {
+            badges.push(EVIDENCE[3]);
+        }
+    }
+    json!({"key":key,"capability":capability,"evidence":badges,"evidence_reference":part,
+        "standard_possible":key!=KEYS[0],"protected_possible":template.is_some(),
         "protected_template":template,"blocker":reason,"historical_reference":evidence,
         "scope":"stock starters only","current_board":"UNKNOWN"})
 }
 
 pub(crate) fn below_minimum() -> Value {
-    classify(KEYS[0], Some("below_minimum_memory"), None, None)
+    classify(KEYS[0], Some("below_minimum_memory"), None, None, None)
 }
 
 fn blocker(c: &Chip) -> &'static str {
@@ -97,15 +122,22 @@ pub(crate) fn classification(c: &Chip) -> Value {
     if !c.mcu.starts_with("STM32") {
         return Value::Null;
     }
+    // A grade alias can cite its catalogue reference. Only an exact MCU
+    // named in historical() can receive the physical record.
+    let part = if c.cubemx_standard() {
+        reset::canonical_name(c.mcu)
+    } else {
+        Some(c.mcu)
+    };
     let template = project::protected_template(c);
     if !(c.protected && c.supports_mpu() && c.compare_bank().is_some())
         || project::starter_limit(c, template).is_some()
     {
-        return classify(KEYS[1], Some(blocker(c)), None, None);
+        return classify(KEYS[1], Some(blocker(c)), None, None, part);
     }
     let evidence = historical(c.mcu);
     let key = if evidence.is_some() { KEYS[3] } else { KEYS[2] };
-    classify(key, None, Some(template), evidence)
+    classify(key, None, Some(template), evidence, part)
 }
 
 fn row(c: &Chip, family: &str) -> Value {
@@ -120,18 +152,45 @@ fn row(c: &Chip, family: &str) -> Value {
            "classification":classification(c)})
 }
 
-pub(crate) fn list(filter: &str, class: Option<&str>) -> Fallible<Value> {
+pub(super) fn filtered(
+    filter: &str,
+    class: Option<&str>,
+    capability: Option<&str>,
+    badge: Option<&str>,
+) -> Fallible<Value> {
+    if capability.is_some_and(|k| !CAPABILITIES.contains(&k)) {
+        return Err(format!("SS003 --capability expects {}", CAPABILITIES.join(", ")).into());
+    }
+    if badge.is_some_and(|k| !EVIDENCE.contains(&k)) {
+        return Err(format!("SS003 --evidence expects {}", EVIDENCE.join(", ")).into());
+    }
     if class.is_some_and(|k| !KEYS.contains(&k)) {
         return Err(format!("SS003 --class expects {}", KEYS.join(", ")).into());
     }
     let pattern = filter.to_ascii_uppercase();
     let mut matches = BTreeMap::new();
     let mut totals = BTreeMap::from(KEYS.map(|k| (k.to_owned(), 0u32)));
+    let mut available = BTreeMap::from(CAPABILITIES.map(|k| (k.to_owned(), 0u32)));
+    let mut counts = BTreeMap::from(EVIDENCE.map(|k| (k.to_owned(), 0u32)));
     let mut add = |key: &str, item: Value| -> Fallible<()> {
         let category = item["classification"]["key"]
             .as_str()
             .ok_or("SS620 no stock classification")?;
-        if class.is_none_or(|k| k == category) {
+        let info = &item["classification"];
+        let mode = info["capability"].as_str().ok_or("SS620 missing mode")?;
+        let badges = info["evidence"]
+            .as_array()
+            .ok_or("SS620 missing evidence")?;
+        if class.is_none_or(|k| k == category)
+            && capability.is_none_or(|k| k == mode)
+            && badge.is_none_or(|k| badges.iter().any(|v| v == k))
+        {
+            *available.get_mut(mode).ok_or("SS620 invalid mode")? += 1;
+            for k in badges {
+                *counts
+                    .get_mut(k.as_str().unwrap_or_default())
+                    .ok_or("SS620 invalid evidence")? += 1;
+            }
             *totals
                 .get_mut(category)
                 .ok_or("SS620 missing classification")? += 1;
@@ -164,6 +223,7 @@ pub(crate) fn list(filter: &str, class: Option<&str>) -> Fallible<Value> {
     }
     Ok(
         json!({"source":"embedded","database":reset::version(),"totals":totals,
+        "capability_totals":available, "evidence_totals":counts,
         "count":matches.len(),"matches":matches.into_values().collect::<Vec<_>>(),
         "scope":"STM32 Cortex-M starter references, not present board, application or driver guarantees"}),
     )
@@ -172,12 +232,25 @@ pub(crate) fn list(filter: &str, class: Option<&str>) -> Fallible<Value> {
 /// The editor needs the order references only. Full reasons are resolved by
 /// assess, so a UI cache cannot substitute for the validated project data.
 pub(crate) fn summary() -> Fallible<Value> {
-    let stock = list("", None)?;
+    let stock = filtered("", None, None, None)?;
+    let mut capabilities = BTreeMap::from(CAPABILITIES.map(|k| (k, Vec::new())));
+    let mut badges = BTreeMap::from(EVIDENCE.map(|k| (k, Vec::new())));
     let mut groups = BTreeMap::from(KEYS.map(|k| (k, Vec::new())));
     for row in stock["matches"]
         .as_array()
         .ok_or("SS620 missing STM32 rows")?
     {
+        let c = &row["classification"];
+        capabilities
+            .get_mut(c["capability"].as_str().unwrap_or_default())
+            .ok_or("SS620 invalid mode")?
+            .push(&row["part"]);
+        for key in c["evidence"].as_array().ok_or("SS620 missing evidence")? {
+            badges
+                .get_mut(key.as_str().unwrap_or_default())
+                .ok_or("SS620 invalid evidence")?
+                .push(&row["part"]);
+        }
         let class = row["classification"]["key"]
             .as_str()
             .ok_or("SS620 missing STM32 class")?;
@@ -186,7 +259,9 @@ pub(crate) fn summary() -> Fallible<Value> {
             .ok_or("SS620 invalid STM32 class")?
             .push(&row["part"]);
     }
-    Ok(json!({"classes":groups,"count":stock["count"],"database":stock["database"]}))
+    Ok(
+        json!({"capabilities":capabilities,"evidence":badges,"classes":groups,"count":stock["count"],"database":stock["database"]}),
+    )
 }
 
 /// No vendor file is read on the default MCU-only path. An explicit database,
@@ -341,12 +416,16 @@ mod tests {
             ("STM32F373CBT6", 24, 4096, 2048, 32),
         ] {
             let record = embedded(name).unwrap_or_else(|| panic!("missing {name}"));
-            let hw = project::cubemx_hardware(&record, "CubeMX-Standard", Default::default()).unwrap();
+            let hw =
+                project::cubemx_hardware(&record, "CubeMX-Standard", Default::default()).unwrap();
             let mut p = crate::Project::read(&examples.join("protected_small")).unwrap();
             project::cubemx_starter("protected_small", &mut p, hw).unwrap();
             let c = p.chip().unwrap();
             assert!(c.compact_protected_ram());
-            assert_eq!(c.isolated_kernel_reserve(ss_config::Mode::Standard), 24 * 1024);
+            assert_eq!(
+                c.isolated_kernel_reserve(ss_config::Mode::Standard),
+                24 * 1024
+            );
             assert_eq!(c.mpu_guard_bytes(), guard);
             assert_eq!(p.hardware.ram_bytes, kib * 1024);
             assert_eq!(p.system.apps[0].ram_bytes, app);
@@ -360,6 +439,52 @@ mod tests {
             p.system.apps[0].ram_bytes *= 2;
             assert!(p.validate().unwrap_err().to_string().contains("SS405"));
         }
+    }
+
+    fn list(filter: &str, class: Option<&str>) -> Fallible<Value> {
+        filtered(filter, class, None, None)
+    }
+
+    #[test]
+    fn capabilities_and_evidence_are_independent() {
+        let v = filtered("", None, None, None).unwrap();
+        assert_eq!(
+            v["capability_totals"],
+            json!({"unavailable":22,"standard_only":716,"standard_protected":1704})
+        );
+        assert_eq!(
+            v["evidence_totals"],
+            json!({"starter":2420,"linked":687,"grouped":81,"board":3})
+        );
+        let stock = summary().unwrap();
+        for (field, total) in [
+            ("capabilities", "capability_totals"),
+            ("evidence", "evidence_totals"),
+        ] {
+            for (k, members) in stock[field].as_object().unwrap() {
+                assert_eq!(
+                    members.as_array().unwrap().len() as u64,
+                    v[total][k].as_u64().unwrap()
+                );
+            }
+        }
+        let current = filtered(
+            "F407ZGT6",
+            None,
+            Some("standard_protected"),
+            Some("grouped"),
+        )
+        .unwrap();
+        assert_eq!(current["count"], 1);
+        let c = &current["matches"][0]["classification"];
+        assert_eq!(c["evidence"], json!(["starter", "linked", "grouped"]));
+        assert!(c["historical_reference"].is_null());
+        assert_eq!(
+            filtered("", None, Some("standard_only"), Some("linked")).unwrap()["count"],
+            0
+        );
+        assert!(filtered("", None, Some("protected_board_verified"), None).is_err());
+        assert!(filtered("", None, None, Some("certified")).is_err());
     }
 
     #[test]

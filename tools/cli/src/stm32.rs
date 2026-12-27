@@ -1,4 +1,5 @@
 //! Isolated host database conversion. No compiler invocation, board access or user scripts.
+mod evidence;
 pub(crate) mod modes;
 use crate::{args::Args, Fallible};
 use serde_json::{json, Value};
@@ -112,8 +113,19 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
     ];
     let args = match kind.as_str() {
         "modes" => {
-            let args = Args::parse(fields, &[], &["--filter", "--class"], 0, 0)?;
-            return modes::list(args.value("--filter").unwrap_or(""), args.value("--class"));
+            let args = Args::parse(
+                fields,
+                &[],
+                &["--filter", "--class", "--capability", "--evidence"],
+                0,
+                0,
+            )?;
+            return modes::filtered(
+                args.value("--filter").unwrap_or(""),
+                args.value("--class"),
+                args.value("--capability"),
+                args.value("--evidence"),
+            );
         }
         "list" => Args::parse(fields, &[], &["--db", "--filter"], 0, 0)?,
         "headers" => Args::parse(fields, &[], &["--hal"], 0, 0)?,

@@ -48,8 +48,16 @@ export function modeLabels(): Record<string, string> {
   return {
     unavailable: tr('当前无法搭载'),
     standard_only: tr('仅 Standard'),
-    protected_capable: tr('可搭载 Protected'),
-    protected_board_verified: tr('Protected 有历史实板记录'),
+    standard_protected: 'Standard + Protected',
+  }
+}
+
+export function evidenceLabels(): Record<string, string> {
+  return {
+    starter: tr('起步配置可用'),
+    linked: tr('独立起步镜像已核对'),
+    grouped: tr('同组四项软件已比对'),
+    board: tr('本型号有历史实板记录'),
   }
 }
 
@@ -78,15 +86,24 @@ function stockSupport(info: Json): string {
     cm4_only_cpu2_held: tr('仅主核 M4。无线核心必须从复位起保持停止。'),
   }
   const required = boot[info.protected_starter?.secondary_condition]
-  const label = modeLabels()[stock.key]
+  const label = modeLabels()[stock.capability ?? (stock.protected_possible ? 'standard_protected' : stock.key)]
+  const badges: string[] = stock.evidence ?? (history ? ['board'] : [])
   if (!label) return ''
   return stack(
     row(
-      tag(tr('起步能力') + ' · ' + label, stock.protected_possible ? 'green' : 'amber'),
+      tag(tr('运行能力') + ' · ' + label, stock.protected_possible ? 'green' : 'amber'),
       stock.protected_template ? tag(stock.protected_template) : '',
       info.protected_starter?.tick_hz && stock.protected_possible
         ? tag('Tick · ' + info.protected_starter.tick_hz + ' Hz') : '',
     ),
+    badges.length
+      ? '<div class="row" data-id="part-evidence">' +
+        badges.map((key) => tag(evidenceLabels()[key] ?? key, key === 'board' ? 'green' : '')).join('') +
+        '</div>'
+      : '',
+    stock.evidence_reference && stock.evidence_reference !== info.part
+      ? note(tr('目录对应条目') + ' · ' + stock.evidence_reference) : '',
+    badges.includes('grouped') ? note(tr('定时器授权、DMA 恢复、分步访问、ADC 窗口仅复用同组软件检查。')) : '',
     reasons[stock.blocker] ? note(reasons[stock.blocker]) : '',
     stock.protected_possible && required ? note(required) : '',
     stock.protected_possible && info.protected_starter?.hardfault_only

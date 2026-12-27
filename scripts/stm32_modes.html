@@ -25,7 +25,7 @@ button:disabled{opacity:.45;cursor:default}
 header button{background:none;color:white;border-color:#527295;padding:4px 11px;font-size:14px}
 button:hover:not(:disabled),select:hover{border-color:var(--brand)}
 :focus-visible{outline:3px solid #54a5fa;outline-offset:3px}
-.filters{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0 18px}
+.filters{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 18px}
 .filters button{text-align:left;border-radius:11px;padding:12px 17px;display:flex;flex-direction:column-reverse;align-items:flex-start;font-size:14px}
 .filters strong{font:650 30px/1.25 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
 .filters button[aria-pressed=true]{background:var(--tint);color:var(--brand);border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
@@ -56,7 +56,7 @@ button:hover:not(:disabled),select:hover{border-color:var(--brand)}
 footer{border-top:1px solid var(--border);padding-top:17px}
 footer a{display:inline-block;color:var(--brand);margin:6px 20px 0 0}
 #empty{padding:20px;text-align:center;border-top:1px solid var(--border)}
-@media(max-width:850px){.head,.entry{grid-template-columns:1.3fr 1fr 1.25fr 20px}.head span:nth-child(2),.head span:nth-child(4),.entry span:nth-child(2),.entry span:nth-child(4){display:none}.filters{grid-template-columns:1fr 1fr}}
+@media(max-width:850px){.head,.entry{grid-template-columns:1.3fr 1fr 1.25fr 20px}.head span:nth-child(2),.head span:nth-child(4),.entry span:nth-child(2),.entry span:nth-child(4){display:none}.filters{grid-template-columns:1fr 1fr 1.35fr}}
 @media(max-width:590px){main,header div{padding-inline:14px}.filters{gap:8px;margin:14px 0}.filters button{padding:9px 11px;font-size:13px}.filters strong{font-size:24px}.head,.entry{grid-template-columns:1.25fr 1fr 12px;padding:12px 10px;gap:6px;font-size:12px}.mcu{font-size:13px}.head span:nth-child(3),.entry span:nth-child(3){display:none}.detail{padding:6px 10px 14px}.tools input{flex-basis:100%}.tools select{flex:1}.pager button{padding-inline:8px}.pager{font-size:13px}.hint{font-size:13px}}
 </style>
 <header><div><span class="brand">SSRTOS</span><button id="lang">EN</button><button id="theme"></button></div></header>
@@ -86,7 +86,7 @@ function el(tag, text, cls) {
 }
 function labels() {
   return [T('当前无法搭载','Below minimum'), T('仅 Standard','Standard only'),
-    T('可搭载 Protected','Protected capable'), T('Protected 历史实板记录','Protected board record')]
+    'Standard + Protected']
 }
 function reason(key) {
   return ({
@@ -166,14 +166,18 @@ function observations(part) {
   }
   return wrap
 }
+const starters = new Set(data.parts.filter(([,id])=>data.definitions[id][0] > 0).map(([part])=>part))
 function scopeMatch(part) {
   const choice = $('reuse').value
   if (!choice) return true
+  if (choice === 'starter') return starters.has(part)
+  if (choice === 'linked') return Boolean(data.builds[part] || data.orders[part])
+  if (choice === 'board') return Boolean(data.prior[part])
   const r = data.reuse[part]
   if (!r) return false
   if (choice === 'area') return true
   if (choice === 'same') return r[2]
-  if (choice === 'device_images') return r[9] === 4
+  if (choice === 'device_images') return r[2] && r[6] && r[9] === 4
   if (choice === 'reset_common') return r[7]
   return r[1] === choice
 }
@@ -240,6 +244,12 @@ function explain(part, desc, representative) {
   const mhz = hz ? ' · ' + hz / 1000000 + ' MHz' : ''
   add('STM32'+family+' · Cortex-'+cpu.replace('0PLUS','0+')+' · '+pkg+' · '+capacity+' / '+ram+' KiB'+mhz)
   if (family === 'N6') add(T('需由 FSBL 或调试器引导到 RAM，无内部 Flash。','RAM boot by FSBL or debugger. No internal flash.'))
+  const badges = []
+  if (tier > 0) badges.push(T('起步配置可用','Starter available'))
+  if (data.builds[part] || data.orders[part]) badges.push(T('独立镜像已核对','Starter image checked'))
+  if (data.reuse[part]?.[9] === 4) badges.push(T('同组四项软件已比对','Four grouped device images matched'))
+  if (data.prior[part]) badges.push(T('本型号有历史实板记录','Historical board record'))
+  if (badges.length) add(badges.join(' · '))
   if (blocked) add(reason(blocked))
   if (tpl) {
     add('Standard · minimal  /  Protected · '+tpl+'  /  '+timer+' CH1 · IRQ '+irq)
@@ -334,8 +344,8 @@ function translate() {
   $('lang').textContent = en ? '中文' : 'EN'
   $('theme').textContent = T('切换明暗','Theme')
   $('title').textContent = T('STM32 选型与验证记录','STM32 starters and evidence')
-  $('intro').textContent = T('按起步模板选型。两档 Protected 也支持 Standard。历史记录仅适用于当时的测试板、配置和镜像。',
-    'Both Protected groups also support Standard. Each board record applies to its original board, configuration and image.')
+  $('intro').textContent = T('先选运行能力，再按验证记录筛选。各项证据可以重叠，实板记录仅适用于原配置和镜像。',
+    'Choose a capability, then filter by evidence. Records can overlap. Board results cover the original configuration and image.')
   const choices = $('choices')
   choices.replaceChildren()
   for (const [i,label] of labels().entries()) {
@@ -354,7 +364,10 @@ function translate() {
   const scope = $('reuse').value
   $('reuse').setAttribute('aria-label', T('代表验证范围','Reference evidence'))
   $('reuse').replaceChildren(
-    new Option(T('全部范围','All scopes'),''),
+    new Option(T('全部验证范围','All evidence'),''),
+    new Option(T('起步配置可用','Starter available'),'starter'),
+    new Option(T('独立起步镜像已核对','Starter image checked'),'linked'),
+    new Option(T('本型号有历史实板记录','Historical board record'),'board'),
     new Option(T('F4、G4、H7','F4, G4, H7'),'area'),
     new Option(T('同组候选','Reference group'),'common'),
     new Option(T('起步软件已比对','Matched starters'),'same'),
@@ -366,7 +379,7 @@ function translate() {
   $('scope').textContent = T('代表验证范围','Reference evidence')
   $('clear').textContent = T('清除筛选','Reset')
   $('columns').replaceChildren(...[T('订货引用','Order reference'),T('封装','Package'),T('内核','CPU'),
-    T('代码 / RAM (KiB)','Code / RAM (KiB)'),T('起步能力','Starter class'),''].map(t=>el('span',t)))
+    T('代码 / RAM (KiB)','Code / RAM (KiB)'),T('运行能力','Capability'),''].map(t=>el('span',t)))
   $('prev').textContent = T('上一页','Previous')
   $('next').textContent = T('下一页','Next')
   $('conditions').textContent = T('使用条件','Port conditions')

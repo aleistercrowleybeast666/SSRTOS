@@ -12,7 +12,7 @@ module.exports = async ({ page, trigger, idle, go, editor }) => {
   assert.match(await reference.innerText(), /4000000 Hz/)
   assert.match(await reference.innerText(), /USART2/)
   assert.match(await page.locator('[data-mode=Protected]').textContent(), /PASS/)
-  assert.match(await page.locator('.eligibility').innerText(), /可搭载 Protected/)
+  assert.match(await page.locator('.eligibility').innerText(), /Standard \+ Protected/)
   assert.doesNotMatch(await page.locator('.eligibility').innerText(), /MPU 未适配/)
   assert.match(await page.locator('[data-mode=Standard]').textContent(), /PASS/)
   for (const key of ['enable', 'endpoints', 'pll_source', 'hse_hz'])

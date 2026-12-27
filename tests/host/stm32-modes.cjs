@@ -24,14 +24,21 @@ async function exercise(browser,width) {
     await noOverflow()
     return await $('.detail').innerText()
   }
-  assert.equal(await $('.filters button').count(),4)
+  assert.equal(await $('.filters button').count(),3)
+  assert.match(await $('#choices button').nth(2).innerText(), /1704/)
+  for (const [value,total] of [['starter',2420],['linked',687],['device_images',81],['board',3]]) {
+    await $('#reuse').selectOption(value)
+    assert.equal(parseInt(await $('#count').innerText(),10),total)
+  }
+  await $('#clear').click()
   assert.equal(await $('.entry').count(),30)
   await noOverflow()
   await $('#next').click()
   assert.match(await $('#page').innerText(),/^2 \/ /)
   await $('#prev').click()
   await $('#family').selectOption('G4')
-  await $('#choices button').nth(3).click()
+  await $('#choices button').nth(2).click()
+  await $('#reuse').selectOption('board')
   assert.equal(await $('.entry').count(),1)
   assert.match(await open('g474ret6'), /STM32G474RCT6/)
   assert.match(await $('.detail').innerText(), /g474rc-quota/)

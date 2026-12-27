@@ -1,5 +1,16 @@
 // Source keys are typed. Technical identifiers and project data are never translated.
 export const en = {
+  "运行能力": "Capability",
+  "验证记录": "Evidence",
+  "全部验证范围": "All evidence",
+  "起步配置可用": "Starter available",
+  "独立起步镜像已核对": "Starter image checked",
+  "同组四项软件已比对": "Four grouped device images matched",
+  "本型号有历史实板记录": "Historical board record",
+  "定时器授权、DMA 恢复、分步访问、ADC 窗口仅复用同组软件检查。": "Matched software covers timer grants, DMA recovery, stepped I/O and ADC windows only.",
+  "按运行能力和已有记录筛选。手动输入完整料号可独立评估。": "Filter by capability and evidence, or enter an exact part to assess it independently.",
+  "所选条件没有匹配的型号。": "No parts match these filters.",
+  "目录对应条目": "Catalog reference",
   '设备目录索引无效，请核对 SDK 版本。': 'Invalid device catalog index. Check the SDK version.',
   生成配置摘要: 'Generated profile digest',
   '此旧配置没有目标摘要。请对照本地 CubeMX 核对料号、封装和链接区域。':

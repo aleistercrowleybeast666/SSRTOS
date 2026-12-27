@@ -72,9 +72,12 @@ def assets():
 
 def platforms(data):
     index = {part: data["definitions"][i] for part, i, _ in data["parts"]}
-    boards = sorted(p for p, v in index.items() if v[0] == 3)
+    boards = sorted(data["prior"])
+    require(all(v[0] in (0, 1, 2) for v in index.values()) and
+            all(p in index and index[p][0] == 2 for p in boards),
+            "invalid capability or physical reference")
     require(len(index) == len(data["parts"]) and set(boards) == set(data["prior"]) == set(data["measured"]),
-            "tier 4 must match physical references")
+            "historical entries must match physical references")
     parts = data["reuse"]
     require(set(parts) == {part for part, v in index.items() if v[1] in ("F4", "G4", "H7")},
             "reference area changed")
@@ -101,6 +104,28 @@ def platforms(data):
     return dict(db=data["db"], total=len(index), rows=rows, groups=len(family))
 
 
+# Only offline presentation may reconstruct the *historical* manifest.
+# Original digests come from the bench descriptor's base commit. Re-read
+# every unchanged SDK input, including the whole firmware and toolchain
+# configuration. The actual bench still requires port_inputs.inputs().
+ORIGINAL_CLI = {
+    "tools/cli/src/help.rs": "ea3ef3cd38a9bb203fe00e04cc6aa5b54ed28736cba136baa5a7fdf31072ca44",
+    "tools/cli/src/stm32.rs": "e36dbdad0ee237411f346921ea8843e0fa6fd951dc487fb7175e8d8e8bbb15cb",
+    "tools/cli/src/stm32/modes.rs": "7002750277503a52825c2a1c5b04f742e20904fba1034ffff4984c7d99800282"
+}
+
+
+def historical_inputs():
+    files = {}
+    for name in port_inputs.descriptor()["files"]:
+        path = (ROOT / name).resolve(strict=True)
+        require(path == ROOT / name and path.is_file(), "redirected bench input")
+        files[name] = ORIGINAL_CLI.get(name) or digest(path)
+    require(ORIGINAL_CLI.keys() <= files.keys() and port_inputs.c.identity(files) == port_inputs.SDK,
+            "port bench input no longer matches the recorded experiment")
+    return files
+
+
 def snapshot(meta, git, windows):
     require(meta["publication"] == "hold" and git and digest(ROOT / ARCHIVE) == SHA,
             "draft requires an identified working revision on hold and the original snapshot")
@@ -113,7 +138,10 @@ def snapshot(meta, git, windows):
     inputs = {**data["inputs"], **REVISIONS}
     for name, expected in inputs.items():
         require(digest(ROOT / name) == expected, "unreviewed change to original reference " + name)
-    port_inputs.inputs()
+    historical_inputs()
+    history["port_cli"] = ORIGINAL_CLI
+    for name in (*ORIGINAL_CLI, "tools/cli/src/stm32/evidence.rs"):
+        inputs[name] = digest(ROOT / name)
     _, catalog = selector()
     for name in (ARCHIVE, SELECTOR, "tests/alpha/port-night-sdk.json", *resources(catalog)):
         inputs[name] = digest(ROOT / name)

@@ -1,19 +1,30 @@
-# STM32 的四档起步能力
+# STM32 运行能力与验证记录
 
-先选具体料号，再检查工程。四档只用于选择模板，运行模式仍由 `system.toml` 中的 Standard 或 Protected 决定。[全系列的四档数量、独立链接与占用](STM32_STARTERS.md)来自当前 CLI 与逐料号构建记录。[原生支持表](STM32_SUPPORT.md)另列既有批次。[完整分组](stm32-support.json)位于 `stm32_modes.classes`。CubeMX 的小写 `x` 表示订货号中的等级占位，不能替换封装、密度或尾缀。目录排除 STM32MP 的 Cortex-A 产品和未知型号。
+先选能运行的模式，再查已有证据。SSStudio 的「芯片资料 → 已安装平台」和 [离线选型页](STM32_MODES.html) 均支持交叉筛选。[全系列统计](STM32_STARTERS.md)列出逐料号构建和占用。[原生支持表](STM32_SUPPORT.md)另列既有批次。CubeMX 的小写 `x` 只占订货号等级位。目录排除 STM32MP 的 Cortex-A 产品和未知型号。
 
-| 选择器 | CLI 筛选值 | 含义 |
-|---|---|---|
-| 无法搭载 | `unavailable` | 当前 Standard 最小模板也达不到静态下限。列出原因，保留将来移植的可能。 |
-| 仅 Standard | `standard_only` | 有 Standard 起步配置。当前缺少受支持的 Protected 硬件绑定，或受 O0 镜像与 SRAM 布局限制。 |
-| 可搭载 Protected | `protected_capable` | 两种模式均有起步配置。尚无对应料号的历史实板参照。 |
-| 有 Protected 实板记录 | `protected_board_verified` | 两种模式均有起步配置，另有特定固件在该料号的计费回放。历史记录不能转移给新板、新工程或当前制品。 |
+| 运行能力 | `--capability` | 条目数 | 可创建的起步工程 |
+|---|---|---:|---|
+| 暂不支持 | `unavailable` | 22 | 未达到 Standard 最小模板要求 |
+| 仅 Standard | `standard_only` | 716 | 缺少已支持的 Protected 绑定或布局 |
+| Standard + Protected | `standard_protected` | 1,704 | 两种模式，具体由 `system.toml` 选择 |
+
+| 验证记录 | `--evidence` | 条目数 | 适用范围 |
+|---|---|---:|---|
+| 起步配置可用 | `starter` | 2,420 | 可建 Standard 工程。Protected 另看运行能力 |
+| 独立起步镜像已核对 | `linked` | 687 | 该目录条目的 Protected 起步镜像已独立链接与复核 |
+| 同组四项软件已比对 | `grouped` | 81 | 定时器授权、DMA 恢复、分步访问、ADC 窗口的同组镜像比对 |
+| 本型号有历史实板记录 | `board` | 3 | 原配置、原制品、原工况的 Protected 计费记录 |
+
+记录可重叠，不能相加。运行能力和记录均不授权烧录。当前工程的设备、调度和制品需独立检查。命令行读取 `classification.capability`、`classification.evidence` 和 `evidence_reference`。最后一个字段指出证据对应的目录条目，可能带等级占位。目录命令给出 `capability_totals` 与 `evidence_totals`，可同时传入两个筛选条件。
+
+旧四档脚本仍可读取 `classification.key`、`totals`、`stm32_modes.classes` 和 `--class`。原 `protected_capable` 和 `protected_board_verified` 合并为 `standard_protected`，后者另标 `board`。保留[原始目录](stm32-support.json)摘要供历史记录复核。新 SDK 的 `ss catalog` 另提供 `stm32_modes.capabilities` 和 `stm32_modes.evidence`。
 
 例如在已安装匹配 SDK、Rust 目标、ARM 编译器和 Lean 的开发环境中运行以下命令。查询内置型号不需要 CubeMX 数据库。若手工提供数据库、CMSIS 头或固件包，实际输入仍须和已审核的绑定一致。
 
 ```powershell
 ss stm32 modes --filter G474 --json
-ss stm32 modes --class protected_board_verified --json
+ss stm32 modes --capability standard_protected --evidence grouped --json
+ss stm32 modes --evidence board --json
 ss assess --mcu STM32F446RET6 --json
 ss new demo protected_app --mcu STM32F446RET6
 ss assess demo --json
@@ -25,7 +36,7 @@ ss verify demo
 
 ## 离线选型和工程创建
 
-下载 [STM32 离线选型页](STM32_MODES.html) 后用浏览器打开。中文和英文均可按型号、内核、能力档和运行条件筛选。输入 `L476RGT6` 可匹配 `STM32L476RGTx`，额外尾缀仍需与目录相符。命令行可按系列前缀或完整订货号搜索，例如 `ss stm32 modes --filter STM32L476RGT6 --json`。
+下载 [STM32 离线选型页](STM32_MODES.html) 后用浏览器打开。中文和英文均可按型号、内核、运行能力和验证记录筛选。输入 `L476RGT6` 可匹配 `STM32L476RGTx`，额外尾缀仍需与目录相符。命令行可按系列前缀或完整订货号搜索，例如 `ss stm32 modes --filter STM32L476RGT6 --json`。
 
 [便携版全表建项记录](../tests/engineering/portable-modes.json)以 5f3646d 的 Windows 解压包和 DB.6.0.150 内置数据为输入。逐条查询 2,442 个型号，生成并重新检查 2,420 个 Standard、1,704 个 Protected 共享 SDK 工程，其中 318 个使用紧凑模板。这一步只检查建项与配置。每个料号的独立链接、同组代表链接、历史实板记录在页面上分列。详情保留配置和制品摘要，历史结论不能自动匹配当前板。
 
@@ -54,9 +65,9 @@ node tests/host/stm32-modes.cjs
 
 浏览器测试使用本机 Playwright Core 和 Edge，在离线模式运行。替换配置快照前，应先重建相应证据，再用 `--write` 更新 HTML 和全系列表。
 
-**本版第四档清单**　STM32F407VET6、STM32G474RET6、STM32H743ZIT6。三块同型号 F407 不重复计数。G474RCT6 用于历史容量配置，未单独计为受测实物。数据库内 2,442 项中，其余 1,701 项可搭载 Protected，716 项仅 Standard，22 项不满足当前起步要求。F4、G4 和 H7 的 579 个 Protected 起步条目已按 [33 个配置分组](STM32_BINARIES.md)独立链接和比对。可从选型页查看[五站观测](../tests/alpha/PORT_NIGHT.md)和[两站设备实测](../tests/alpha/PORT_DEVICES.md)。
+**本版实板记录**　STM32F407VET6、STM32G474RET6、STM32H743ZIT6。三块同型号 F407 不重复计数。G474RCT6 用于历史容量配置，未单独计为受测实物。数据库内 2,442 项中，其余 1,701 项可搭载 Protected，716 项仅 Standard，22 项不满足当前起步要求。F4、G4 和 H7 的 579 个 Protected 起步条目已按 [33 个配置分组](STM32_BINARIES.md)独立链接和比对。可从选型页查看[五站观测](../tests/alpha/PORT_NIGHT.md)和[两站设备实测](../tests/alpha/PORT_DEVICES.md)。
 
-[F4、G4、H7 代表验证范围](STM32_REFERENCE.md)单独核对平台共用的软件。选择“起步软件已比对”可筛出已逐份核对的条目。选型的四档、工程权限与新板的验收状态保持独立。
+[F4、G4、H7 代表验证范围](STM32_REFERENCE.md)单独核对平台共用的软件。选择“起步软件已比对”可筛出已逐份核对的条目。运行能力、验证记录、工程权限与新板的验收状态保持独立。
 
 [带设备授权的四份配置](STM32_REFERENCE.md#带设备授权的配置能复用到哪里)覆盖 81 项原生适配。输入完整料号后，详情给出对应计时器、串口 DMA、ADC 和适用的 SPI。该项覆盖到配置与生成代码。具体接线、外设运行和最终固件需按工程单独核对。
 

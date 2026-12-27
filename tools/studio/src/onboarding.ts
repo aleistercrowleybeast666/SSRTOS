@@ -3,7 +3,7 @@ import { Json } from './api'
 import { tr } from './locale'
 import { state as s, info } from './state'
 import { btn, esc, field, grid, note, panel, row, stack, table, tag, tabbar, toggle, tools } from './widgets'
-import { audit, detail, layoutChoice, modeLabels, studio, task, stateTag } from './workbench'
+import { audit, detail, layoutChoice, modeLabels, evidenceLabels, studio, task, stateTag } from './workbench'
 import { environment, detect } from './environment'
 
 const boardDefaults = () => ({
@@ -466,7 +466,7 @@ function importIoc() {
   )
 }
 
-const localDb = { supportClass: '', filter: 'STM32F407V', mcu: 'STM32F407VET6', select: '', generation: '' }
+const localDb = { supportClass: '', supportEvidence: '', filter: 'STM32F407V', mcu: 'STM32F407VET6', select: '', generation: '' }
 let parts: Json | null = null,
   chosen: Json | null = null,
   details: Json | null = null,
@@ -509,12 +509,32 @@ function chips() {
     (target.tier === 'cubemx_standard' ||
       s.catalog.templates.some((t: Json) => t.id === 'minimal' && t.starter_mcus?.includes(localDb.mcu)))
   const stock = s.catalog.stm32_modes
-  const groups: Record<string, string[]> = stock?.classes ?? {}
+  // Old embedded SDKs can still be opened. Only merge their selectable modes.
+  // Never guess image evidence from a driver name, CPU or MCU family.
+  const legacy = stock?.classes
+  const groups: Record<string, string[]> = stock?.capabilities ?? (legacy ? {
+    unavailable: legacy.unavailable,
+    standard_only: legacy.standard_only,
+    standard_protected: [...legacy.protected_capable, ...legacy.protected_board_verified].sort(),
+  } : {})
+  const evidence: Record<string, string[]> = stock?.evidence ?? (legacy ? { board: legacy.protected_board_verified } : {})
+  if (!evidence[localDb.supportEvidence]) localDb.supportEvidence = ''
   const labels = modeLabels()
   const all: string[] = stock
     ? Object.values(groups).flat().sort()
     : s.catalog.profiles.filter((p: Json) => p.mcu.startsWith('STM32')).map((p: Json) => p.mcu)
-  const listed = groups[localDb.supportClass] ?? all
+  function matching() {
+    const pool = groups[localDb.supportClass] ?? all
+    const selected = evidence[localDb.supportEvidence]
+    if (!selected) return pool
+    const keep = new Set(selected)
+    return pool.filter((part) => keep.has(part))
+  }
+  function applyFilters() {
+    const matches = matching()
+    if (!matches.includes(localDb.mcu)) select(matches[0] ?? '')
+  }
+  const listed = matching()
   const protectedTemplate = target?.classification?.protected_template
   const use = (template: string) => {
     s.template = template
@@ -534,17 +554,25 @@ function chips() {
             },
             render: true,
           }),
-          field(tr('起步能力'), localDb, 'supportClass', {
+          field(tr('运行能力'), localDb, 'supportClass', {
             local: true,
             choices: ['', ...Object.keys(labels).filter((key) => groups[key])],
             choiceLabels: {
               '': tr('全部料号') + ' · ' + all.length,
               ...Object.fromEntries(Object.entries(groups).map(([k, parts]) => [k, labels[k] + ' · ' + parts.length])),
             },
-            onChange: (key) => {
-              const matches = groups[key] ?? all
-              if (matches.length && !matches.includes(localDb.mcu)) select(matches[0])
+            onChange: applyFilters,
+            render: true,
+          }),
+          field(tr('验证记录'), localDb, 'supportEvidence', {
+            local: true,
+            choices: ['', ...Object.keys(evidenceLabels()).filter((key) => evidence[key])],
+            choiceLabels: {
+              '': tr('全部验证范围'),
+              ...Object.fromEntries(Object.entries(evidence).map(([k, parts]) =>
+                [k, evidenceLabels()[k] + ' · ' + parts.length])),
             },
+            onChange: applyFilters,
             render: true,
           }),
           field(tr('直接选择'), { part: '' }, 'part', {
@@ -555,8 +583,9 @@ function chips() {
             },
           }),
         ),
+        !listed.length ? note(tr('所选条件没有匹配的型号。')) : '',
         row(
-          btn(tr('评估型号'), () => query('assess-chip'), { id: 'assess-chip', kind: 'primary' }),
+          btn(tr('评估型号'), () => query('assess-chip'), { id: 'assess-chip', kind: 'primary', disabled: !localDb.mcu.trim() }),
           canStart && target?.classification?.standard_possible !== false
             ? btn(tr('新建 Standard 工程'), () => use('minimal'), { kind: 'soft', id: 'use-chip' })
             : '',
@@ -570,7 +599,7 @@ function chips() {
         target ? audit(target) : '',
       ),
       tag(String(listed.length) + ' STM32'),
-      tr('按起步能力筛选料号，或输入完整订货号后评估。实际支持范围以工程检查为准。'),
+      tr('按运行能力和已有记录筛选。手动输入完整料号可独立评估。'),
     ),
     panel(
       tr('本地 CubeMX 数据库'),

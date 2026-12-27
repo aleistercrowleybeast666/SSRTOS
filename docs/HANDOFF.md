@@ -33,7 +33,7 @@
 
 同名对照固定两份配置和 C 应用。三个目标的独立工程均多用 396 字节 Flash，RAM 相同。每份固件含 36 处 Rust 源文件路径。独立布局前缀为 `/project\ssrtos`，共享布局为 `/sdk`，文本长度差合计 396 字节。地址与镜像摘要也有变化。共享布局与[参考组](STM32_REFERENCE.md)匹配，独立布局单独验证。不能只凭配置摘要复用镜像结论，其他模板请读取自己的实际构建报告。
 
-[有线四站](../tests/alpha/PORT_NIGHT.md)、[无线应用观测](../tests/alpha/G474_APPLICATION.md)及[两板片内试验](../tests/alpha/PORT_DEVICES.md)按原固件计入。整包的 `hardware=NOT_RUN` 单独保留。第四档仍限三种有实物证据的料号和原测试条件。包的公开限制见[许可证复核](LICENSE_REVIEW.md)。
+[有线四站](../tests/alpha/PORT_NIGHT.md)、[无线应用观测](../tests/alpha/G474_APPLICATION.md)及[两板片内试验](../tests/alpha/PORT_DEVICES.md)按原固件计入。整包的 `hardware=NOT_RUN` 单独保留。该包旧版第四档仍限三种有实物证据的料号和原测试条件。包的公开限制见[许可证复核](LICENSE_REVIEW.md)。
 
 ### 复核交接
 
@@ -64,7 +64,7 @@ python tests/engineering/mode_preview.py --sdk dist/portable-e5837c7 --prior dis
 
 ## 交接时的本地交付及复现
 
-以下路径绑定旧修订。当前移植见[四档选型和使用条件](PROTECTED_PORTS.md)。旧安装包不含新目录，使用新工具及配套 SDK 后重新评估工程。
+以下路径绑定旧修订。当前移植见[三档能力与验证记录和使用条件](PROTECTED_PORTS.md)。旧安装包不含新目录，使用新工具及配套 SDK 后重新评估工程。
 
 受检源码提交为 `4a97636`。其后的交接文档和[验证记录](../tests/engineering/handoff-preview.json)单独提交，不回写进已测归档。预览组件版本为 0.1.0。工程锁中沿用 `v0.1.0-alpha.1` 作为预期发布标识，请用 `origin` 提交号与摘要核对身份。未打标签、签署安装器或对外发布。
 

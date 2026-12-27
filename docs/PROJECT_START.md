@@ -41,7 +41,7 @@ D:\Projects\SensorNode\           一个可独立提交 Git 的工程
 | Protected，使用应用隔离 | `protected_app` 单应用隔离起点 | `client.c` 的 `Client_Run` |
 | Protected，评估结果建议紧凑布局 | `protected_small` 小内存应用分区 | `client.c`，保留模板给出的分区与预算 |
 
-**选模式看能否建项，选参考平台看验证范围。** 第二档仅 Standard，第三、第四档都能选择两种模式。第四档另有该料号的 Protected 实板记录。通用复位适配目前没有 Protected 原生外设授权。实际工程仍需单独检查。
+**选模式看能否建项，选参考平台看验证范围。** 运行能力分为暂不支持、仅 Standard、Standard + Protected。另看起步配置、独立镜像、同组软件比对与历史实板记录。通用复位适配目前没有 Protected 原生外设授权。实际工程仍需单独检查。
 
 在[离线选型页](STM32_MODES.html)把「代表验证范围」设为「四份设备镜像已比对」，可查本版 81 个原生条目。例如 F407ZGT6 与 F407VET6 的起步软件和四组配置通过了[同组比对](STM32_REFERENCE.md)。可据此复用所列软件检查，具体板子的接线和未选用的功能另行评估。
 
