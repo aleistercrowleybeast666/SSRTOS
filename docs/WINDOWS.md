@@ -21,6 +21,8 @@
 # .\SSStudio.exe --unassociate
 ```
 
+独立工程请在工程根目录用 `.\ss.cmd build`、`.\ss.cmd verify`。这个入口优先选用工程内固定版本的 SDK。如果直接运行 `ss.exe` 并显式设置了不存在的 `SSRTOS_SDK`，CLI 会报 `SS001`。请核对该环境变量或在当前终端取消设置。
+
 确认已解除关联后可删除便携目录。用户工程、工具链及用户缓存独立保留。未关联也能拖放打开。请只打开可信来源的工程。
 
 ## v0.1.0-alpha.1 选择和核对
@@ -67,7 +69,7 @@ ss doctor
 
 ## 当前工程包
 
-`-LocalPreview` 还在 `target/local-preview-<短提交号>/portable` 生成便携 ZIP 和 SHA-256 摘要。它使用同批已校验的完整 Windows SDK，逐文件对照，包括源码、原始清单、许可与第三方声明。构建期间的关联测试只用临时测试键，不修改默认程序。`tests/engineering/project_open.py` 在中文空格路径下检查程序入口、CLI 和结构页数据，无需启动窗口。此附加包独立于历史 Alpha 的发布清单。
+`-LocalPreview` 还在 `target/local-preview-<短提交号>/portable` 生成便携 ZIP 和 SHA-256 摘要。它使用同批已校验的完整 Windows SDK，逐文件对照，包括源码、原始清单、许可与第三方声明。构建期间的关联测试只用临时测试键，不修改默认程序。`tests/engineering/project_open.py` 在中文空格路径下检查程序入口、CLI 和结构页数据，无需启动窗口。在配好工具链的主机上，可用 `python tests/engineering/project_open.py --archive <Windows-SDK.zip> --portable <SSStudio-Portable.zip> --build` 额外复验迁移后的独立工程编译与制品。此附加包独立于历史 Alpha 的发布清单。
 
 在仓库根目录用 PowerShell 7 执行以下命令。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。请选用全新目标目录。工程预览将 Windows 便携包、安装器、VSIX、SDK 源码包和示例包写入 `dist/preview-<短提交号>`，不改旧包。已有同名目录时，可用 `python scripts/local_preview.py --archive <新生成的Windows包> --out <另一新目录>` 单独分包。手动检查历史包时使用包的提交号。
 

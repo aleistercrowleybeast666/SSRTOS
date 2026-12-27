@@ -15,7 +15,7 @@ import studio_portable as portable
 from kit_layout import require
 
 
-def test(archive, package):
+def test(archive, package, build=False):
     revision, contents = portable.sdk_files(archive)
     contents.update(portable.extras(revision))
     portable.verify(package, contents, kit.checksum_for(package))
@@ -30,10 +30,11 @@ def test(archive, package):
         env = dict(os.environ, SSRTOS_HOME=str(base / "home"), SSRTOS_STUDIO_DATA=str(base / "cache"),
                    SSRTOS_SDK=str(base / "absent"), SSRTOS_PROJECT_MODE="embedded")
         env.pop("SSRTOS_CLI", None)
+        env.pop("SSRTOS_VERIFIER", None)
 
-        def run(*words, ok=True):
-            result = subprocess.run(words, cwd=base, env=env, stdin=subprocess.DEVNULL, capture_output=True,
-                                    creationflags=subprocess.CREATE_NO_WINDOW, timeout=60)
+        def run(*words, ok=True, cwd=base, timeout=60):
+            result = subprocess.run(words, cwd=cwd, env=env, stdin=subprocess.DEVNULL, capture_output=True,
+                                    creationflags=subprocess.CREATE_NO_WINDOW, timeout=timeout)
             require((result.returncode == 0) == ok, f"exit {result.returncode} for {Path(words[0]).name} " +
                     (result.stderr or result.stdout).decode("utf8", "replace")[:350])
             return json.loads(result.stdout) if result.stdout else {}
@@ -62,6 +63,21 @@ def test(archive, package):
         require(original == [p.read_bytes() for p in before], "opening modified a project")
         project = project.rename(base / "搬移后 (02)")
         marker = project / marker.name
+        check(marker)
+
+        # Deliberately leave a stale global SDK in the environment. The project
+        # wrapper has to select its own pinned CLI and sources, even after a move.
+        def local(*words):
+            return run(project / "ss.cmd", *words, "--json", cwd=project, timeout=300)["data"]
+
+        state = local("sdk", "status")
+        require(state["status"] == "MATCH" and state["layout"] == "embedded", "wrong project SDK after move")
+        local("validate")
+        if build:
+            local("build")
+            verified = local("verify")
+            require(verified["image"] == "IMAGE_CONSISTENT", "relocated image verification failed")
+            print("PASS relocated target build and verify,", verified["files_checked"], "files")
         check(marker)
         marker.unlink()
         check(project / "hardware.toml")
@@ -94,5 +110,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     parser.add_argument("--archive", type=Path, required=True)
     parser.add_argument("--portable", type=Path, required=True)
+    parser.add_argument("--build", action="store_true", help="also build and verify with the host toolchain")
     args = parser.parse_args()
-    test(args.archive.resolve(), args.portable.resolve())
+    test(args.archive.resolve(), args.portable.resolve(), args.build)

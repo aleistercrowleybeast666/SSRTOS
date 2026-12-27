@@ -79,7 +79,8 @@ def verify(path, payload, expected):
 def compile_launcher(work, files):
     icon = work / "studio.ico"
     icon.write_bytes(files["sdk/dist/studio.ico"])
-    sources = [SOURCE / name for name in ("Launcher.cs", "Association.cs")]
+    # Share the editor's product identity and file version in Explorer.
+    sources = [SOURCE / "Launcher.cs", SOURCE / "Association.cs", studio_setup.HOST / "Assembly.cs"]
     fixture = SOURCE / "AssociationFixture.cs"
     for src in [*sources, fixture, studio_setup.HOST / "app.manifest", Path(__file__).resolve(),
                 kit.ROOT / "scripts/studio_setup.py"]:
