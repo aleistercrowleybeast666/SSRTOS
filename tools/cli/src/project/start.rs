@@ -226,6 +226,7 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
                         | "--pack"
                         | "--shared-sdk"
                         | "--embed-sdk"
+                        | "--app-folders"
                         | "--fatfs"
                         | "--card-first"
                         | "--card-count"
@@ -301,6 +302,44 @@ fn prepare(root: &Path, args: &Args) -> Fallible<Proposal> {
     } else {
         None
     };
+    if args.has("--app-folders") {
+        if !super::supports_app_folders(template) || fat {
+            return Err("SS015 template does not support --app-folders".into());
+        }
+        for app in &mut p.system.apps {
+            for src in &mut app.sources {
+                let name = format!("apps/{}/{src}", app.name);
+                if src.contains('/') || !ss_config::portable_source(&name)
+                    || !crate::source::allowed(&name) || !app.drivers.is_empty()
+                {
+                    return Err("SS015 unsupported template source layout".into());
+                }
+                let bytes = inputs.remove(src).ok_or("SS015 missing or shared template source")?;
+                if inputs.insert(name.clone(), bytes).is_some() {
+                    return Err("SS015 duplicate app source".into());
+                }
+                *src = name;
+            }
+        }
+        // A single application's headers move with its sources. Shared
+        // contracts have one authoritative copy under include/.
+        let headers: Vec<_> = inputs.keys().filter(|n| n.ends_with(".h")).cloned().collect();
+        for header in headers {
+            let name = match p.system.apps.as_slice() {
+                [app] => format!("apps/{}/{header}", app.name),
+                _ => format!("include/{header}"),
+            };
+            if !crate::source::allowed(&name) {
+                return Err("SS015 invalid template header".into());
+            }
+            let bytes = inputs.remove(&header).ok_or("SS015 missing template header")?;
+            if inputs.insert(name, bytes).is_some() {
+                return Err("SS015 duplicate app header".into());
+            }
+        }
+        pair.system = editor::from_model(&pair, p)?.system;
+        p = pair.project()?;
+    }
     let hashes = inputs
         .iter()
         .map(|(k, b)| (k, ss_verify::hash(b)))
@@ -330,11 +369,16 @@ fn materialize(dir: &Path, proposal: &Proposal) -> Fallible<()> {
         proposal.pair.hardware.as_bytes(),
     )?;
     editor::synced(&dir.join("system.toml"), proposal.pair.system.as_bytes())?;
-    for (name, body) in &proposal.inputs {
-        editor::synced(&dir.join(name), body)?;
-    }
     for name in ["apps", "drivers", "include", "tests", "cubemx"] {
         fs::create_dir(dir.join(name))?
+    }
+    for (name, body) in &proposal.inputs {
+        let target = if name.starts_with("apps/") || name.starts_with("include/") {
+            crate::source::destination(dir, name)?
+        } else {
+            dir.join(name)
+        };
+        editor::synced(&target, body)?;
     }
     let mut p = Project::read(dir)?;
     if let Some(raw) = &proposal.raw {
@@ -357,6 +401,7 @@ pub(crate) fn run(root: &Path, list: &[String]) -> Fallible<Value> {
             "--keep-clock",
             "--shared-sdk",
             "--embed-sdk",
+            "--app-folders",
             "--card-write",
             "--card-idma",
             "--card-wide",

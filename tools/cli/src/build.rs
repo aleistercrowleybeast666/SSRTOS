@@ -820,6 +820,18 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
                             text(&root.join("tests/simulation/include"))
                         ));
                     }
+                    // Application directories share explicit project contracts only.
+                    // Keep this after SDK and generated headers. -MMD records
+                    // per-application dependencies for verification and impact.
+                    if src.starts_with("apps/") {
+                        let contracts = self.dir.join("include");
+                        if contracts.try_exists()? {
+                            if !contracts.is_dir() || contracts.canonicalize()? != contracts {
+                                return Err("SS450 redirected project include directory".into());
+                            }
+                            args.push(format!("-I{}", text(&contracts)));
+                        }
+                    }
                     let unit = if self.p.system.mode == Mode::Protected {
                         // Inspect and compile the very same preprocessor output. Keep
                         // the line markers for source diagnostics, and retain .i as evidence.

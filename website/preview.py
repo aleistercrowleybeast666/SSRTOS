@@ -109,7 +109,12 @@ def platforms(data):
 # every unchanged SDK input, including the whole firmware and toolchain
 # configuration. The actual bench still requires port_inputs.inputs().
 ORIGINAL_CLI = {
+    "tools/cli/src/build.rs": "0d13ab09d1ae3cec81a91ac0c391b8b10f2b6df86ad52efd2120dc0b09565b75",
+    "tools/cli/src/editor.rs": "a30bf469900976668adad98282af4600afb874123c8240133da378b0a64a466a",
     "tools/cli/src/help.rs": "ea3ef3cd38a9bb203fe00e04cc6aa5b54ed28736cba136baa5a7fdf31072ca44",
+    "tools/cli/src/project.rs": "1b191133846552094068b3307f7e71f19741e314c4ed901fe766a2c2cbdc11d8",
+    "tools/cli/src/project/start.rs": "5a9fb19fbf629b5efc06d9a0bc6d017cc61387bdec4a08d291879d24d48b8dc6",
+    "tools/cli/src/source.rs": "d223818d18fbd0029cf7bf346247389cbd2c380617ed0afde1362ceba69ce51d",
     "tools/cli/src/stm32.rs": "e36dbdad0ee237411f346921ea8843e0fa6fd951dc487fb7175e8d8e8bbb15cb",
     "tools/cli/src/stm32/modes.rs": "7002750277503a52825c2a1c5b04f742e20904fba1034ffff4984c7d99800282"
 }

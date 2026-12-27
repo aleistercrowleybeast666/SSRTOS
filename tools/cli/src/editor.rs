@@ -62,6 +62,25 @@ impl Text {
                             "profile_sha256":project.hardware.target.as_ref().and_then(|t| t.profile_sha256.as_deref())});
                     }
                 }
+                // Use the same per-operation mapping and coverage relation as
+                // SS339. A covered requirement does not narrow the authority
+                // of a package linked into its host application.
+                let mut requirements = Vec::new();
+                for app in &project.system.apps {
+                    for package in &app.drivers {
+                        for usage in &package.requires {
+                            let need = usage.permission();
+                            let grants: Vec<_> = app.permissions.iter().enumerate()
+                                .filter_map(|(i, p)| p.covers(&need).then_some(i))
+                                .collect();
+                            requirements.push(json!({
+                                "app":app.name, "package":package.name, "interface":usage.interface,
+                                "permission":need, "covering_grants":grants
+                            }));
+                        }
+                    }
+                }
+                value["driver_requirements"] = json!(requirements);
                 value["memory_limits"] = json!(crate::memory::limits(&project, false));
                 value["partitions"] = json!(project.partitions().unwrap_or_default());
                 value["timing"] = crate::analysis::timing(&project);
@@ -146,6 +165,7 @@ pub(super) fn catalog(root: &Path, compact: bool) -> Fallible<Value> {
         if let Ok(p) = Project::read(&entry.path()) {
             templates.push(json!({"id":name,"mode":p.system.mode,"mcu":p.hardware.mcu,
             "apps":p.system.apps.len(),"connections":p.system.connections.len(),
+            "app_folders":super::project::supports_app_folders(&name),
             "starter_mcus":super::project::starter_mcus(&name, &p),
             "requires_board":super::gen::requires_board(&p)?}));
         }

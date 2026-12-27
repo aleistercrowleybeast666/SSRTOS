@@ -346,6 +346,16 @@ pub fn clean(dir: &Path) -> Fallible<Value> {
 
 /// Create only new, unambiguous single-source applications. An existing
 /// translation unit always belongs to the developer and is never replaced.
+/// Only relocate reviewed templates without local path assumptions. In
+/// particular, never move an installed package, IOC tree or vendor source.
+pub(super) fn supports_app_folders(template: &str) -> bool {
+    matches!(
+        template,
+        "minimal" | "components" | "mixed" | "rust_app"
+            | "protected_app" | "protected_small" | "protected_records"
+    )
+}
+
 pub(super) fn scaffold(dir: &Path, apply: bool) -> Fallible<Value> {
     let dir = dir.canonicalize()?;
     let _guard = super::output::lock(&dir)?;
@@ -360,8 +370,10 @@ pub(super) fn scaffold(dir: &Path, apply: bool) -> Fallible<Value> {
         if app.sources.len() != 1
             || app.dynamic.is_some()
             || p.system.commands.iter().any(|c| c.app == app.name)
-            || app.sources[0].contains('/')
-            || app.sources[0].starts_with('.')
+            || !app.drivers.is_empty()
+            || !crate::source::allowed(&app.sources[0])
+            || !ss_config::portable_source(&app.sources[0])
+            || (app.sources[0].contains('/') && !app.sources[0].starts_with("apps/"))
         {
             manual.push(app.name.clone());
             continue;
@@ -396,7 +408,7 @@ pub(super) fn scaffold(dir: &Path, apply: bool) -> Fallible<Value> {
             let mut out = fs::OpenOptions::new()
                 .create_new(true)
                 .write(true)
-                .open(dir.join(file))?;
+                .open(crate::source::destination(&dir, file)?)?;
             out.write_all(code.as_bytes())?;
             out.sync_all()?;
             created.push(file);

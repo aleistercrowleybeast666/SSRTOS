@@ -25,7 +25,7 @@ const MODES: &str = "Set mode in system.toml. Both Standard and Protected use th
 
 // Name, arguments, purpose. Keep the short index and per-command usage together.
 const COMMANDS: &[(&str, &str, &str)] = &[
-    ("new", "<folder> [template] [--mcu <part>] [--db <folder>] [--pack <folder> | --header <path>] [--shared-sdk | --embed-sdk] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly. For a named card worker use dual_storage --mcu <part> --fatfs <FatFs/src> --card-first <lba> --card-count <sectors> [--card-sdmmc2] [--card-wide] [--card-idma] [--card-write] [--card-standard]. The default is Protected read-only."),
+    ("new", "<folder> [template] [--mcu <part>] [--db <folder>] [--pack <folder> | --header <path>] [--shared-sdk | --embed-sdk] [--app-folders] [--ioc <board.ioc> [--enable A,B] [--owner app] [--endpoints I2C1=0x3c] [board options]] [--preview | --review <sha256>]", "The default template is minimal. Use protected_app for a single Protected client. See ss catalog for starter_mcus and ss help import-ioc for board options. Creation never enables IOC controllers implicitly. For a named card worker use dual_storage --mcu <part> --fatfs <FatFs/src> --card-first <lba> --card-count <sectors> [--card-sdmmc2] [--card-wide] [--card-idma] [--card-write] [--card-standard]. The default is Protected read-only."),
     ("sdk list", "", "List installed and explicitly registered SDK directories."),
     ("sdk register", "<folder>", "Check and remember a local installed SDK. No downloads."),
     ("sdk remove", "<snapshot>", "Forget an SDK registration. Does not remove SDK files."),
@@ -56,7 +56,7 @@ const COMMANDS: &[(&str, &str, &str)] = &[
     ("editor", "[project]", "Read the project, raw files and revision for an editor."),
     ("draft", "[project]", "Validate a JSON draft from stdin without saving."),
     ("save", "[project]", "Check and save a JSON editor request from stdin, including its revision."),
-    ("scaffold", "[project] [--apply]", "Preview missing single-source app starters. Use --apply to write them."),
+    ("scaffold", "[project] [--apply]", "Preview missing single-source app starters at the root or under apps/. Use --apply to write them."),
     ("migrate", "[project] [--apply]", "Preview a schema v0 to v1 migration. Use --apply to write changes."),
     ("generate", IMAGE, "Generate source and build inputs."),
     ("build", IMAGE, "Build and check a firmware image. Use verify to recheck it later."),

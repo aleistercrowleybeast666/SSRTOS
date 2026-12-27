@@ -132,7 +132,10 @@ fn response(dir: &Path, name: &str, revision: &str) -> Fallible<Value> {
     Ok(json!({"revision":revision,"path":name,"text":raw,"digest":ss_verify::hash(raw.as_bytes())}))
 }
 
-fn destination(dir: &Path, name: &str) -> Fallible<PathBuf> {
+pub(super) fn destination(dir: &Path, name: &str) -> Fallible<PathBuf> {
+    if !allowed(name) {
+        return Err("SS033 unsafe source destination".into());
+    }
     let mut parent = dir.to_owned();
     let mut parts = name.split('/').peekable();
     while let Some(part) = parts.next() {

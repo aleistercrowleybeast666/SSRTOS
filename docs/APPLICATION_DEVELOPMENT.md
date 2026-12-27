@@ -11,6 +11,15 @@ ss validate $p
 
 目录应当尚未存在。`--mcu` 会选用内部时钟、无外部引脚的 `SWD-HSI` 工程。`components` 同样可选 STM32G474RCT6 或 STM32H743ZIT6。初次上板先读[板卡核对步骤](../README.md#第一次上板)。
 
+## 按应用分别开发
+
+新建时可指定 `ss new D:\Projects\DataChain components --mcu STM32F407VET6 --app-folders`。同一份应用可以放入多个工程。这个开关只影响模板首次落盘，已有工程继续使用 `system.toml` 中的路径。兼容旧脚本，CLI 不传选项时仍保留模板的原目录。当前支持 `minimal`、`components`、`mixed`、`rust_app`、`protected_app`、`protected_small` 和 `protected_records`。
+
+- 应用代码放 `apps/<应用名>/`。C 线程引用自己的 `ss_config.h` 和本地端口常量，Rust 使用 `SS_APP_CONFIG`。应用只依赖自己的输入输出契约。连接、订阅、实际外设绑定和监督关系由集成方在两份顶层 TOML 中配置。
+- 私有头文件与源文件同目录。多个应用共用的数据布局放 `include/`。`apps/` 内的 C 文件可直接引用这些公共头文件。不要把另一个应用的全局变量、内部函数、端口编号或具体设备号当成跨应用接口。监督应用按职责单独声明目标。
+- 先改 `[[apps]]`、`sources`、`threads` 和端口，再改 `[[connections]]`。使用 `ss scaffold <工程>` 预览，核对后加 `--apply`。它可在 `apps/` 下创建缺失的单源入口，不改已有文件，不替你写驱动。按下面的平铺示例练习时保持原命令即可。
+- 复验可运行 `python tests/host/app_folders.py --build`。该用例保留 C、Rust 两端源码，改应用名并把直连换成主题，随后登记两个独立目录的线程。验证包括目标构建、镜像复核和 QEMU。
+
 ## 添加一个 C 线程
 
 把下面一段追加到 `system.toml` 末尾。`apps` 定义资源归属，`threads` 决定谁参与调度。这里的优先级数值越小越优先，后台线程用 12。一个应用可以在同一个 `threads` 数组中再加其他入口，每个线程各有自己的栈。应用内的 C 文件能共享状态，访问并发数据时仍需同步。
