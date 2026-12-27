@@ -260,7 +260,7 @@ overflow = "reject"
 
 1. 回到「工程 → 工程结构」。没有待保存修改时，结构和授权两页会自动重新读取磁盘。其他页面提示后用 `Ctrl+R`，先保留需要的修改。直接在 SSStudio 的 TOML 页编辑时，点「校验」和「保存」，再回到「工程」。配置语法错误时会定位到原文。
 2. 点 `logger` →「生成入口」，核对所有待创建文件，再确认。或在工程目录先运行 `.\ss.cmd scaffold`，再运行 `.\ss.cmd scaffold --apply`。只补缺失且可确定的单源入口，不覆写已有文件。出现节点只说明配置已经登记，编译仍需实际源码。
-3. 把处理逻辑写进 `apps/logger/main.c`。生成的入口只提供循环和休眠。使用 `ss_app_port_read_try(SS_PORT_READING, &reading)` 读取本地端口，`reading` 的类型为 `SsSample`。可参考工程包内 `docs/samples/structure/logger.c`。示例只在内存保留最新观测值。
+3. 把处理逻辑写进 `apps/logger/main.c`。生成的入口只提供循环和休眠。使用 `ss_app_port_read_try(SS_PORT_READING, &reading)` 读取本地端口，`reading` 的类型为 `SsSample`。可参考工程包内 `community/structure/logger.c`。示例只在内存保留最新观测值。
 4. 点连线查看方向、容量与队列满策略。要改动时点「编辑连接」。这里的队列最多容纳 4 项，满时拒绝新消息。图形位置只影响浏览，不修改源文件。修改配置后重新校验、构建和复核。
 
 ![DataChain 的采样值直达滤波器，同时通过主题送入记录应用的队列](images/project-start-structure.png)

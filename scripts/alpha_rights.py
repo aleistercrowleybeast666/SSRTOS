@@ -20,7 +20,11 @@ BUNDLER = "docs/licenses/esbuild-0.25.12/LICENSE"
 EXT = "tools/vscode/LICENSE.txt"
 WORKSPACE = tomllib.loads((ROOT / "Cargo.toml").read_text("utf8"))["workspace"]
 CRATES = [d + "/Cargo.toml" for d in WORKSPACE["members"]]
-DRIVERS = ["examples/driver/driver.toml", "examples/driver/system.toml"]
+DRIVERS = {
+    "examples/driver/driver.toml": "echo",
+    "examples/driver/system.toml": "echo",
+    "community/structure/counter/driver.toml": "counter",
+}
 VOID = "docs/licenses/void-1.0.2/LICENSE-MIT"
 TIMELINE = ["Cargo.lock", "tools/frontend/package-lock.json", "docs/dependencies.json", "scripts/ui-tools.ps1",
             "scripts/requirements-esp.txt", "tests/assurance/requirements-win.lock", "tests/hardware/media_fixture.py",
@@ -101,11 +105,11 @@ def check(record):
             all(tomllib.loads(read(n).decode())["package"].get("license") == {"workspace": True}
                 for n in CRATES), "missing Cargo MIT metadata")
     require(json.loads(read("tools/vscode/package.json")).get("license") == "MIT", "extension license")
-    for name in DRIVERS:
+    for name, expected in DRIVERS.items():
         data = tomllib.loads(read(name).decode())
         if name.endswith("/system.toml"):
             data, = [d for app in data["apps"] for d in app.get("drivers", [])]
-        require(data.get("license") == "MIT" and data["name"] == "echo", "unreviewed driver package")
+        require(data.get("license") == "MIT" and data["name"] == expected, "unreviewed driver package")
     assets = record["assets"]
     release.layout.notice_sources(assets, lambda n: (ROOT / n).read_bytes())
     require({k for k in assets if k.startswith("dist/")} == {"dist/" + n for n in BINDINGS}

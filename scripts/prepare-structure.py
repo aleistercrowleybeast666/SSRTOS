@@ -9,7 +9,7 @@ import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-SAMPLES = ROOT / "docs" / "samples" / "structure"
+SAMPLES = ROOT / "community" / "structure"
 
 
 def require(value, reason):

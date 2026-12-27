@@ -1543,3 +1543,9 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 - scripts/prepare-structure.py 从既有模板创建 DataChain 和 CounterGuard。开发树共享 SDK 下的目标和 QEMU 镜像复核均为 IMAGE_CONSISTENT。前者保留 C、Rust 应用字节并增加队列订阅，后者向 supervisor 注册同一驱动被 SS339 拒绝，heartbeat 仅复用 TIM2 端点 0 的读授权。Cortex-M4F 模拟分别记录 RESULT 0 FAULTS 0 和 RESULT 0 FAULTS 1，后者符合预设。不外推到目标板。
 - CLI 38 项通过。tests/host/app_folders.py --build 的目标构建及复核 10/10，仿真及复核 9/9，driver 同步回环只做目标构建。SSStudio 前端与真实 CLI 在临时目录走通 Standard minimal、Protected protected_app 两条独立 SDK 创建、生成、目标、仿真和复核路径，模拟文件选择。授权页分开显示包与应用源码及监督关系，专项回归双语双主题和 5 种宽度通过。入口指南 3 节、6 图、12 项复制在 4 种宽度离线通过。VSIX 文档 336 条签名通过。
 - 全量界面回归首次等待私有块池表超时，原因未确定。独立重放和后续全量回归的同一用例都读到 208 B、0x2001E000。补入上游测试错误检查并按应用名等待报告，保留原数值和地址检查。未修改内核或原实验判据。
+
+### 2026-12-27 · Windows 包的示例及许可清单
+
+- 4983041 首次打包在源码清单停止，docs 不收 .c、.h 和 .toml。将 5 个文件按原字节归入 community/structure，同时进入示例分发清单。未放宽路径和类型检查。更新后从 Git 暂存树读取的清单通过，两份工程重新生成并校验，离线指南在四种窗口宽度通过。
+- 新增 counter 的清单身份和 MIT 核对。用本机归档复核 63 个 Cargo 包、133 份声明和 5 个 WebView2 文件。与上次相比仅变更驱动清单和 VS Code 的 package.json 身份，许可与发布限制保持不变。
+- 主机 studio.cjs --cortex-m 完整回归通过，日志有 32 项 PASS，包括私有池、时序和过期报告。离线网站 12 个页面、96 种布局以及历史数据绑定检查通过。未接触设备。

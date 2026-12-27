@@ -9,7 +9,7 @@ const fn = path.resolve(process.argv[2] || path.join(root, 'dist/SSRTOS-Project-
 const markdown = fs.readFileSync(path.join(root, 'docs/PROJECT_START.md'), 'utf8').replaceAll('\r\n', '\n')
 const snippets = [...markdown.matchAll(/\x60{3}[a-z]+\n([\s\S]+?)\n\x60{3}/g)].map((x) => x[1])
 const worker = fs
-  .readFileSync(path.join(root, 'docs/samples/structure/logger.toml'), 'utf8')
+  .readFileSync(path.join(root, 'community/structure/logger.toml'), 'utf8')
   .replaceAll('\r\n', '\n')
 assert(
   snippets.some((s) => s.trim() === worker.trim()),
