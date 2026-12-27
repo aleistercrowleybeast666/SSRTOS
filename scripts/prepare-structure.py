@@ -1,4 +1,4 @@
-"""Generate two isolated SSStudio examples. No board, programmer or network operations."""
+"""Generate three isolated SSStudio examples. No board, programmer or network operations."""
 from __future__ import annotations
 
 import argparse
@@ -54,29 +54,53 @@ def create(cli, sdk, out, shared, verify):
     require(len(model["apps"]) == 3 and len(model["connections"]) == 2, "Wrong map")
     print("PASS DataChain · two original apps unchanged, queue to logger", flush=True)
 
-    # Add a non-privileged package using only the authority the host already has.
+    def register(folder, owner, denied):
+        # Keep the host grants explicit. A package cannot grant itself access.
+        package = folder/"drivers/counter"
+        package.mkdir()
+        for name in ("counter.c", "counter.h", "driver.toml"):
+            shutil.copyfile(SAMPLES/"counter"/name, package/name)
+        request = ["driver", "add", folder, "drivers/counter/driver.toml", "--app"]
+        before = (folder/"system.toml").read_bytes()
+        run(*request, denied, rejection="SS339")
+        plan = run(*request, owner)
+        require((folder/"system.toml").read_bytes() == before, "Preview edited the host")
+        require(not plan["added_permissions"] and plan["added_sources"] == ["drivers/counter/counter.c"], plan)
+        run(*request, owner, "--apply", "--expect", plan["plan"])
+        state = run("editor", folder)
+        entry, = state["driver_requirements"]
+        expected = dict(device="TIM2", exclusive=False, first=0, last=0, rights=["read"])
+        require(entry == dict(app=owner, covering_grants=[0], interface="timer_read",
+                              package="counter", permission=expected), entry)
+        grants = [(a["name"], p) for a in state["model"]["system"]["apps"] for p in a["permissions"]]
+        require(grants == [(owner, expected)], grants)
+        print(f"PASS {folder.name} · SS339 on wrong owner, authorized TIM2 read with zero new grants", flush=True)
+
+    # Separate timer owner and device-free client. Only edit a fresh template.
+    pair = new("PortPair", "protected_app", "--mcu", "STM32F407VET6")
+    hardware = pair/"hardware.toml"
+    raw = hardware.read_text("utf8")
+    require(raw.count("devices = []") == 1, "Expected the unmodified starter without devices")
+    timer = '[[devices]]\nname = "TIM2"\nirq = 28\nsettings = { init = 1, period_us = 1000 }\n'
+    hardware.write_text(raw.replace("devices = []", "").rstrip() + "\n\n" + timer, "utf8", newline="\n")
+    client = pair/"apps/client/client.c"
+    require(client.read_bytes() == (sdk/"examples/protected_app/client.c").read_bytes(), "Client template changed")
+    shutil.copyfile(SAMPLES/"pair.toml", pair/"system.toml")
+    shutil.copyfile(SAMPLES/"client.c", client)
+    (pair/"apps/meter").mkdir()
+    shutil.copyfile(SAMPLES/"meter.c", pair/"apps/meter/meter.c")
+    register(pair, "meter", "client")
+
+    # Add a non-privileged package to the original MPU fault example.
     guard = new("CounterGuard", "protected_device")
-    package = guard/"drivers/counter"
-    package.mkdir()
-    for name in ("counter.c", "counter.h", "driver.toml"):
-        shutil.copyfile(SAMPLES/"counter"/name, package/name)
-    request = ["driver", "add", guard, "drivers/counter/driver.toml", "--app"]
-    run(*request, "supervisor", rejection="SS339")
-    plan = run(*request, "heartbeat")
-    require(not plan["added_permissions"] and plan["added_sources"] == ["drivers/counter/counter.c"], plan)
-    run(*request, "heartbeat", "--apply", "--expect", plan["plan"])
+    register(guard, "heartbeat", "supervisor")
     source = guard/"apps/heartbeat/heartbeat.c"
     original = source.read_text("utf8")
     call = "ss_driver_timer_read(SS_DEVICE_TIM2, &counter) != SS_OK"
     require(original.count(call) == 1, "Unexpected heartbeat source")
     adapted = '#include "counter.h"\n' + original.replace(call, "Counter_TryRead(SS_DEVICE_TIM2, &counter) != COUNTER_READ_OK")
     source.write_text(adapted, encoding="utf8", newline="\n")
-    entry, = run("editor", guard)["driver_requirements"]
-    require(entry["app"] == "heartbeat" and entry["covering_grants"] == [0]
-            and entry["permission"]["rights"] == ["read"], entry)
-    print("PASS CounterGuard · SS339 on wrong owner, authorized TIM2 read with zero new grants", flush=True)
-
-    for folder in [chain, guard]:
+    for folder in [chain, pair, guard]:
         run("validate", folder)
         if not verify:
             continue

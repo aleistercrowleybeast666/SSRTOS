@@ -4,7 +4,7 @@
 
 ## 试用工程结构与驱动授权
 
-从[图文指南](PROJECT_START.md)选择建项方式。已有完整 Windows 包时，在解压目录运行 `python scripts/prepare-structure.py D:\Projects\MapExamples --verify`。默认生成独立工程，目录须为新位置。分别打开 `DataChain` 和 `CounterGuard` 查看[应用间的连接](APPLICATION_DEVELOPMENT.md)和[宿主的设备权限](DRIVER_PACKAGES.md)。验证仅涉及交叉编译与 CPU 仿真。新包的版本以包内 `manifest.json` 的 `git` 字段为准。
+从[图文指南](PROJECT_START.md)选择建项方式。已有完整 Windows 包时，在解压目录运行 `python scripts/prepare-structure.py D:\Projects\MapExamples --verify`。默认生成独立工程，目录须为新位置。优先打开 `PortPair` 看 F407VE 的驱动应用和无设备权限的客户端。`DataChain` 和 `CounterGuard` 分别演示[应用间的连接](APPLICATION_DEVELOPMENT.md)和[宿主的设备权限](DRIVER_PACKAGES.md)。验证仅涉及交叉编译与 CPU 仿真。新包的版本以包内 `manifest.json` 的 `git` 字段为准。
 
 ## 历史交付 6e9e42a
 

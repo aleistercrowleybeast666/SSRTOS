@@ -22,7 +22,7 @@ foreach ($i in 0..2) {
     $body += '<section id="' + $ids[$i] + '"><h2>' + $parts[$i+1] + "</section>"
 }
 $images = [regex]::Matches($body, '<p><img src="(images/project-start-[a-z]+\.png)" alt="([^"]*)" /></p>')
-$expected = @('assess','create','build','verify','structure','drivers')
+$expected = @('assess','create','build','verify','structure','owner','drivers')
 $seen = @($images | ForEach-Object { $_.Groups[1].Value -replace '^images/project-start-|\.png$', '' })
 if (($seen -join ',') -ne ($expected -join ',')) { throw 'Missing or unexpected project screenshot.' }
 foreach ($image in $images) {

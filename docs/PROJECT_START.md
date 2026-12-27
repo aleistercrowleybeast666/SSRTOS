@@ -267,13 +267,19 @@ overflow = "reject"
 
 ### 6. 核对 Protected 驱动的授权
 
-如需两个已接好的示例，在完整 SDK 根目录运行下面命令。需要 Python 3.11+，请选一个尚不存在的输出目录。`--verify` 会构建并运行 QEMU，可省略它只生成示例、检查配置。
+如需三个已接好的示例，在完整 SDK 根目录运行下面命令。需要 Python 3.11+，请选一个尚不存在的输出目录。`--verify` 会构建并运行 QEMU，可省略它只生成示例、检查配置。
 
 ```powershell
 python .\scripts\prepare-structure.py D:\Projects\MapExamples --verify
 ```
 
-打开 `CounterGuard`，选择「工程 → 驱动与授权」并筛选 `heartbeat`。驱动 `counter` 请求 TIM2 的端点 0 只读，右边的授权 #1 恰好覆盖。`supervisor` 只监督 `untrusted` 并接收心跳，无权读取 TIM2。相同驱动直接登记给它会收到 `SS339`。这个示例沿用 STM32F407VGT6 的 `protected_device` 配置，仿真预期包含一次访问故障。
+**先看 `PortPair`。** 这是 STM32F407VET6 的 Protected 示例。左边的 `meter` 承载驱动包 `counter`，仅有 TIM2 端点 0 的读授权。右边的 `client` 只读本地端口 `reading`，无需知道发送方、驱动和设备。两边各有 16 KiB Flash、16 KiB RAM 和独立的 45 tick 应用预算，每 120 tick 补充。源码分开开发，最后由集成者用 `system.toml` 连接并统一构建。
+
+点 `meter` 查看应用源码和驱动包源码，点 `client` 对照授权数量。点连线检查 `State` 只保留最新计数。仿真核对前两次交付的序号与代数，不校准物理计时器。目标工程的业务应用在读取失败时保留上次值。实际项目应显式处理无数据和过期状态。
+
+![PortPair 的驱动应用拥有一项设备授权，业务应用通过本地端口读取最新值](images/project-start-owner.png)
+
+**再看故障隔离。** 打开 `CounterGuard`，选择「工程 → 驱动与授权」并筛选 `heartbeat`。驱动 `counter` 请求 TIM2 的端点 0 只读，右边的授权 #1 恰好覆盖。`supervisor` 只监督 `untrusted` 并接收心跳，无权读取 TIM2。相同驱动直接登记给它会收到 `SS339`。这个示例沿用 STM32F407VGT6 的 `protected_device` 配置，仿真预期包含一次访问故障。它的高地址分区超出 F407VE 标称容量，请勿直接烧录到 VE 板。
 
 ![CounterGuard 并排显示计时器驱动声明的接口、所在应用的真实配置与静态预算](images/project-start-drivers.png)
 

@@ -103,7 +103,7 @@ ss flash $p --adapter cmsis-dap --probe $probe --confirm STM32F407VET6@SWD-HSI -
 
 [![应用、主题与端口连接](docs/images/project-start-structure.png)](docs/images/project-start-structure.png)
 
-从完整 SDK 根目录运行 `python scripts/prepare-structure.py D:\Projects\MapExamples --verify`，可生成独立的 `DataChain` 与 `CounterGuard` 工程，核对 Standard 的端口组装和 Protected 的只读驱动授权。需要 Python 3.11+ 和相应工具链。省略 `--verify` 可先只生成工程并校验配置。使用 `ss new` 单独创建工程时，对支持的模板可加 `--app-folders`。
+从完整 SDK 根目录运行 `python scripts/prepare-structure.py D:\Projects\MapExamples --verify`，可生成三个独立工程。先看 `PortPair`，F407VE 的两个 Protected 应用通过端口传值，仅驱动所在应用有 TIM2 读权限。`DataChain` 演示 Standard 主题与队列，`CounterGuard` 演示 F407VG 配置的故障隔离。需要 Python 3.11+ 和相应工具链。省略 `--verify` 可先只生成工程并校验配置。使用 `ss new` 单独创建工程时，对支持的模板可加 `--app-folders`。
 
 | 中文 · 浅色 | English · Dark |
 |---|---|

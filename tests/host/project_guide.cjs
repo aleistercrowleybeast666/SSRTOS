@@ -46,7 +46,7 @@ async function main() {
       )
       await page.goto(pathToFileURL(fn).href)
       assert.equal(await page.locator('main section').count(), 3)
-      assert.equal(await page.locator('figure img').count(), 6)
+      assert.equal(await page.locator('figure img').count(), 7)
       assert.equal(await page.locator('.sample button').count(), snippets.length)
       assert.equal(await page.locator('a:not([href^="#"])').count(), 0)
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), w)
@@ -78,7 +78,7 @@ async function main() {
       assert.deepEqual(issues, [])
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), w)
       await page.close()
-      console.log('PASS offline', w, '3 sections, 6 dialogs, ' + (snippets.length + 1) + ' clipboard checks')
+      console.log('PASS offline', w, '3 sections, 7 dialogs, ' + (snippets.length + 1) + ' clipboard checks')
     }
   } finally {
     await browser.close()
