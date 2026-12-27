@@ -16,6 +16,8 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 ## 快速开始
 
+想从空工程开始，请看[推荐目录、Agent 命令行和 SSStudio 图解](docs/PROJECT_START.md)。两条建项路径都可离线运行。
+
 首次使用建议选择 [Windows x64 开发包](docs/WINDOWS.md)。完整解压到短路径，进入含 `manifest.json` 的目录。用 Python 3.11 或更新版本运行 `python scripts/release.py --check-installed`。只需查结果时，可以直接打开[离线验收页](docs/acceptance/CURRENT.html)。
 
 Windows x64 用户可以解压整个 SDK，直接打开 `dist\SSStudio.exe`，或在解压根目录使用 PowerShell 7。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
