@@ -36,6 +36,9 @@ pub(super) fn run(root: &Path, action: &str, list: &[String], structured: bool) 
     }
     let dir = args.dir().canonicalize()?;
     let p = Project::read(&dir)?;
+    if action == "flash" && p.hardware.flash_offset_bytes.is_some() {
+        return Err("SS722 resident loader slot requires its board-specific application updater".into());
+    }
     if p.chip()?.bare() || p.chip()?.cpu_reference() {
         return Err("SS722 experimental architecture has no live bench entry".into());
     }

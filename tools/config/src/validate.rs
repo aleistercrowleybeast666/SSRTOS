@@ -466,6 +466,19 @@ impl Project {
         if !matches!(s.build.opt.as_str(), "0" | "1" | "2" | "3" | "s" | "z") {
             return Err(error("SS304", "build.opt", "invalid optimization level"));
         }
+        if s.build.libm
+            && (protected
+                || k.mpu
+                || k.recovery
+                || s.apps.iter().any(|app| app.dynamic.is_some())
+                || !matches!(chip.driver, "f407" | "g474" | "h743"))
+        {
+            return Err(error(
+                "SS304",
+                "build.libm",
+                "Arm GNU libm requires static flat Standard on F407, G474 or H743 with recovery off",
+            ));
+        }
         if k.mpu && !mpu {
             return Err(error("SS305", "kernel.mpu", "MPU switching unavailable in this port"));
         }

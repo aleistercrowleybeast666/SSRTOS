@@ -132,8 +132,6 @@ def main():
     if path.is_relative_to(ROOT / "tests/simulation"):
         raise SystemExit("SS710 simulation fixtures cannot be used on hardware")
     hw = read_toml(path / "hardware.toml")
-    if args.action == "flash" and "flash_offset_bytes" in hw:
-        raise SystemExit("SS722 application slot uses a resident loader. Use the board-specific updater with the checked application image")
     system = read_toml(path / "system.toml")
     model = hw["mcu"]
     target = TARGETS.get(model)

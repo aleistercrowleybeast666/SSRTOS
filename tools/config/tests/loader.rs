@@ -67,3 +67,21 @@ fn loader_rejects_bad_windows_and_incompatible_targets() {
         assert_eq!(q.validate().unwrap_err().field, "flash_offset_bytes");
     }
 }
+
+#[test]
+fn libm_is_explicit_and_never_enters_isolated_images() {
+    let mut p = boot();
+    p.hardware.flash_offset_bytes = None;
+    assert!(!toml::to_string(&p.system).unwrap().contains("libm"));
+    p.system.build.libm = true;
+    p.validate().unwrap();
+    for case in 0..3 {
+        let mut q = p.clone();
+        match case {
+            0 => q.system.mode = ss_config::Mode::Protected,
+            1 => q.system.kernel.mpu = true,
+            _ => q.system.kernel.recovery = true,
+        }
+        assert_eq!(q.validate().unwrap_err().field, "build.libm");
+    }
+}

@@ -749,6 +749,31 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             ]);
             self.run("arm-none-eabi-gcc", &args)?;
         }
+        if build.libm {
+            // Newlib's domain and range handlers reference __errno even with
+            // -nostdlib. Static thread IDs index independent BSS cells. This
+            // convention is for thread code, never IRQ handlers or the kernel.
+            let threads: usize = apps.iter().map(|a| a.threads.len()).sum();
+            let shim = r#"#include "ss_kernel.h"
+int *__errno(void)
+{
+    static int errors[SS_STATIC_THREADS + 1];
+    SsId id = ss_kernel_thread_id();
+    return &errors[id < SS_STATIC_THREADS ? id : SS_STATIC_THREADS];
+}
+"#;
+            fs::write(self.out.join("ss_math_errno.c"), shim)?;
+            let mut args = flags.clone();
+            args.extend([
+                format!("-DSS_STATIC_THREADS={threads}"),
+                "-c".into(),
+                "ss_math_errno.c".into(),
+                "-o".into(),
+                "ss_math_errno.o".into(),
+            ]);
+            self.run("arm-none-eabi-gcc", &args)?;
+            objects.push("ss_math_errno.o".into());
+        }
         let mut sdk_built = false;
         for (ai, app) in apps.iter().enumerate() {
             if !app.libraries.is_empty() {
@@ -959,12 +984,11 @@ static THREADS:[ThreadDef;THREAD_COUNT]=[{objects}];\n"
             "firmware.elf".into(),
         ]);
         link.extend(objects);
-        link.extend([
-            "-Wl,--start-group".into(),
-            "libruntime.a".into(),
-            "-lgcc".into(),
-            "-Wl,--end-group".into(),
-        ]);
+        link.extend(["-Wl,--start-group".into(), "libruntime.a".into()]);
+        if build.libm {
+            link.push("-lm".into());
+        }
+        link.extend(["-lgcc".into(), "-Wl,--end-group".into()]);
         self.run("arm-none-eabi-gcc", &link)?;
         for (format, ext) in [("binary", "bin"), ("ihex", "hex")] {
             self.run(

@@ -53,6 +53,15 @@ def main():
         msp, entry = unpack_from("<II", payload)
         assert msp == 0x20018000 and entry & 1
         assert 0x08008100 <= entry < min(0x08040000, 0x08008000 + len(payload))
+        # Even the lower-level programmer independently requires a reset image.
+        sys.path.insert(0, str(ROOT / "tests/hardware"))
+        import swd
+        try:
+            swd.flash_ranges((out / "firmware.elf").read_bytes(), "STM32G474RET6", 229376)
+        except ValueError as exc:
+            assert "missing reset image" in str(exc)
+        else:
+            raise AssertionError("low-level programmer accepted a displaced vector")
         call("test", "SS512")
         call("flash", "SS722")  # dry plan, never pass --execute
         config.write_text(BOARD.replace("32768", "32769"), "utf8")

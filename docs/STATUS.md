@@ -1623,3 +1623,8 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 - 平坦 Standard 可显式保留 4 KiB 对齐的启动空间。链接、制品核查和 SSStudio 共用工程配置。未配置的项目仍从原地址开始。偏移越界、未对齐、MPU、Protected、非指定料号或内部 FLASH 服务组合均拒绝。通用烧录计划返回 `SS722`，缺少引导程序的 CPU 代理返回 `SS512`。未修改内核、向量汇编或引导程序。
 - `tests/engineering/loader.py` 的独立构建核对 ELF、HEX 和 BIN。样例限制在 0x08008000 到 0x08040000（不含），MSP 0x20018000，复位入口 0x08008259。已拒绝未对齐配置，未进行实板升级。初次回归发现导出的硬件 Schema 已过时，重新生成后 `cargo test --locked --offline -p ss-config -p ss-cli -p ss-verify` 共 175 项通过，Windows 宿主和界面构建通过。
 - 网站草稿将配置器和 CLI 的历史输入与当前摘要分开记录。`tests/engineering/replay_site.py` 核对原 460 项输入及原网站投影通过。历史平台证据不延伸到偏移启动。
+
+### 2026-12-28 · 静态数学库与应用区误写防护
+
+- 增加面向平坦 Standard 工程的可选 Arm GNU 数学库。默认关闭。配置、CLI、验证器共 176 项测试通过。独立非 LTO 工程链接及制品核查通过，`tests/engineering/math_link.py` 核对五个浮点函数、按静态线程分配的错误码及无堆依赖。初次用 LTO 验证导出符号时找不到内联后的 `__errno`，改用保留函数边界的构建配置检查。未改变内核及 Protected 策略。
+- 上一候选在归档实板记录复放时发现 `runner.py` 的新增保护使输入摘要变化。保留原脚本并把 SS722 提前到 CLI 创建烧录进程之前。`tests/engineering/loader.py` 验证 CLI 与底层 ELF 检查都拒绝应用区镜像。8 份归档记录复验通过，80 个变异被拒绝。官网历史投影与原 460 项输入比对通过。无实板操作。

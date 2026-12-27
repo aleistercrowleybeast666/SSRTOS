@@ -259,6 +259,10 @@
           "default": false,
           "type": "boolean"
         },
+        "libm": {
+          "description": "Opt in to the matching Arm GNU Newlib math archive for static, flat applications.",
+          "type": "boolean"
+        },
         "lto": {
           "default": false,
           "type": "boolean"

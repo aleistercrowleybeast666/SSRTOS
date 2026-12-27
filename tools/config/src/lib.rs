@@ -216,6 +216,9 @@ pub struct Latency {
 #[serde(deny_unknown_fields)]
 pub struct Build {
     pub opt: String,
+    /// Opt in to the matching Arm GNU Newlib math archive for static, flat applications.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub libm: bool,
     #[serde(default)]
     pub lto: bool,
     #[serde(default)]
