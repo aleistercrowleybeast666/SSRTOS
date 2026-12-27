@@ -1582,3 +1582,10 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 
 - `03327fb` 本地工程包完成可复现清单检查、2725 个 SDK 文件安装核对、解压与迁移测试。便携启动器先前在 Windows 属性中显示 0.0.0.0。复用桌面程序集身份后，本机读取 SSStudio、SSRTOS、0.1.0.0，隔离关联测试通过。
 - 新建最小 F407 工程移到中文空格路径。裸 CLI 显式设置无效 SDK 时返回 SS001，取消错误配置可自动定位。项目 `ss.cmd` 即使继承该无效变量也能选用正确 SDK。新增的 [无窗口迁移测试](../tests/engineering/project_open.py) 使用 `--build` 复核 19 个文件并通过。仅主机交叉构建，未运行开发板或启动交互界面。
+
+### 便携版 065ead3 验收
+
+- 本地 Windows x64 预览 `065ead328de9864f57896d0db87fedaedf8b53d6` 完成构建。原 Windows 包 SHA-256 为 `5dddb26443a0d9d77791e131f60c46c653ed32c727c396bccb13b28a2a39c2ca`。便携包 `SSStudio-Portable-0.1.0-065ead3-windows-x64.zip` 共 24,797,026 字节，SHA-256 为 `1cf0fb774ba83dc44d344f1027c46f7bc1792c1752f12684b56412a35f2663a0`。摘要对应本地这次未签名的构建，未公开发布。
+- PASS。便携目录 2729 个文件与 ZIP 一致，内置 SDK 2725 项通过安装复核。CLI 帮助、旧工程补建、[工程迁移与制品复核](../tests/engineering/project_open.py)通过。中文路径、空格、目录移动、失效的外部 SDK 路径与本地包装脚本均有覆盖，目标镜像检查 19 个文件。三个已有工程的配置、锁文件、原工具和镜像未变化。两种语言的结构模板及驱动列表与编辑器数据一致。
+- 当前账户的 `.ssrtos` 关联和打开命令经注册表与 AssocQueryStringW 核对，TOML 关联不变。临时给打开命令加入 `--check-project`，对三个工程执行 Windows ShellExecuteExW 默认操作，均进入便携启动器并成功读取实际工程，退出码 0。已恢复常规打开命令。未运行桌面交互或目视检查。
+- 辅助查询 [FindExecutableW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-findexecutablew) 在同一账户对三个文件均返回 31，记录为该查询的 FAIL。尚未解释与默认操作实测的差异。未改写 Windows UserChoice 或全机设置。本次仅涉及桌面、CLI 与打包，无内核变更或实板结论。
