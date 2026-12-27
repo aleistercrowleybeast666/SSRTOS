@@ -10,6 +10,8 @@ $sizeUnits=128
 $scale=8
 $side=$sizeUnits*$scale
 $source=[Drawing.Bitmap]::new($side,$side)
+# New GDI+ bitmaps inherit the active monitor DPI. Pin pHYs in every PNG.
+$source.SetResolution(96,96)
 $sizes = @(16,24,32,48,64,128,256)
 $icons = [Collections.Generic.List[byte[]]]::new()
 $null=[IO.Directory]::CreateDirectory($Destination)
@@ -55,6 +57,7 @@ try {
     } finally { $canvas.Dispose() }
     foreach($size in $sizes) {
         $bmp=[Drawing.Bitmap]::new($size,$size)
+        $bmp.SetResolution(96,96)
         $graphics=[Drawing.Graphics]::FromImage($bmp)
         $mem=[IO.MemoryStream]::new()
         try {

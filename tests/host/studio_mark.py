@@ -1,7 +1,7 @@
 """Check Windows and VS Code brand assets without opening either host."""
 from argparse import ArgumentParser
 from pathlib import Path
-from struct import unpack_from
+from struct import pack, unpack_from
 from xml.etree import ElementTree
 from zipfile import ZipFile
 
@@ -26,6 +26,7 @@ def windows_icons(ico):
         require(png.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR") and
                 unpack_from(">IIBB", png, 16) == (size, size, 8, 6) and
                 png.endswith(b"IEND\xae\x42\x60\x82"), f"expected RGBA PNG {size}")
+        require(b"pHYs" + pack(">IIB", int(96 / 0.0254), int(96 / 0.0254), 1) in png[:256], f"unexpected PNG density {size}")
         images[size] = png
         offset += length
     require(offset == len(ico), "trailing icon data")
