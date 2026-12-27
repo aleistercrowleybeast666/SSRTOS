@@ -2,6 +2,12 @@
 
 [八项时序与调度分析](acceptance/ALPHA_TIMING.md) · [原始样本](../tests/alpha/results/pll.json) · [制品比较](../tests/alpha/results/pll-reuse.json) · [测量方法](../tests/alpha/README.md) · [历史 HSI 参照](acceptance/MEASUREMENTS.md)
 
+## 当前移植分支的补充观测
+
+[12 小时有线诊断](../tests/alpha/PORT_NIGHT.md)使用 500 Hz、80 ms 帧，F407 为 96 MHz，H743 为 128 MHz。F4-A、B、C 与 H7 分别推进 538,885、542,917、537,750 和 540,206 轮，监督任务漏期均为 0。前后停核读回和在线进度分开核算。另有 [80 MHz 的 G474RE 应用状态](../tests/alpha/G474_APPLICATION.md)，由无线侧取得 145 对，轮次净增 540,250。各值仅适用于对应制品和负载，不代表任务吞吐上限、无条件 CPU 供应或物理 WCET。
+
+查占用可按目标查[起步配置](STM32_BINARIES.md)与[带授权设备镜像](STM32_REFERENCE.md#当前原生组基准)。[两板设备短测](../tests/alpha/PORT_DEVICES.md)使用另行构建的 HSI 镜像。下文的原性能分布保留原始版本和实验时钟。
+
 ## 先估算工程规模
 
 下表为完整目标镜像。Flash 是装载段的实际编程字节，RAM 是已装载或预留的空间，包含应用、分区、静态栈与计量缓冲。不能由此推导内核独立尺寸、实际栈峰值或动态剩余内存。同一芯片也需按实际型号、分区、时钟、编译策略和服务选择重新构建。

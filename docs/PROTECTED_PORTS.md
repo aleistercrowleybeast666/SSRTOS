@@ -54,6 +54,8 @@ node tests/host/stm32-modes.cjs
 
 浏览器测试使用本机 Playwright Core 和 Edge，在离线模式运行。替换配置快照前，应先重建相应证据，再用 `--write` 更新 HTML 和全系列表。
 
+**本版第四档清单**　STM32F407VET6、STM32G474RET6、STM32H743ZIT6。三块同型号 F407 不重复计数。G474RCT6 用于历史容量配置，未单独计为受测实物。数据库内 2,442 项中，其余 1,701 项可搭载 Protected，716 项仅 Standard，22 项不满足当前起步要求。F4、G4 和 H7 的 579 个 Protected 起步条目已按 [33 个配置分组](STM32_BINARIES.md)独立链接和比对。可从选型页查看[五站观测](../tests/alpha/PORT_NIGHT.md)和[两站设备实测](../tests/alpha/PORT_DEVICES.md)。
+
 [F4、G4、H7 代表验证范围](STM32_REFERENCE.md)单独核对平台共用的软件。选择“起步软件已比对”可筛出已逐份核对的条目。选型的四档、工程权限与新板的验收状态保持独立。
 
 [带设备授权的四份配置](STM32_REFERENCE.md#带设备授权的配置能复用到哪里)覆盖 81 项原生适配。输入完整料号后，详情给出对应计时器、串口 DMA、ADC 和适用的 SPI。该项覆盖到配置与生成代码。具体接线、外设运行和最终固件需按工程单独核对。

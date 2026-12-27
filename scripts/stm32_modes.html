@@ -150,7 +150,20 @@ function observations(part) {
     row.append(station,el('span',details.join(' · ')),el('b',status,s.status==='PASS' ? 'ok' : 'dim'))
     wrap.append(row)
   }
-  wrap.append(el('small',T('实测 ELF','Fixture ELF')+' · SHA-256 '+info.elf))
+  wrap.append(el('small',T('诊断 ELF','Diagnostic ELF')+' · SHA-256 '+info.elf))
+  if (info.devices) {
+    const {site, rounds} = info.devices
+    const link = el('a', T('四项片内设备实测','Four on-chip device trials')+' · '+site+' · HSI')
+    link.href = '../tests/alpha/PORT_DEVICES.md'
+    const detail = el('div', '', 'runTitle')
+    const report = el('a', 'JSON')
+    report.href = '../tests/engineering/board-devices.json'
+    detail.append(link,report)
+    const labels = [T('定时器权限','Timer grants'), T('DMA 恢复','DMA recovery'),
+                    T('分步访问','Stepped I/O'), T('ADC 窗口','ADC window')]
+    wrap.append(detail,el('p',T('四个独立镜像，观测轮次为 ','Separate images. Observed rounds for ')+
+      ['device','dma_recovery','stepped','adc_window'].map((k,i)=>labels[i]+' '+rounds[k]).join(' · ')))
+  }
   return wrap
 }
 function scopeMatch(part) {

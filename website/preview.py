@@ -30,7 +30,8 @@ FIXED = (
     "tests/engineering/reference-family.json", "tests/engineering/reference-images.json",
     "tests/engineering/reference-device-images.json", "tests/engineering/driver-slot-review.json",
     "tests/engineering/reference-drivers.json", "tests/engineering/reference-reset.json",
-    "tests/engineering/port-interrupted.json",
+    "tests/engineering/port-interrupted.json", "tests/engineering/board-devices.json",
+    "tests/alpha/PORT_DEVICES.md",
 )
 
 

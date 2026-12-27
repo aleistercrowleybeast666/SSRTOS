@@ -127,4 +127,14 @@ def measured():
             continue
         rows.append(radio(read(prefix), fixture, profile, prefix))
     result[fixture["mcu"]] = dict(method="UART", cpu=80000000, elf=fixture["elf"], runs=rows)
+    # Keep distinct HSI device tests out of the PLL endurance runs and their ELF identities.
+    import board_device_receipts
+    observations = read("board-devices")
+    deltas = board_device_receipts.verify(observations)
+    for name, sample in observations["results"].items():
+        model = sample["record"]["program"]["model"]
+        require(model in result and result[model]["method"] == "SWD", "unexpected hardware test")
+        projection = result[model].setdefault("devices", dict(site=sample["site"], rounds={}))
+        require(projection["site"] == sample["site"], "mixed device station")
+        projection["rounds"][sample["case"]] = deltas[name]["rounds"]
     return result

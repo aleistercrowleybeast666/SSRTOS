@@ -145,6 +145,7 @@ def smoke(archive, desktop, extension, records_only=False, *, local_preview=Fals
                                 ("scripts/stm32_support.py", ("--check", "--cli", tools / "ss.exe")),
                                 ("tests/engineering/support_table.py", ()),
                                 ("scripts/stm32_modes.py", ("--check", "--cli", tools / "ss.exe")),
+                                ("tests/engineering/board_device_receipts.py", ("--negative",)),
                                 ("tests/engineering/port_evidence.py", ("--cli", tools / "ss.exe"))):
                 invoke(sys.executable, sdk / check, *args)
             print("PASS local preview source, rights, STM32 starter tables and evidence controls. "
