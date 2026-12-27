@@ -1,4 +1,4 @@
-# SSStudio
+# <img src="../../website/mark.svg" alt="" width="32" height="32" align="absmiddle"> SSStudio
 
 Windows x64 工程开发工具。SSStudio.exe 通过本机 WebView2 加载打包在 web 目录的 TypeScript 界面，应用的内置 CLI 白名单限于 SDK 工程操作。它不会把任意字符串交给命令解释器。仅打开自己信任的工程。启动时可以传工程目录、`.ssrtos` 工程入口、`system.toml` 或 `hardware.toml`。
 
@@ -125,3 +125,7 @@ F103、F407、G474、H743 选择平台提供的 ADC1 或 ADC3，启用初始化�
 在“调试与串口”里，F407、G474、H743 可选 `cmsis-dap`（DAPLink v2 USB Bulk）或 `stlink`。先核对板卡、芯片容量和供电，再填探针序列号。更换调试器、工程或目标后需重新输入。DAPLink 的“识别预演”只列出计划。“读取芯片信息”在确认后读取 CPU、型号与容量。实际烧录和调试另行确认，烧录会覆盖程序并复位，调试会停核。
 
 [台架用例](../../tests/hardware/README.md)可读取预先约定的测试状态。DMA 只允许在线读取。采集开启 `cycle_trace` 或 `schedule_trace` 的普通固件会短暂停核并恢复，逐节拍记录要求 CMSIS-DAP。预演不访问硬件，采集计划也需通过本地镜像复核。所有实机命令最终由同一套 CLI 与台架脚本执行。
+
+## 应用标志
+
+[SSRTOS 矢量母版](../../website/mark.svg) 以两条黑白 S 交织成六芒星，底色沿用 SSStudio 蓝。桌面与 VS Code 从同一 SVG 打包，官网、离线工程指南也使用此文件。修改图形时保留 128 单位视图、圆角矩形和实色多边形。运行 `scripts/build-vscode.ps1` 重建 Windows 图标、应用和 VSIX，再用 `python tests/host/studio_mark.py --vsix dist/ssrtos-0.1.0.vsix` 比对，重新检查分发清单。

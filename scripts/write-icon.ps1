@@ -1,44 +1,75 @@
 param([Parameter(Mandatory)][string] $Destination)
-# Draw the original SSStudio mark in a multi-resolution PNG/ICO container.
+# The site, project guide and desktop UI use the same SVG. Render only its
+# explicit geometric primitives so Windows builds need no external converter.
+$ErrorActionPreference='Stop'
 Add-Type -AssemblyName System.Drawing
+[xml]$mark=Get-Content -Raw -Encoding utf8 -LiteralPath (Join-Path $PSScriptRoot '../website/mark.svg')
+$svg=$mark.DocumentElement
+if($svg.GetAttribute('viewBox') -ne '0 0 128 128'){ throw 'Unexpected mark dimensions' }
+$sizeUnits=128
+$scale=8
+$side=$sizeUnits*$scale
+$source=[Drawing.Bitmap]::new($side,$side)
 $sizes = @(16,24,32,48,64,128,256)
 $icons = [Collections.Generic.List[byte[]]]::new()
-foreach($size in $sizes){
-    $bmp=[Drawing.Bitmap]::new($size,$size)
-    $graphics=[Drawing.Graphics]::FromImage($bmp)
-    $pen=[Drawing.Pen]::new([Drawing.ColorTranslator]::FromHtml('#ffffff'),3.2)
-    $pen.LineJoin=[Drawing.Drawing2D.LineJoin]::Round
-    $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml('#2875f5'))
-    $path=[Drawing.Drawing2D.GraphicsPath]::new()
-    $mem=[IO.MemoryStream]::new()
+$null=[IO.Directory]::CreateDirectory($Destination)
+try {
+    $canvas=[Drawing.Graphics]::FromImage($source)
     try {
-        $graphics.SmoothingMode='AntiAlias'
-        $graphics.ScaleTransform(($size/36.0),($size/36.0))
-        $path.AddArc(1,1,18,18,180,90)
-        $path.AddArc(17,1,18,18,270,90)
-        $path.AddArc(17,17,18,18,0,90)
-        $path.AddArc(1,17,18,18,90,90)
-        $path.CloseFigure()
-        $graphics.FillPath($brush,$path)
-        $points=[Drawing.PointF[]]@(
-            [Drawing.PointF]::new(26,9),[Drawing.PointF]::new(14,9),[Drawing.PointF]::new(9,14),
-            [Drawing.PointF]::new(14,18),[Drawing.PointF]::new(22,18),[Drawing.PointF]::new(27,22),
-            [Drawing.PointF]::new(22,27),[Drawing.PointF]::new(10,27)
-        )
-        $graphics.DrawLines($pen,$points)
-        $graphics.DrawLine($pen,8,22,12,27)
-        $graphics.DrawLine($pen,24,9,28,14)
-        $bmp.Save($mem,[Drawing.Imaging.ImageFormat]::Png)
-        $icons.Add($mem.ToArray())
-    } finally {
-        $mem.Dispose()
-        $brush.Dispose()
-        $pen.Dispose()
-        $path.Dispose()
-        $graphics.Dispose()
-        $bmp.Dispose()
+        $canvas.SmoothingMode='AntiAlias'
+        $canvas.PixelOffsetMode='Half'
+        $canvas.ScaleTransform($scale,$scale)
+        foreach ($shape in $svg.ChildNodes) {
+            if ($shape.NodeType -ne 'Element') {continue}
+            $color=$shape.GetAttribute('fill')
+            if($color -notmatch '^#[0-9A-F]{6}$'){throw 'The mark must use solid sRGB fills'}
+            $brush=[Drawing.SolidBrush]::new([Drawing.ColorTranslator]::FromHtml($color))
+            try {
+                switch ($shape.LocalName) {
+                    'rect' {
+                        if($shape.width -ne '128' -or $shape.height -ne '128'){throw 'Unexpected background'}
+                        $diameter=2*[int]$shape.rx
+                        $far=$sizeUnits-$diameter
+                        $path=[Drawing.Drawing2D.GraphicsPath]::new()
+                        try {
+                            $path.AddArc(0,0,$diameter,$diameter,180,90)
+                            $path.AddArc($far,0,$diameter,$diameter,270,90)
+                            $path.AddArc($far,$far,$diameter,$diameter,0,90)
+                            $path.AddArc(0,$far,$diameter,$diameter,90,90)
+                            $path.CloseFigure()
+                            $canvas.FillPath($brush,$path)
+                        } finally { $path.Dispose() }
+                    }
+                    'polygon' {
+                        [Drawing.PointF[]]$points=foreach($pair in $shape.points.Trim() -split '\s+'){
+                            if($pair -notmatch '^[\d.]+,[\d.]+$'){throw "Bad coordinate $pair"}
+                            $x,$y=$pair -split ','
+                            [Drawing.PointF]::new([single]$x,[single]$y)
+                        }
+                        $canvas.FillPolygon($brush,$points)
+                    }
+                    default { throw "Unsupported geometric element $($shape.Name)" }
+                }
+            } finally { $brush.Dispose() }
+        }
+    } finally { $canvas.Dispose() }
+    foreach($size in $sizes) {
+        $bmp=[Drawing.Bitmap]::new($size,$size)
+        $graphics=[Drawing.Graphics]::FromImage($bmp)
+        $mem=[IO.MemoryStream]::new()
+        try {
+            $graphics.InterpolationMode='HighQualityBicubic'
+            $graphics.PixelOffsetMode='Half'
+            $graphics.DrawImage($source,0,0,$size,$size)
+            $bmp.Save($mem,[Drawing.Imaging.ImageFormat]::Png)
+            $icons.Add($mem.ToArray())
+        } finally {
+            $mem.Dispose()
+            $graphics.Dispose()
+            $bmp.Dispose()
+        }
     }
-}
+} finally { $source.Dispose() }
 [IO.File]::WriteAllBytes((Join-Path $Destination 'logo.png'),$icons[5])
 $binary=[IO.BinaryWriter]::new([IO.File]::Create((Join-Path $Destination 'studio.ico')))
 try{

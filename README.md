@@ -1,4 +1,4 @@
-# SSRTOS
+# <img src="website/mark.svg" alt="" width="36" height="36" align="absmiddle"> SSRTOS
 
 **Static & Stable Real-Time Operating System** · 静态稳定实时操作系统
 

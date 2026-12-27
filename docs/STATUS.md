@@ -1589,3 +1589,9 @@ C0/G0/G4/H7 支持交换引脚、TX/RX 电平反相、数据反相、MSB 优先�
 - PASS。便携目录 2729 个文件与 ZIP 一致，内置 SDK 2725 项通过安装复核。CLI 帮助、旧工程补建、[工程迁移与制品复核](../tests/engineering/project_open.py)通过。中文路径、空格、目录移动、失效的外部 SDK 路径与本地包装脚本均有覆盖，目标镜像检查 19 个文件。三个已有工程的配置、锁文件、原工具和镜像未变化。两种语言的结构模板及驱动列表与编辑器数据一致。
 - 当前账户的 `.ssrtos` 关联和打开命令经注册表与 AssocQueryStringW 核对，TOML 关联不变。临时给打开命令加入 `--check-project`，对三个工程执行 Windows ShellExecuteExW 默认操作，均进入便携启动器并成功读取实际工程，退出码 0。已恢复常规打开命令。未运行桌面交互或目视检查。
 - 辅助查询 [FindExecutableW](https://learn.microsoft.com/en-us/windows/win32/api/shellapi/nf-shellapi-findexecutablew) 在同一账户对三个文件均返回 31，记录为该查询的 FAIL。尚未解释与默认操作实测的差异。未改写 Windows UserChoice 或全机设置。本次仅涉及桌面、CLI 与打包，无内核变更或实板结论。
+
+### 2026-12-27 · SSRTOS 与 SSStudio 共用标志
+
+- `website/mark.svg` 为蓝底黑白双 S 六芒星的几何矢量稿，从手工设计的交点和带宽绘制。未打包参考位图。网站、文档和两种 Studio 宿主使用同一母版。Windows 的 EXE、工程关联、安装和便携图标由几何元素生成。
+- `tests/host/studio_mark.py --vsix` 比对 16、24、32、48、64、128、256 像素图标、EXE 资源及 VSIX 内的 SVG 载荷和 PNG 通过。严格 TS 检查、Windows 编译、336 个 API 签名及 `scripts/alpha_rights.py --tools` 通过。分发清单仅更新母版、绘制代码和扩展图标，发布仍为 HOLD。
+- 历史报告保持原样。额外尝试在现分支重算 `tests/acceptance/report.py --check` 时，旧 host.json 的执行器摘要匹配历史 `7505178`，与当前脚本不同。`engineering.py --check` 拒绝历史 `external-optional` 记录，ENGINEERING.md 原期望摘要以 bb5a9b292c17 开头，变更前和本次检查均为 bbf516687d5a。两项原位复算未通过，未覆盖历史摘要或将其当作本版新证据。

@@ -7,7 +7,7 @@ try {
     [IO.Directory]::CreateDirectory($web) | Out-Null
     & $tscPath --pretty false --strict --skipLibCheck --target ES2022 --module commonjs --lib 'ES2022,DOM,DOM.Iterable' --noEmit (Get-ChildItem tools/studio/src/*.ts).FullName
     Assert-SSRTOSCommand 'UI type checking'
-    & $esbuildPath tools/studio/src/main.ts --bundle --outfile=tools/studio/out/web/studio.js --target=es2022 --charset=utf8
+    & $esbuildPath tools/studio/src/main.ts --bundle --loader:.svg=text --outfile=tools/studio/out/web/studio.js --target=es2022 --charset=utf8
     Assert-SSRTOSCommand 'UI bundling'
     Copy-Item -LiteralPath 'tools/studio/src/studio.css','tools/studio/src/index.html' -Destination $web
     & (Join-Path $PSScriptRoot 'write-icon.ps1') -Destination $destination

@@ -1,3 +1,5 @@
+import mark from '../../../website/mark.svg'
+
 // Original 24-unit stroked paths used by both app hosts.
 const paths: Record<string, string> = {
   chip: 'M6 5h12q1 0 1 1v12q0 1-1 1H6q-1 0-1-1V6q0-1 1-1M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3',
@@ -42,5 +44,5 @@ export function icon(name: string, size = 17) {
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name] || paths.dot}"/></svg>`
 }
 export function logo() {
-  return `<svg viewBox="0 0 36 36" width="32" height="32" fill="none" aria-hidden="true"><rect x="1" y="1" width="34" height="34" rx="9" fill="#2875f5"/><path d="M26 9H14l-5 5 5 4h8l5 4-5 5H10M8 22l4 5m12-18 4 5" stroke="#ffffff" stroke-width="3.2" stroke-linejoin="round"/></svg>`
+  return mark.trim().replace('<svg ', '<svg width="32" height="32" aria-hidden="true" ')
 }

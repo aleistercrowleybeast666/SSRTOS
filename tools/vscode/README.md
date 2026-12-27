@@ -1,4 +1,4 @@
-# SSRTOS Studio for VS Code
+# <img src="media/logo.png" alt="" width="32" height="32" align="absmiddle"> SSRTOS Studio for VS Code
 
 在命令面板运行 `SSRTOS: 打开工程结构` 浏览应用与主题。`SSRTOS: 查看驱动与授权` 核对包需求与宿主权限，`SSRTOS: 编辑应用连接` 进入路由编辑。支持独立应用目录的模板默认按 `apps/<应用名>/` 新建。保存两份 TOML 时，干净的结构或授权页自动同步。存在草稿时先保留改动，再重新载入。
 
