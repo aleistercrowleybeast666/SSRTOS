@@ -86,3 +86,9 @@ ss verify target/clock/pll/g474rc-quota --json
 三种板卡在本组各有 5 个通过的受测镜像。表中 M4 的 TIM2、TIM1 采用[当前两份镜像的重测](../tests/acceptance/validation/clock-current.json)。原样本分别推进 120、121 轮，镜像有字节变化后单独保留。每个计费镜像记录首 512 次调度，共 3,072 段。最大超额包括路径和插桩开销，仅描述受测场景。片内 PWM 比较未路由到引脚，未测外部波形。其他时钟配置的实板读回和完整程序摘要见 [M4 实板数据](../tests/acceptance/validation/clock-m4.json)与 [M7 实板数据](../tests/acceptance/validation/clock-m7.json)。
 
 H7-TIM1-1 在 H743 的 PLL 加外设组合上复现两次。RCC 已切到 PLL1，驱动入口仍强制复位 HSI，启动停在 `0x801`，SysTick LOAD 为零。现在在使能外设前重读所选时钟表，默认 HSI 仍走原检查。主机回归覆盖空表和寄存器漂移。TIM1 镜像由 `be77a0b6` 换成 `9184e813`，读回 LOAD 127999，计数推进 132 轮。无外设核心镜像保留当次构建身份。H7-SWD-1 的首次 HSI 观察超时，丢弃该次采样，未重烧，同一镜像再次观察通过。参见[失败现场与无效样本](../tests/acceptance/validation/clock-incidents.json)。这两件事均不能解释此前长时间计数回退。
+
+## G474RE 保留启动程序的应用区
+
+带常驻引导程序的 STM32G474RET6 可在 `hardware.toml` 顶层设置 `flash_offset_bytes = 32768` 与 `flash_bytes = 229376`。示例把应用限制在 `[0x08008000, 0x08040000)`。前者是从物理 Flash 首址算起的保留长度，后者仅为应用容量。二者均须是正的 4 KiB 整数倍，和不得超出标称 512 KiB。不设置偏移时沿用复位地址和原有校验。
+
+首版限平坦 Standard，禁用内置 FLASH 服务。配置、链接、ELF 载入段、向量表、HEX 及 BIN 起点须一起核对。引导方负责恢复预期的时钟、系统控制和中断状态，使用应用向量中的 MSP 和入口。`ss test` 的 CPU 代理没有对应的启动程序。`ss flash` 的默认整板流程拒绝应用区镜像，交付应走经板方认可的应用升级流程，不能按原地址烧写裸 BIN。此字段不负责启动程序、回滚、签名或掉电验证。配置器的范围检查不隔离有特权的应用代码。

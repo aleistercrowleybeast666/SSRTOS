@@ -97,6 +97,7 @@ export type Hardware = {
   bindings?: Record<string, string>
   remap?: string[]
   vendor?: Json
+  flash_offset_bytes?: number
   flash_bytes: number
   ram_bytes: number
   ram_bank: 'Main' | 'DTCM'

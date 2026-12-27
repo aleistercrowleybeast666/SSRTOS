@@ -255,6 +255,7 @@ fn new(root: &Path, args: Args<'_>) -> Fallible<Value> {
             platform: None,
             clock: None,
             sleep_clocks: None,
+            flash_offset_bytes: None,
             flash_bytes: 0,
             ram_bytes: 0,
             ram_bank: Default::default(),

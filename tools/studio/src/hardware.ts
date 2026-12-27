@@ -364,6 +364,11 @@ export function hardware() {
             disabled: c.experimental,
           }),
         ),
+        hw.flash_offset_bytes === undefined ? '' : note(
+          tr('应用起始地址') + ' ' + hex(c.flash + hw.flash_offset_bytes) +
+          ' · ' + tr('启动程序保留') + ' ' + bytes(hw.flash_offset_bytes) +
+          ' · ' + tr('请使用板级升级器')
+        ),
         '<div class="note" id="memory-limits" hidden></div>',
       ),
       tag('hardware.toml'),

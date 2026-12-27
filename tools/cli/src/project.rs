@@ -101,6 +101,7 @@ pub(crate) fn cubemx_hardware(
         platform: None,
         clock: None,
         sleep_clocks: None,
+        flash_offset_bytes: None,
         ram_bank: ss_config::RamBank::Main,
         icache: false,
         dcache: false,

@@ -60,6 +60,15 @@
       "format": "uint32",
       "minimum": 0.0
     },
+    "flash_offset_bytes": {
+      "description": "Reserved resident-loader prefix. flash_bytes limits the application only.",
+      "type": [
+        "integer",
+        "null"
+      ],
+      "format": "uint32",
+      "minimum": 0.0
+    },
     "icache": {
       "default": false,
       "type": "boolean"

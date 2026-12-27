@@ -113,6 +113,7 @@ ORIGINAL_CLI = {
     "tools/cli/src/editor.rs": "a30bf469900976668adad98282af4600afb874123c8240133da378b0a64a466a",
     "tools/cli/src/help.rs": "ea3ef3cd38a9bb203fe00e04cc6aa5b54ed28736cba136baa5a7fdf31072ca44",
     "tools/cli/src/main.rs": "f55189d9cc60f51a9f482c74457ba8a50b2b36299d5ade266181df0a69402e53",
+    "tools/cli/src/port.rs": "c391ab6e4933faf9828f5b8f1602e4db7e6b6ccc3f9a57112a63a08a754bde76",
     "tools/cli/src/project.rs": "1b191133846552094068b3307f7e71f19741e314c4ed901fe766a2c2cbdc11d8",
     "tools/cli/src/project/start.rs": "5a9fb19fbf629b5efc06d9a0bc6d017cc61387bdec4a08d291879d24d48b8dc6",
     "tools/cli/src/source.rs": "d223818d18fbd0029cf7bf346247389cbd2c380617ed0afde1362ceba69ce51d",
@@ -120,14 +121,21 @@ ORIGINAL_CLI = {
     "tools/cli/src/stm32/modes.rs": "7002750277503a52825c2a1c5b04f742e20904fba1034ffff4984c7d99800282"
 }
 
+ORIGINAL_CONFIG = {
+    "tools/config/src/chip.rs": "f53f0c2e2ad8f7e0269f4eb3c6e7812c82fee4d8f0b5239b280d90f61dfcd445",
+    "tools/config/src/lib.rs": "66b43d0ee23aa27073f775f96d528e80510f167dfa15ba0ea557fe1af1e17d6a",
+    "tools/config/src/validate.rs": "9a7eeaeaac3f3a69866db9d10cb0b4cad16b0f9e8227e0310c610953c7d1fd81"
+}
+
 
 def historical_inputs():
+    originals = {**ORIGINAL_CLI, **ORIGINAL_CONFIG}
     files = {}
     for name in port_inputs.descriptor()["files"]:
         path = (ROOT / name).resolve(strict=True)
         require(path == ROOT / name and path.is_file(), "redirected bench input")
-        files[name] = ORIGINAL_CLI.get(name) or digest(path)
-    require(ORIGINAL_CLI.keys() <= files.keys() and port_inputs.c.identity(files) == port_inputs.SDK,
+        files[name] = originals.get(name) or digest(path)
+    require(originals.keys() <= files.keys() and port_inputs.c.identity(files) == port_inputs.SDK,
             "port bench input no longer matches the recorded experiment")
     return files
 
@@ -146,8 +154,9 @@ def snapshot(meta, git, windows):
         require(digest(ROOT / name) == expected, "unreviewed change to original reference " + name)
     historical_inputs()
     history["port_cli"] = ORIGINAL_CLI
+    history["port_config"] = ORIGINAL_CONFIG
     # New CLI modules never contributed to the historical firmware identity.
-    for name in (*ORIGINAL_CLI, "tools/cli/src/project/entry.rs", "tools/cli/src/stm32/evidence.rs"):
+    for name in (*ORIGINAL_CLI, *ORIGINAL_CONFIG, "tools/cli/src/project/entry.rs", "tools/cli/src/stm32/evidence.rs"):
         inputs[name] = digest(ROOT / name)
     _, catalog = selector()
     for name in (ARCHIVE, SELECTOR, "tests/alpha/port-night-sdk.json", *resources(catalog)):

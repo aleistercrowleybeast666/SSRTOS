@@ -800,6 +800,7 @@ impl<'a> Chip<'a> {
             platform: None,
             clock: None,
             sleep_clocks: None,
+            flash_offset_bytes: None,
             flash_bytes: self.flash_bytes,
             ram_bytes: self.ram_bytes,
             ram_bank: crate::RamBank::Main,

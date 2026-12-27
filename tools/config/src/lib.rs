@@ -76,6 +76,9 @@ pub struct Hardware {
     pub clock: Option<clock::Clock>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sleep_clocks: Option<clock::SleepClocks>,
+    /// Reserved resident-loader prefix. flash_bytes limits the application only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub flash_offset_bytes: Option<u32>,
     pub flash_bytes: u32,
     pub ram_bytes: u32,
     #[serde(default)]

@@ -91,6 +91,29 @@ impl Project {
     }
     pub fn chip(&self) -> Result<chip::Chip<'_>, Diagnostic> {
         let mut c = self.hardware.chip()?;
+        if let Some(offset) = self.hardware.flash_offset_bytes {
+            // The resident loader owns the prefix, the application owns a
+            // page-aligned subrange. No assumptions about inherited MPU state.
+            let h = &self.hardware;
+            if c.mcu != "STM32G474RET6"
+                || self.system.mode != Mode::Standard
+                || self.system.kernel.mpu
+                || offset == 0
+                || !offset.is_multiple_of(4096)
+                || !h.flash_bytes.is_multiple_of(4096)
+                || offset.checked_add(h.flash_bytes).is_none_or(|end| end > c.flash_bytes)
+                || h.devices.iter().any(|d| d.name == "FLASH")
+            {
+                return Err(error(
+                    "SS203", "flash_offset_bytes",
+                    "resident loader needs flat Standard STM32G474RET6, a nonzero 4 KiB aligned prefix, a 4 KiB aligned application within Flash and no internal FLASH device",
+                ));
+            }
+            // Bind generation, final-image checks and the recorded memory
+            // layout to exactly the same physical window. Leave the catalogue intact.
+            c.flash += offset;
+            c.flash_bytes -= offset;
+        }
         if self.system.kernel.mpu && matches!(c.driver, "c071" | "g071") && c.protected {
             // microbit has only 16 KiB of RAM and no MPU. Keep it for
             // non-isolated Standard, run the MPU tests on an ISA proxy.
