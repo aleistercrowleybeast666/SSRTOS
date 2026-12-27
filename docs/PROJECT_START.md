@@ -12,8 +12,10 @@ Windows x64 · PowerShell 7.4+ · STM32F407VET6 起步工程 · 无需接板。
 
 ```text
 D:\Tools\Environment\             编译器、目标库、Lean、QEMU 等工具
-D:\Tools\SSStudio\                安装或解压的 SDK 根目录，含 scripts 和 dist
+D:\Tools\SSStudio\                便携软件，双击首层 SSStudio.exe
+└─ sdk\                           SDK 根目录，含 scripts 和 dist
 D:\Projects\SensorNode\           一个可独立提交 Git 的工程
+├─ SensorNode.ssrtos              双击打开工程结构，可随工程提交
 ├─ hardware.toml                  型号、时钟、内存、引脚、外设和 DMA
 ├─ system.toml                    模式、应用、线程、调度、通信和权限
 ├─ apps\                          每个应用单独开发，用本地端口收发
@@ -87,7 +89,7 @@ D:\Projects\SensorNode\           一个可独立提交 Git 的工程
 
 ### 1. 读取能力，预览工程
 
-在完整 Windows SDK 根目录打开 PowerShell，即能看到 `dist\ss.exe` 和 `scripts\env.ps1` 的那层。只需要最短命令时，加载环境后可直接运行 `ss new D:\Projects\SensorNode minimal --mcu STM32F407VET6 --embed-sdk --app-folders`。下方是带预览的完整流程，两者选一种。
+在完整 Windows SDK 根目录打开 PowerShell，便携版示例路径为 `D:\Tools\SSStudio\sdk`，即能看到 `dist\ss.exe` 和 `scripts\env.ps1` 的那层。只需要最短命令时，加载环境后可直接运行 `ss new D:\Projects\SensorNode minimal --mcu STM32F407VET6 --embed-sdk --app-folders`。下方是带预览的完整流程，两者选一种。
 
 示例默认 Standard。需要 Protected 时把 `$mode` 改成 `'Protected'`，使用评估结果推荐的模板。找不到所需模式时停止并说明原因，不自动切换。
 
@@ -203,7 +205,11 @@ $target.elf_sha256
 
 ### 1. 打开软件、检查工具
 
-从开始菜单启动 SSStudio，或双击便携包里的 `dist\SSStudio.exe`。启动页可直接「打开已有工程」或「新建工程」。要建项先点「新建工程」。已有项目打开时，先保存，再单击左下角「新建工程」。选「开发环境」，按需检查 Rust 目标库、Arm GNU 工具链、Lean 和 QEMU。新建和编译本例无需探针。
+**便携版**完整解压后双击首层 `SSStudio.exe`。把工程目录、`.ssrtos` 或任一配置 TOML 拖到程序上也能打开。安装版从开始菜单启动，原版 Windows SDK 的程序在 `dist\SSStudio.exe`。
+
+**双击工程**时，先在便携目录运行一次 `Associate.cmd`。新工程自动带有同名文件，例如 `SensorNode.ssrtos`。以后直接双击就能看到工程结构。旧工程先打开 `system.toml` 或 `hardware.toml`，到「TOML」页点「生成 .ssrtos」，也可以用新版本 `ss entry D:\Projects\SensorNode`。入口只标识同目录的两份配置，工程整体移动或改名后仍有效。移动的是便携软件时，请在新位置再运行一次 `Associate.cmd`。
+
+启动页可直接「打开已有工程」或「新建工程」。要建项先点「新建工程」。已有项目打开时，先保存，再单击左下角「新建工程」。选「开发环境」，按需检查 Rust 目标库、Arm GNU 工具链、Lean 和 QEMU。新建和编译本例无需探针。
 
 ### 2. 选模板和芯片
 

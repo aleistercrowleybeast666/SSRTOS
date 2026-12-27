@@ -45,7 +45,7 @@ SOURCES = {
     "tools/port/svd.py", "tools/vscode/sdk_docs.py", "tools/vscode/LICENSE.txt", "tools/vscode/test/host.cjs",
     "tools/frontend/package-lock.json", "docs/dependencies.json", "docs/DEPENDENCIES.md",
     "docs/API_INDEX.md", "docs/TEST_REPORT.md", "docs/WINDOWS.md", "docs/REVIEW.md", "docs/REVIEW.html", "docs/EXAMPLE_RESULTS.md",
-    "tests/hardware/runner.py", "tests/host/cli_help.py", "tests/host/project_entry.py", "tests/host/packages.py", "tests/host/pattern.c",
+    "tests/hardware/runner.py", "tests/host/cli_help.py", "tests/host/packages.py", "tests/host/pattern.c",
     "tests/host/kit.py", "tests/host/all_examples.py", "tests/assurance/requirements-win.lock",
     "tests/assurance/requirements.txt", "tests/assurance/results/examples.json", "tests/performance/review.py",
     "tests/performance/results/examples.json", "tests/performance/example_report.py",

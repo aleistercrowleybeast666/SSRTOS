@@ -155,6 +155,7 @@ export const commands = new Set([
   'validate',
   'configure',
   'scaffold',
+  'entry',
   'driver-preview',
   'generate',
   'build',

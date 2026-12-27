@@ -110,7 +110,7 @@ namespace SSStudio
             var response = await cli.Run(args,data);
             if (apply && (bool)response["ok"]) {
                 if (action == "create" || action == "create-card") {
-                    project = CheckProject(Get((Dictionary<string,object>)response["data"],"project"));
+                    project = ProjectEntry.Resolve(Get((Dictionary<string,object>)response["data"],"project"));
                     WatchProject();
                     starterIoc = starterParent = selectedIoc = fatSource = fatParent = null;
                 }

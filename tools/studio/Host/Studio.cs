@@ -30,7 +30,7 @@ namespace SSStudio
         private CoreWebView2 Browser { get { return view.CoreWebView2; } }
         private static readonly HashSet<string> Commands = new HashSet<string>(new[] {
             "source","source-read","source-edit","platform",
-            "catalog","doctor","editor","draft","save","validate","configure","scaffold","driver-preview","generate",
+            "catalog","doctor","entry","editor","draft","save","validate","configure","scaffold","driver-preview","generate",
             "build","test","analyze","verify","impact","report","clean","port-check",
             "realtime","realtime-check","realtime-matrix","realtime-matrix-check"
         });
@@ -118,14 +118,6 @@ namespace SSStudio
         {
             if (string.IsNullOrEmpty(project)) throw new InvalidOperationException(Localize("请先打开工程。", "Open a project first."));
         }
-        private static string CheckProject(string path)
-        {
-            path = Path.GetFullPath(path);
-            if (File.Exists(path)) path = Path.GetDirectoryName(path);
-            foreach (var file in new[] {"hardware.toml","system.toml"})
-                if (!File.Exists(Path.Combine(path, file))) throw new InvalidDataException("缺少文件 / Missing file " + file);
-            return path;
-        }
         private async Task<Dictionary<string,object>> DispatchPacket(Dictionary<string,object> packet)
         {
             string op = Get(packet, "op");
@@ -149,8 +141,8 @@ namespace SSStudio
             if (op == "cancel") { cli.Cancel(); return Result(null); }
             if (op == "pick" || op == "ioc") {
                 using (var picker = new OpenFileDialog()) {
-                    picker.Filter = op == "pick" ? Localize("SSRTOS 工程", "SSRTOS project") + "|system.toml;hardware.toml" : "STM32CubeMX|*.ioc";
-                    picker.Title = op == "pick" ? Localize("选择 SSRTOS 配置文件", "Select an SSRTOS configuration file") : Localize("选择 IOC 文件", "Select an IOC file");
+                    picker.Filter = op == "pick" ? Localize("SSRTOS 工程", "SSRTOS project") + "|*.ssrtos;system.toml;hardware.toml" : "STM32CubeMX|*.ioc";
+                    picker.Title = op == "pick" ? Localize("打开 SSRTOS 工程", "Open an SSRTOS project") : Localize("选择 IOC 文件", "Select an IOC file");
                     picker.RestoreDirectory = true;
                     picker.InitialDirectory = project ?? Path.Combine(cli.Sdk, "examples");
                     if (picker.ShowDialog(this) != DialogResult.OK) return Result(null);
@@ -159,7 +151,7 @@ namespace SSStudio
                         selectedIoc = picker.FileName;
                         return await cli.Run(new List<string> {"import-ioc",selectedIoc,project});
                     }
-                    string folder = CheckProject(picker.FileName);
+                    string folder = ProjectEntry.Resolve(picker.FileName);
                     var response = await cli.Run(new List<string> {"editor", folder});
                     if (!(bool)response["ok"]) return response;
                     selectedIoc = null;
@@ -184,7 +176,7 @@ namespace SSStudio
                     if (Flag(data,"appFolders")) create.Add("--app-folders");
                     if (mcu.Length > 0) create.AddRange(new[] {"--mcu",mcu});
                     var result = await cli.Run(create);
-                    if ((bool)result["ok"]) { selectedIoc = null; project = CheckProject(folder); WatchProject(); }
+                    if ((bool)result["ok"]) { selectedIoc = null; project = ProjectEntry.Resolve(folder); WatchProject(); }
                     return result;
                 }
             }
@@ -386,17 +378,21 @@ namespace SSStudio
         [STAThread]
         public static void Main(string[] args)
         {
+            if (args.Length > 0 && args[0] == "--check-project") {
+                Environment.ExitCode = ProjectEntry.Check(args);
+                return;
+            }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             bool test=args.Contains("--self-test");
             try {
-                string sdk=null,dir=null,initial="structure";
+                string sdk=null,dir=null,initial=ProjectEntry.StartPage;
                 for(int i=0;i<args.Length;i++) {
                     switch(args[i]){
                         case "--self-test":break;
                         case "--sdk":sdk=args[++i];break;
                         case "--page":initial=args[++i];break;
-                        default:dir=CheckProject(args[i]);break;
+                        default:dir=ProjectEntry.Resolve(args[i]);break;
                     }
                 }
                 Application.Run(new Studio(new Cli(sdk),dir,initial,test));

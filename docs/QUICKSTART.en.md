@@ -24,6 +24,7 @@ The reset-clock Protected port provides a single active CPU, an MPU and a dedica
 
 ## Which package do I need?
 
+* **SSStudio Portable** is the easiest desktop option in current engineering previews. Extract the entire folder and open `SSStudio.exe`. Drop a folder, either project TOML or a `.ssrtos` file on the launcher. To double-click projects in Explorer, run `Associate.cmd` once per user. Repeat after moving the portable folder. Run `.\SSStudio.exe --unassociate` before removing it. New projects include a marker. Use **Create .ssrtos** in the TOML editor or `ss entry <folder>` for older projects. Use the `sdk` subdirectory for the SDK commands below.
 * **Windows x64** includes the source SDK, command line tools, SSStudio and a local VSIX. Keep the entire directory together. From the folder containing `manifest.json` run `python scripts/release.py --check-installed`. The base version of the tools is 0.1.0. Check the preview ID, full Git revision and SHA-256 list separately. SSStudio needs .NET Framework 4.8 and the WebView2 Runtime.
 * **SDK** is the source tree with dependency notices. The **examples** and **verification** archives are optional reading material for the same revision. Use a matching full kit to build, simulate or replay evidence. `python scripts/check-alpha.py` rechecks records without accessing any board.
 * Install the toolchain separately. For a prebuilt Windows kit, omit the `build-cli.py` step below. Install the target once if needed. From source, build the CLI and the independent verifier first.

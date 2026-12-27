@@ -1,6 +1,10 @@
 # SSStudio
 
-Windows x64 工程开发工具。SSStudio.exe 通过本机 WebView2 加载打包在 web 目录的 TypeScript 界面，应用的内置 CLI 白名单限于 SDK 工程操作。它不会把任意字符串交给命令解释器。仅打开自己信任的工程。启动时可以传工程目录、system.toml 或 hardware.toml。
+Windows x64 工程开发工具。SSStudio.exe 通过本机 WebView2 加载打包在 web 目录的 TypeScript 界面，应用的内置 CLI 白名单限于 SDK 工程操作。它不会把任意字符串交给命令解释器。仅打开自己信任的工程。启动时可以传工程目录、`.ssrtos` 工程入口、`system.toml` 或 `hardware.toml`。
+
+[便携版](../../docs/WINDOWS.md#ssstudio-便携版)完整解压后双击首层 `SSStudio.exe`，支持拖入工程。按需运行一次 `Associate.cmd`，即可在当前账户双击工程文件。旧工程在 TOML 页点「生成 .ssrtos」或执行新版 `ss entry <目录>`。入口只含 `SSRTOS project v1` 一行，允许 LF、CRLF 或无末尾换行。不要在里面写路径。可将它随项目提交 Git。
+
+在便携版或 SDK 的 `dist` 目录用 `.\SSStudio.exe --check-project <路径>` 可不启动窗口检查工程解析。成功时返回默认页、工程、SDK 和配置摘要。交互启动仍允许打开有错误的 TOML 以便修复。
 
 打开已有工程后先看“工程 → 工程结构”。点应用查看线程、端口、连接和源码，点线看通道、容量与策略，点主题看发布者和订阅者。拖动只改变本次画布布局。需要改路由时点“编辑连接”。按 Ctrl+R 可重新载入。直接修改工程根目录的 `system.toml` 或 `hardware.toml` 后，无草稿的结构页和授权页会自动读取。其他页面、未保存草稿和磁盘冲突都先提示，保留本地内容。
 

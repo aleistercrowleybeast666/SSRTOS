@@ -20,7 +20,9 @@ SSRTOS 面向 SilverStar 科学探空实验、多传感器采集、机器人控�
 
 首次使用建议选择 [Windows x64 开发包](docs/WINDOWS.md)。完整解压到短路径，进入含 `manifest.json` 的目录。用 Python 3.11 或更新版本运行 `python scripts/release.py --check-installed`。只需查结果时，可以直接打开[离线验收页](docs/acceptance/CURRENT.html)。
 
-Windows x64 用户可以解压整个 SDK，直接打开 `dist\SSStudio.exe`，或在解压根目录使用 PowerShell 7。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
+Windows x64 首次使用可选 **SSStudio-Portable**。完整解压后双击首层 `SSStudio.exe`。要在资源管理器里双击工程，运行一次 `Associate.cmd`。以后双击 `工程名.ssrtos` 即可进入工程结构图。旧工程可以打开任一配置 TOML，在 TOML 页点「生成 .ssrtos」。参见[便携版与文件关联](docs/WINDOWS.md#ssstudio-便携版)。
+
+命令行从便携版的 `sdk` 目录打开 PowerShell 7。使用原版 Windows SDK 包时，从解压根目录操作，桌面入口仍为 `dist\SSStudio.exe`。编译固件还需要 Rust 1.90、目标标准库和 Arm GNU Toolchain 14.3.Rel1。仿真需要 QEMU 和 Arm GDB，Protected 需要 Lean 4.19.0。参考[工具与环境](docs/WINDOWS.md)配置 PATH 或 `SS_TOOLS`。环境脚本仅修改当前会话。
 
 在图形界面中选择「新建工程 → components」，选择目标型号，保存后依次验证、构建和复核。也可以在解压根目录运行下列命令。
 

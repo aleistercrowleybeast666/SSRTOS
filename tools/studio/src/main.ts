@@ -317,6 +317,7 @@ function actionLabels(): Record<string, string> {
     report: tr('读取报告'),
     'port-check': tr('移植检查'),
     scaffold: tr('生成应用入口'),
+    entry: tr('生成 .ssrtos'),
     'driver-preview': tr('预览驱动包'),
     'driver-stage': tr('核对并加入草稿'),
     impact: tr('分析变更'),
@@ -522,6 +523,9 @@ async function command(name: string, options: Json = {}) {
       throw new Error(tr('磁盘配置已变化。请重新载入后再操作。'))
     if (name === 'pick' || name === 'new' || name === 'reload') {
       await switchProject(name)
+    } else if (name === 'entry') {
+      const result = await cli('entry')
+      info((result.created ? tr('已生成') : tr('工程文件已存在')) + ' · ' + result.entry)
     } else if (name === 'save') {
       await save()
     } else if (name === 'ioc-apply' || name === 'ioc-review') {
@@ -725,6 +729,7 @@ function raw() {
       },
     ),
     tools(
+      btn(tr('生成 .ssrtos'), () => command('entry'), { icon: 'file', kind: 'quiet', id: 'entry' }),
       btn(tr('校验'), () => command('validate'), { icon: 'check' }),
       btn(tr('重新载入'), () => command('reload'), { icon: 'reset' }),
     ),

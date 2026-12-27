@@ -52,6 +52,11 @@ try {
     if ($LocalPreview) {
         python scripts/local_preview.py --archive $archive
         Assert-SSRTOSCommand 'Local engineering preview'
+        python scripts/studio_portable.py --archive $archive
+        Assert-SSRTOSCommand 'Portable SSStudio and isolated file association tests'
+        $portable = Join-Path $OutputDirectory "portable/SSStudio-Portable-$version-$($before.Substring(0,7))-windows-x64.zip"
+        python tests/engineering/project_open.py --archive $archive --portable $portable
+        Assert-SSRTOSCommand 'Portable project opening without UI'
     }
 } finally {
     $env:CARGO_ENCODED_RUSTFLAGS = $priorFlags

@@ -40,7 +40,7 @@ export function home() {
     return `<section class="launch">
       <div class="launch-icon">${icon('layout',28)}</div>
       <h1>${tr('打开 SSRTOS 工程')}</h1>
-      <p>${tr('选择工程中的 system.toml 或 hardware.toml，查看应用、连接与设备授权。')}</p>
+      <p>${tr('选择 .ssrtos 工程文件，查看应用、连接与设备授权。旧工程也可以打开 system.toml 或 hardware.toml。')}</p>
       ${tools(
         btn(tr('打开已有工程'), () => s.command('pick'), { icon:'open', kind:'primary', id:'open' }),
         btn(tr('新建工程'), () => { resetHome(); s.showNew = true; s.render() }, {icon:'new',id:'launch-new'}),

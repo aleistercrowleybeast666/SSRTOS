@@ -2,6 +2,27 @@
 
 当前移植分支请先看[工程预览](#当前工程包)与[交接复核](HANDOFF.md)。历史 Alpha 分包、证据和命令只适用于各自的提交。
 
+## SSStudio 便携版
+
+1. 完整解压 `SSStudio-Portable-…-windows-x64.zip` 到短路径，例如 `D:\Tools`。保留 `SSStudio.exe` 与同级 `sdk` 目录。程序需要 Windows x64、.NET Framework 4.8 和 WebView2 Runtime。直接双击程序即可，无需运行安装器或配置 PATH。
+2. 把工程目录、`.ssrtos`、`system.toml` 或 `hardware.toml` 拖到程序图标上。想直接双击工程文件，可运行一次 `Associate.cmd`。新建工程自动带有 `工程名.ssrtos`。旧工程可用「TOML → 生成 .ssrtos」补建。
+3. 默认显示工程结构。要编译、仿真或验证，请按下文配置工具链。命令行工作目录为 `sdk`，内含 `dist\ss.exe` 和 `scripts\env.ps1`。许可及第三方声明也保留在该目录。
+
+工程入口不记录路径。移动工程只需整目录复制。移动便携软件后，在新位置重新运行 `Associate.cmd`。文件关联只作用于当前账户的 `.ssrtos`。已有其他默认应用时会拒绝覆盖，请在 Windows 的「默认应用」中自行选择。在便携目录的 PowerShell 中可以执行以下操作。
+
+```powershell
+# 为本账户关联双击操作，等效于 Associate.cmd
+.\SSStudio.exe --associate
+# 为旧工程补建入口，已有合法入口时沿用
+.\sdk\dist\ss.exe entry D:\Projects\SensorNode
+# 无窗口检查
+& .\SSStudio.exe --check-project D:\Projects\SensorNode\SensorNode.ssrtos | Out-String
+# 仅在要解除当前便携版关联时执行下一行
+# .\SSStudio.exe --unassociate
+```
+
+确认已解除关联后可删除便携目录。用户工程、工具链及用户缓存独立保留。未关联也能拖放打开。请只打开可信来源的工程。
+
 ## v0.1.0-alpha.1 选择和核对
 
 首次试用只需要 **windows-x64**。这是含 SDK 的便携开发包。环境要求见[依赖和使用范围](#依赖和使用范围)。解压到短路径。按自己的安装位置设置 `SS_TOOLS`，也可以直接使用 PATH。首次使用可从 [Alpha 的三步示例](ALPHA_RELEASE.md#先运行一个工程)开始。
@@ -45,6 +66,8 @@ ss doctor
 在预检包 `1f286d8` 复现过 Windows GNU 链接失败。SDK 父目录含中文时，构建 `serde_derive` 的 ld 报多个中间文件 `Invalid argument`。源码没有缺失。脚本在 Windows 非 ASCII 目录自动将主机编译输出移入临时 ASCII 路径，成功后仅把两个可执行文件装回 SDK。临时路径本身含中文时，指定已存在的可写目录，例如 `python scripts/build-cli.py --work-root D:\Build`。这个措施只处理主机编译输出，不保证所有第三方工具都支持 Unicode。
 
 ## 当前工程包
+
+`-LocalPreview` 还在 `target/local-preview-<短提交号>/portable` 生成便携 ZIP 和 SHA-256 摘要。它使用同批已校验的完整 Windows SDK，逐文件对照，包括源码、原始清单、许可与第三方声明。构建期间的关联测试只用临时测试键，不修改默认程序。`tests/engineering/project_open.py` 在中文空格路径下检查程序入口、CLI 和结构页数据，无需启动窗口。此附加包独立于历史 Alpha 的发布清单。
 
 在仓库根目录用 PowerShell 7 执行以下命令。构建需要干净的 Git 修订、[工具链及第三方依赖](DEPENDENCIES.md)及前端构建依赖。请选用全新目标目录。工程预览将 Windows 便携包、安装器、VSIX、SDK 源码包和示例包写入 `dist/preview-<短提交号>`，不改旧包。已有同名目录时，可用 `python scripts/local_preview.py --archive <新生成的Windows包> --out <另一新目录>` 单独分包。手动检查历史包时使用包的提交号。
 
