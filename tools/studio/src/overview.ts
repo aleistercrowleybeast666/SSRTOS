@@ -83,10 +83,6 @@ function routeDetail(c: Link) {
         pair(tr('溢出处理'), c.overflow) +
         pair(tr('有效期'), c.max_age_ticks ? c.max_age_ticks + ' tick' : '—') +
         pair(tr('静态共享 State'), c.shared ? tr('是') : tr('否')),
-    ) +
-    section(
-      '',
-      btn(tr('编辑连接'), () => s.navigate('connections'), { kind: 'soft small', icon: 'wire' }),
     )
   )
 }
@@ -102,10 +98,6 @@ function topicDetail(name: string, publisher: string) {
       sys()
         .connections.map((c, i) => (c.from === name ? routeRow(c, i) : ''))
         .join('') || blank(tr('暂无路由')),
-    ) +
-    section(
-      '',
-      btn(tr('编辑连接'), () => s.navigate('connections'), { kind: 'soft small', icon: 'wire' }),
     )
   )
 }
@@ -215,7 +207,7 @@ export function structure() {
     ),
     btn(tr('编辑连接'), () => s.navigate('connections'), {
       icon: 'wire',
-      kind: 'small soft',
+      kind: 'small primary',
       id: 'map-edit',
     }),
   )
@@ -225,7 +217,6 @@ export function structure() {
 export function overviewTitle() {
   return tools(
     tag(hw().mcu),
-    tag(sys().mode, 'blue'),
     btn(
       'system.toml',
       () => {
@@ -234,7 +225,7 @@ export function overviewTitle() {
       },
       { icon: 'file', kind: 'small quiet', id: 'map-toml' },
     ),
-    btn(tr('重新载入'), () => s.command('reload'), { icon: 'reset', kind: 'small quiet', id: 'map-reload' }),
+    btn('', () => s.command('reload'), { icon: 'reset', kind: 'square quiet', id: 'map-reload', title: tr('重新载入') }),
   )
 }
 

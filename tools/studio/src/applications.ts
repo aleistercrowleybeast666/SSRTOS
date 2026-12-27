@@ -90,6 +90,7 @@ export function newApp() {
     s.selectedApp = system.apps.length
     system.apps.push(app)
     s.positions.clear()
+    s.camera.autoFit = true
     s.appTab = 'threads'
     s.notice = protectedMode()
       ? '仅登记源码。保存后可生成入口，Protected 还需分配预算和窗口。'
@@ -197,7 +198,7 @@ function ports(app: App) {
   return panel(
     tr('输入输出端口'),
     stack(
-      !app.ports.length ? blank(tr('添加输入或输出后，在应用连接页配置直连和主题。')) : '',
+      !app.ports.length ? blank(tr('添加端口后，点“编辑连接”配置直连和主题。')) : '',
       ...app.ports.map(
         (p, i) => `<div class="inner-card">
       ${row(
@@ -225,7 +226,7 @@ function ports(app: App) {
             tr('两端类型名区分大小写，长度为 1–512 B，版本为 1–65535。单次发布的全部接收端合计最多 1024 B。'),
           )
         : '',
-      btn(tr('打开应用连接图'), () => s.navigate('connections'), { icon: 'wire', kind: 'soft' }),
+      btn(tr('编辑连接'), () => s.navigate('connections'), { icon: 'wire', kind: 'soft' }),
     ),
     add(tr('添加端口'), () =>
       update(() =>

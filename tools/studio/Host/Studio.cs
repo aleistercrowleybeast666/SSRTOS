@@ -342,8 +342,8 @@ namespace SSStudio
             await Browser.ExecuteScriptAsync("(()=>{let f=document.querySelector('#source');f.value+='\\n/* native source round trip */\\n';f.dispatchEvent(new Event('input',{bubbles:true}));document.querySelector('[data-id=source-save]').click();})()");
             await WaitFor("document.querySelector('#busy').hidden && document.querySelector('[data-id=save]').disabled",12);
             if (!File.ReadAllText(Path.Combine(project,"apps","sensor","sensor.c")).Contains("native source round trip")) throw new InvalidDataException("Native source save failed");
-            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=apps]').click();document.querySelector('[data-subpage=connections]').click()");
-            await WaitFor("document.querySelector('.wire')",5);
+            await Browser.ExecuteScriptAsync("document.querySelector('[data-page=structure]').click();document.querySelector('[data-id=map-edit]').click()");
+            await WaitFor("document.querySelector('.page-connections .wire')",5);
             await Screenshot("connections");
             await Browser.ExecuteScriptAsync("document.querySelector('[data-page=build]').click()");
             await WaitFor("document.querySelector('.tool-version') && document.querySelector('#busy').hidden",30);

@@ -1,3 +1,4 @@
+import { initialCamera } from './map-view'
 import { tr } from './locale'
 import { Model, Raw, Json, Snapshot, signal, cleanError, CliError } from './api'
 export type Job = () => void | Promise<void>
@@ -31,7 +32,8 @@ export const state = {
   path: '',
   host: '',
   page: 'structure' as Page,
-  mapFit: true,
+  camera: initialCamera(),
+  showInspector: true,
   focusTopic: '',
   driverFocus: '',
   sidebar: true,
@@ -79,12 +81,10 @@ export const state = {
   bindingName: '',
   bindingDevice: '',
   positions: new Map<string, { x: number; y: number }>(),
-  zoom: 1,
   selectedLink: -1,
   wireSource: '',
   connectorTarget: '',
   topicName: '',
-  graphScroll: { x: 0, y: 0 },
   bench: {
     target: '',
     port: '',

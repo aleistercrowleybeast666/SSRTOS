@@ -152,7 +152,7 @@ function discard(name: string, sources: string[], remove: () => void) {
   })
 }
 function queueFields(link: Link | undefined, label: string, record = false) {
-  if (!link) return note(tr('请在应用连接页修复独占队列。'), 'warn')
+  if (!link) return note(tr('请在工程结构中点“编辑连接”修复独占队列。'), 'warn')
   return grid(
     field(label, link, 'capacity', { min: 1 }),
     record ? field(tr('溢出策略'), link, 'overflow', { choices: ['reject', 'drop_oldest'] }) : '',

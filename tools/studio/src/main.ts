@@ -9,13 +9,14 @@ import { assessProject, migration, resetAssessment } from './migration'
 import { hardware, kernel, memoryLimits, pcb } from './hardware'
 import { resolvedDma } from './io-dma'
 import { applications, permissions, services, timing } from './applications'
-import { graph, mountGraph } from './graph'
+import { graph, mountGraph, unmountGraph } from './graph'
+import { initialCamera } from './map-view'
 import { structure, drivers, overviewTitle } from './overview'
 import { analysis, compiler, debug, verification } from './reports'
 import { icon, logo } from './icons'
 import { environment, detect } from './environment'
 import { home, mountHome, resetHome } from './home'
-import { applyAppearance, appearance, type Appearance, count, tr } from './locale'
+import { applyAppearance, appearance, type Appearance, tr } from './locale'
 
 let timer = 0,
   previous = ''
@@ -151,15 +152,12 @@ async function navigate(page: Page) {
     // A failed draft remains editable, with the original diagnostic visible.
     await check()
   }
-  if (page === 'structure' && s.page !== 'structure') {
-    s.wireSource = ''
-    s.mapFit = true
-    if (s.page !== 'connections') {
-      s.selectedLink = -1
-      s.focusTopic = ''
-    }
+  if (page !== 'connections') s.wireSource = ''
+  if (isMap(page) && !isMap(s.page)) {
+    s.selectedLink = -1
+    s.focusTopic = ''
   }
-  if (page === 'connections') s.focusTopic = ''
+  if (page === 'connections' && s.page !== 'connections') s.showInspector = true
   closeNavigation()
   s.page = page
   s.showNew = false
@@ -248,17 +246,17 @@ function installProject(snapshot: Snapshot, page: Page = 'structure') {
   s.appTab = 'threads'
   s.focusTopic = ''
   s.driverFocus = ''
-  s.mapFit = true
+  unmountGraph()
+  s.showInspector = true
   s.selectedApp = 0
   s.selectedLink = -1
   s.positions.clear()
-  s.zoom = 1
+  s.camera = initialCamera()
   s.ioc = null
   resetClock()
   resetAssessment()
   resetCode()
   s.wireSource = ''
-  s.graphScroll = { x: 0, y: 0 }
   s.logs = []
   s.sim = false
   s.observation = s.last = s.report = s.verified = s.impact = s.checkError = null
@@ -802,7 +800,7 @@ function sections(): Section[] {
       id: 'apps',
       label: tr('应用'),
       glyph: 'apps',
-      children: ['apps', 'connections', 'permissions', 'timing', 'services', 'kernel'],
+      children: ['apps', 'permissions', 'timing', 'services', 'kernel'],
     },
     { id: 'code', label: tr('代码'), glyph: 'file', children: ['code', 'toml'] },
     {
@@ -814,13 +812,16 @@ function sections(): Section[] {
     { id: 'debug', label: tr('调试'), glyph: 'debug', children: ['debug'] },
   ]
 }
+// 'connections' remains an addressable command for the native host and VS Code.
+const isMap = (page: Page) => page === 'structure' || page === 'connections'
+const activeTab = () => isMap(s.page) ? 'structure' : s.page
 function subnav() {
-  const group = sections().find((section) => section.children.includes(s.page))!
+  const group = sections().find((section) => section.children.includes(activeTab()))!
   if (group.children.length === 1) return ''
   return `<nav class="subnav" aria-label="${group.label}">${group.children
     .map(
       (id) =>
-        `<button type="button" data-subpage="${id}" aria-current="${id === s.page ? 'page' : 'false'}" ${action(() => navigate(id))}>${id === 'code' ? tr('源码') : id === 'toml' ? 'TOML' : pageName(id)}</button>`,
+        `<button type="button" data-subpage="${id}" aria-current="${id === activeTab() ? 'page' : 'false'}" ${action(() => navigate(id))}>${id === 'code' ? tr('源码') : id === 'toml' ? 'TOML' : pageName(id)}</button>`,
     )
     .join('')}</nav>`
 }
@@ -834,7 +835,7 @@ async function jumpToSource() {
 function navigation() {
   let links = ''
   for (const { id, glyph, label, children } of sections()) {
-    const selected = children.includes(s.page)
+    const selected = children.includes(activeTab())
     links += `<button type="button" data-page="${id}" class="nav-link ${selected ? 'active' : ''}" title="${label}" aria-label="${label}" aria-current="${selected ? 'page' : 'false'}" ${action(() => navigate(id))}>${icon(glyph, 18)}<span>${label}</span></button>`
   }
   return `<aside id="navigation"><div class="brand">${logo()}<span>SSStudio</span></div><div class="nav-scroll">${links}</div>
@@ -889,6 +890,7 @@ function header() {
   )}<div class="preferences">${preferences()}</div></header>`
 }
 function render() {
+  unmountGraph()
   const before = $('#workspace')?.scrollTop || 0
   const active = s.path && !s.showNew
   const key = active ? s.path + '|' + s.page : 'home'
@@ -926,15 +928,10 @@ function render() {
     code: () => code(numbers),
   }
   const body = active ? views[s.page]() : home()
-  const metric =
-    active && (s.page === 'structure' || s.page === 'drivers') ? overviewTitle() :
-    s.page === 'connections' && active
-      ? tools(
-          tag(count(model().system.apps.length, '应用')),
-          tag(count(model().system.topics.length, '主题')),
-          tag(count(model().system.connections.length, '连线'), 'green'),
-        )
-      : ''
+  const projectPage = active && (isMap(s.page) || s.page === 'drivers')
+  const heading = !active ? '' : projectPage
+    ? `<div class="project-bar">${subnav()}${overviewTitle()}</div>`
+    : `<div class="page-head"><h1>${pageName(s.page)}</h1></div>${subnav()}`
   $('#root').className = !active ? 'home-layout' : s.sidebar ? '' : 'compact-nav'
   $('#root').innerHTML = `${active ? navigation() : ''}<section class="workspace-column">${header()}
     <div id="issue" hidden>${icon('info')}<span id="issue-text"></span>${btn(tr('重新载入'), () => command('reload'), {id: 'issue-reload', kind: 'quiet small'})}${btn(tr('转到错误'), jumpToSource, { id: 'jump-source', kind: 'quiet small' })}${btn(
@@ -947,8 +944,8 @@ function render() {
       },
       { icon: 'close', title: tr('收起提示'), kind: 'quiet square' },
     )}</div>
-    <main id="workspace"><div class="page page-${active ? s.page : 'home'}">
-    ${active ? `<div class="page-head"><h1>${pageName(s.page)}</h1>${metric}</div>${subnav()}` : ''}${body}</div></main></section>
+    <main id="workspace"><div class="page page-${active ? s.page : 'home'}${active && isMap(s.page) ? ' page-map' : ''}">
+    ${heading}${body}</div></main></section>
     <footer id="status"></footer><div id="toast" hidden></div><div id="busy" hidden><div><i class="spinner"></i><span id="busy-label"></span>${btn(
       tr('停止进程'),
       async () => {
@@ -966,7 +963,7 @@ function render() {
   if (previous === key) $('#workspace').scrollTop = before
   previous = key
   if (!active) mountHome()
-  if (active && (s.page === 'connections' || s.page === 'structure')) mountGraph()
+  if (active && isMap(s.page)) mountGraph()
   if (active && s.page === 'code') mountCode()
   if (active && (s.page === 'toml' || s.page === 'code') && $('#source')) {
     const area = $<HTMLTextAreaElement>('#source')

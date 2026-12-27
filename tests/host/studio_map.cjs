@@ -33,7 +33,7 @@ module.exports = async ({
     const overflow = await page.evaluate(() =>
       Array.from(
         document.querySelectorAll(
-          '#topbar,#workspace,.map-details,.owner-card,.canvas-tools,.canvas-foot,.grant-pair,.page-head,.launch',
+          '#topbar,#workspace,.map-details,.owner-card,.canvas-tools,.canvas-foot,.grant-pair,.project-bar,.page-head,.launch',
         ),
       )
         .filter((e) => e.scrollWidth - e.clientWidth > 3)
@@ -62,6 +62,39 @@ module.exports = async ({
   assert.equal(await $('.map-node').count(), 2)
   assert.equal(await $('.wire[data-link]').count(), 1)
   await screenshot('map-open')
+  assert.equal(await $('[data-subpage=connections]').count(), 0)
+  const viewport = await $('#viewport').boundingBox()
+  const transform = () => $('#surface').evaluate(el => el.style.transform)
+  const fitted = await transform()
+  const x = viewport.x + 18, y = viewport.y + 15
+  await page.mouse.move(x, y)
+  await page.mouse.wheel(0, -120)
+  await page.waitForFunction(initial => document.querySelector('#surface').style.transform !== initial, fitted)
+  const zoomed = await transform()
+  await page.mouse.down({button:'left'})
+  await page.mouse.move(x + 27, y + 15, {steps:3})
+  await page.mouse.up({button:'left'})
+  assert.notEqual(await transform(), zoomed)
+  const pin = await $('.socket.out').first().boundingBox()
+  const panned = await transform()
+  await page.mouse.move(pin.x + 12, pin.y + 12)
+  await page.mouse.down({button:'right'})
+  await page.mouse.move(pin.x + 38, pin.y + 18, {steps:3})
+  await page.mouse.up({button:'right'})
+  assert.notEqual(await transform(), panned)
+  const manual = await transform()
+  await click('map-edit')
+  assert.equal(await transform(), manual)
+  assert.equal(await $('[data-page=structure].active').count(), 1)
+  await click('map-done')
+  assert.equal(await transform(), manual)
+  await click('map-toggle')
+  assert.equal(await $('.inspector').count(), 0)
+  await click('map-toggle')
+  await click('map-fit')
+  assert.equal(await transform(), fitted)
+  assert.equal(raw(), before)
+  assert.equal(await $('[data-id=save]').isDisabled(), true)
   await trigger(mapName('filter'))
   assert.match(await detail(), /filter\.rs/)
   await $('.wire[data-link]').first().press('Enter')

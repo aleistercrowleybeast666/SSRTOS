@@ -26,6 +26,13 @@ export const en = {
   "数据流向": "Data flow",
   "传输策略": "Delivery",
   "编辑连接": "Edit links",
+  "返回查看": "Back to view",
+  "自动布局": "Arrange nodes",
+  "收起详情": "Hide details",
+  "展开详情": "Show details",
+  "显示全图 (0)": "Fit map (0)",
+  "从输出拖到输入，或依次点击两个端口。": "Drag an output to an input, or click the two ports in order.",
+  "滚轮缩放，左键拖空白处或右键拖动画布。按 0 显示全图。": "Scroll to zoom. Drag the background or right-drag to pan. Press 0 to fit.",
   "含驱动包的应用": "App with driver packages",
   "编辑": "Edit",
   "栈": "Stack",
@@ -735,7 +742,7 @@ export const en = {
     'Adapter, configuration, image and board evidence are separate. The mode never changes automatically.',
   '将移除对应的独占队列和端口。设备权限及应用源码需单独调整。':
     'This removes the private queues and ports. Review device permissions and application code separately.',
-  '请在应用连接页修复独占队列。': 'Repair the private queue on the Connections page.',
+  '请在工程结构中点“编辑连接”修复独占队列。': 'Choose Edit links in Structure to repair the private queue.',
   异步客户: 'Asynchronous clients',
   '请求和应答使用独立队列。队满时拒绝新消息。':
     'Requests and replies use separate queues. Full queues reject new messages.',
@@ -1354,8 +1361,8 @@ export const en = {
   预留: 'Reserved',
   添加线程: 'Add thread',
   输入输出端口: 'Input and output ports',
-  '添加输入或输出后，在应用连接页配置直连和主题。':
-    'After adding a port, set up direct links and topics in Connections.',
+  '添加端口后，点“编辑连接”配置直连和主题。':
+    'After adding ports, choose Edit links to set up direct links and topics.',
   端口名: 'Port name',
   方向: 'Direction',
   数据类型: 'Data type',
@@ -1370,7 +1377,6 @@ export const en = {
     'Match the type name, message size and schema version at both ends.',
   '请在两个端口启用当前通道。': 'Enable the selected channel on both ports.',
   单次发布合计: 'Total per publication',
-  打开应用连接图: 'Open connections',
   添加端口: 'Add port',
   '选中 1 至 32 个可读对象。按选中顺序分配位号，取消后再次勾选会将对象移到末尾。':
     'Select 1 to 32 readable objects. Bit positions follow selection order. Deselect and reselect to move an object to the end.',
@@ -1580,8 +1586,6 @@ export const en = {
   放大: 'Zoom in',
   已选: 'Selected',
   '，点击目标输入': '. Select a target input.',
-  '拖动标题移动模块，从右侧输出拖至左侧输入。布局仅在本次编辑中保留。':
-    'Drag a title to move an app. Drag an output on the right to an input on the left. Layout lasts for this session.',
   主题名: 'Topic name',
   发布端口: 'Publishing port',
   连接属性: 'Link properties',

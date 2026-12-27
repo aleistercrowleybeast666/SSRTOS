@@ -1,10 +1,10 @@
+import { attachCanvas, type Drag, type Point } from './map-view'
 import { tr } from './locale'
 import { Link, Port } from './api'
 import { formatType, isRecord, sameType } from './ports'
 import { icon } from './icons'
 import {
   $,
-  all,
   currentApp,
   enumValues,
   hues,
@@ -24,7 +24,6 @@ import {
   esc,
   field,
   grid,
-  heading,
   note,
   panel,
   row,
@@ -44,7 +43,11 @@ type Block = {
   index: number
   height: number
 }
-type Point = { x: number; y: number }
+let camera: ReturnType<typeof attachCanvas> | undefined
+export function unmountGraph() {
+  camera?.dispose()
+  camera = undefined
+}
 const WIDTH = 206,
   PORT = 30,
   TOP = 66
@@ -58,17 +61,19 @@ function selected(key: string) {
 export function focusNode(key: string, scroll = true) {
   const node = nodes.find(b => b.key === key)
   if (!node) return
+  s.showInspector = true
   s.selectedLink = -1
   s.wireSource = ''
   s.focusTopic = node.topic ? key : ''
   if (!node.topic) s.selectedApp = node.index
   s.render()
-  if (scroll) $('#surface .node.inspected')?.scrollIntoView({ block:'nearest', inline:'nearest' })
+  if (scroll) camera?.reveal({ ...pos(node), width: WIDTH, height: node.height })
 }
 function inspectPin(b: Block, pin: Pin) {
   const matches = sys().connections.flatMap((l, i) =>
     (pin.input ? l.to === pin.key : l.from === pin.key) ? [i] : [])
   if (matches.length === 1) {
+    s.showInspector = true
     s.selectedLink = matches[0]
     s.focusTopic = ''
     s.render()
@@ -109,6 +114,7 @@ function newLink(from: string, to: string) {
     info(tr('请选择同一数据类型、版本和通道的输入端口。'))
     return
   }
+  s.showInspector = true
   const existing = sys().connections.findIndex((c) => c.to === to)
   if (existing >= 0) {
     s.selectedLink = existing
@@ -169,25 +175,17 @@ function topic() {
     sys().topics.push({ name, source })
     s.selectedLink = -1
     s.wireSource = '@' + name
-    s.positions.clear()
+    s.showInspector = true
+    resetLayout()
   })
 }
-function fit() {
+function resetLayout() {
   s.positions.clear()
-  layout()
-  const box = dimensions()
-  const viewport = $('#viewport')
-  s.graphScroll = { x: 0, y: 0 }
-  s.zoom = Math.max(
-    0.5,
-    Math.min(1, (viewport.clientWidth - 18) / box.x, (viewport.clientHeight - 18) / box.y),
-  )
-  s.render()
+  s.camera.autoFit = true
 }
 function reroute() {
   s.wireSource = ''
-  s.positions.clear()
-  s.graphScroll = { x: 0, y: 0 }
+  resetLayout()
 }
 function layout() {
   nodes = sys().apps.map((a, index) => ({
@@ -196,7 +194,7 @@ function layout() {
     color: hues[index % hues.length],
     topic: false,
     index,
-    height: (reading() ? 96 : 64) + Math.max(1, a.ports.length) * PORT,
+    height: 96 + Math.max(1, a.ports.length) * PORT,
     pins: a.ports.map((p) => ({
       key: full(a.name, p),
       label: p.name,
@@ -262,10 +260,12 @@ function lines() {
   // Carry long routes below intervening nodes. In particular, a direct queue
   // must not obscure the publisher-to-topic path at the same y coordinate.
   let lane = Math.max(0, ...nodes.map((b) => pos(b).y + b.height))
+  let back = false
   const path = (from: string, to: string, name: string, index: number) => {
     const start = anchor(from),
       end = anchor(to)
     if (!start || !end) return ''
+    if (end.x < start.x + 12) back = true
     const x = (start.x + end.x) / 2
     const bypass =
       end.x - start.x > WIDTH + 48 &&
@@ -287,7 +287,7 @@ function lines() {
     const selected = index >= 0 && index === s.selectedLink
     const active = reading() && !selected && s.selectedLink < 0 &&
       [from, to].some(k => k.split(/[./]/)[0] === (s.focusTopic || currentApp()?.name))
-    const accessible = reading() && index >= 0
+    const accessible = index >= 0
       ? `role="button" tabindex="0" aria-label="${esc(from)} → ${esc(to)} · ${esc(name)}"` : ''
     return `<g ${accessible} class="wire ${active ? 'related' : ''} ${index < 0 ? 'publisher' : selected ? 'chosen' : ''}" ${index >= 0 ? `data-link="${index}"` : ''}>
       <path d="${d}" class="hit"/><path d="${d}"/><polyline class="wire-arrow" points="${end.x-17},${end.y-4} ${end.x-10},${end.y} ${end.x-17},${end.y+4}"/><g transform="translate(${x} ${y})"><rect x="-32" y="-11" width="64" height="22" rx="6"/><text text-anchor="middle" y="4">${esc(name)}</text></g></g>`
@@ -300,93 +300,93 @@ function lines() {
       .connections.map((l, i) => path(l.from, l.to, l.channel, i))
       .join('') +
     `<path id="rubber" fill="none"/>`
-  return { html, bottom: lane }
+  return { html, bottom: lane, back }
 }
-function readBlock(b: Block) {
+function block(b: Block) {
   const p = pos(b)
   const app = b.topic ? null : sys().apps[b.index]
   const packs = app?.drivers?.length ?? 0
   const label = b.topic ? tr('主题') : packs ? tr('驱动包') + ' × ' + packs : 'APP'
   const pins = b.pins.map(pin => {
     const route = sys().connections[s.selectedLink]
-    const highlighted = !!route && (route.from === pin.key || route.to === pin.key)
+    const highlighted = pin.key === s.wireSource || (route && (route.from === pin.key || route.to === pin.key))
+    const attrs = reading()
+      ? `data-socket="${esc(pin.key)}" ${action(() => inspectPin(b, pin))}`
+      : `data-end="${esc(pin.key)}" ${b.topic && pin.input ? 'disabled' : ''}`
     return `<button type="button" class="socket ${pin.input?'in':'out'} ${highlighted?'drawing':''}"
-        data-socket="${esc(pin.key)}" title="${esc(pin.key)} · ${esc(pin.port && formatType(pin.port))}"
-        ${action(() => inspectPin(b, pin))}><i></i>
+        ${attrs} title="${esc(pin.key)} · ${esc(pin.port && formatType(pin.port))} · ${esc(pin.port?.accepts.join(' / '))}"><i></i>
         <span>${esc(pin.label)}</span><small>${esc(pin.port?.data_type ?? '?')}</small></button>`
   }).join('')
+  const title = `${icon(b.topic ? 'wire' : packs ? 'circuit' : 'apps', 16)}
+      <b>${esc(b.title)}</b><small>${esc(label)}</small>`
+  const idle = !pins && (reading()
+    ? `<button class="map-idle" ${action(()=>focusNode(b.key,false))}>${tr('尚未声明端口')}</button>`
+    : `<button class="no-pin" ${action(() => {
+        s.selectedApp = b.index
+        s.appTab = 'ports'
+        return s.navigate('apps')
+      })}>${tr('＋ 添加端口')}</button>`)
   return `<article class="node map-node ${b.topic?'topic-node':''} ${selected(b.key)?'inspected':''}"
       data-node="${esc(b.key)}" style="--accent:${b.color};left:${p.x}px;top:${p.y}px;width:${WIDTH}px">
-      <header data-drag>
-        <button type="button" class="inspect-title" title="${esc(b.title)}" aria-pressed="${selected(b.key)}"
-          ${action(()=>focusNode(b.key,false))}>${icon(b.topic ? 'wire' : packs ? 'circuit' : 'apps', 16)}
-          <b>${esc(b.title)}</b><small>${esc(label)}</small></button>
+      <header data-drag>${reading()
+        ? `<button type="button" class="inspect-title" title="${esc(b.title)}" aria-pressed="${selected(b.key)}"
+            ${action(()=>focusNode(b.key,false))}>${title}</button>`
+        : `<div class="inspect-title" title="${esc(b.title)}">${title}</div>`}
       </header>
-      <div class="node-body">${pins || `<button class="map-idle" ${action(()=>focusNode(b.key,false))}>${tr('尚未声明端口')}</button>`}</div>
+      <div class="node-body">${pins || idle}</div>
       ${app ? `<div class="node-meta">${icon('kernel',13)} ${app.threads.length} ${tr('线程')}
         <span>${icon('lock',12)} ${app.permissions.length} ${tr('授权')}</span></div>` : ''}
     </article>`
 }
-function block(b: Block) {
-  if (reading()) return readBlock(b)
-  const p = pos(b)
-  return `<article class="node ${b.topic ? 'topic-node' : ''}" data-node="${esc(b.key)}" style="--accent:${b.color};left:${p.x}px;top:${p.y}px;width:${WIDTH}px">
-    <header data-drag>${icon(b.topic ? 'wire' : 'apps', 15)}<b>${esc(b.title)}</b><small>${b.topic ? 'TOPIC' : `A${b.index}`}</small></header>
-    <div class="node-body">
-     ${
-       b.pins.length
-         ? b.pins
-             .map(
-               (pin) =>
-                 `<button class="socket ${pin.input ? 'in' : 'out'} ${pin.key === s.wireSource ? 'drawing' : ''}" data-end="${esc(pin.key)}" title="${esc(pin.key)} · ${esc(pin.port ? formatType(pin.port) : '?')} · ${esc(pin.port?.accepts.join(' / '))}" ${b.topic && pin.input ? 'disabled' : ''}><i></i><span>${esc(pin.label)}</span><small>${esc(pin.port?.data_type ?? '?')}</small></button>`,
-             )
-             .join('')
-         : `<button class="no-pin" ${action(() => {
-             s.selectedApp = b.index
-             s.appTab = 'ports'
-             return s.navigate('apps')
-           })}>${tr('＋ 添加端口')}</button>`
-     }
-    </div></article>`
-}
-function dimensions(bottom = lines().bottom) {
+
+function dimensions(wires: ReturnType<typeof lines>) {
+  const side = wires.back ? 78 : 32
+  const points = nodes.map(pos)
+  const x = (points.length ? Math.min(...points.map(p => p.x)) : 0) - side
+  const y = (points.length ? Math.min(...points.map(p => p.y)) : 0) - 28
   return {
-    x: Math.max(reading() ? 264 : 680, ...nodes.map((b) => pos(b).x + WIDTH + (reading() ? 42 : 96))),
-    y: Math.max(reading() ? 190 : 460, bottom + (reading() ? 60 : 100)),
+    x, y,
+    width: Math.max(0, ...points.map(p => p.x + WIDTH)) + side - x,
+    height: wires.bottom + (wires.back ? 80 : 32) - y,
   }
 }
 function canvas(controls: string, summary: string) {
   const wires = lines()
-  const d = dimensions(wires.bottom)
-  return `<section class="canvas-card"><div class="canvas-tools">
-    ${tools(
-      btn(tr('布局'), fit, { icon: 'layout', kind: 'quiet small' }),
-      btn('', () => zoom(-1), { icon: 'zoomOut', kind: 'quiet square', title: tr('缩小') }),
-      `<span id="map-zoom">${tag(Math.round(s.zoom * 100) + '%')}</span>`,
-      btn('', () => zoom(1), { icon: 'zoomIn', kind: 'quiet square', title: tr('放大') }),
-    )}
-    ${controls || tools(add(tr('新增主题'), topic), add(tr('新增连线'), linkNext))}</div>
-    <div class="viewport" id="viewport"><div class="bounds" style="width:${d.x * s.zoom}px;height:${d.y * s.zoom}px">
-    <div class="surface" id="surface" style="width:${d.x}px;height:${d.y}px;transform:scale(${s.zoom})">
-    <svg id="wires" width="100%" height="100%">${wires.html}</svg>${nodes.map(block).join('')}</div></div></div>
-    <div class="canvas-foot">${
-      reading() ? `<span>${esc(summary)}</span>` + field(tr('定位'), {key: s.focusTopic || currentApp()?.name || ''}, 'key', {
-        local:true, choices:nodes.map(b=>b.key), onChange: v=>focusNode(v),
-      }) : s.wireSource
+  const hint = tr('滚轮缩放，左键拖空白处或右键拖动画布。按 0 显示全图。')
+  const square = 'quiet square'
+  const panelTitle = s.showInspector ? tr('收起详情') : tr('展开详情')
+  const zoomTools = tools(
+    btn('', () => camera?.zoom(1 / 1.2), { icon: 'zoomOut', kind: square, title: tr('缩小'), id: 'map-out' }),
+    `<button type="button" id="map-zoom" data-id="map-fit" title="${tr('显示全图 (0)')} · ${hint}"
+        aria-label="${tr('显示全图 (0)')}" ${action(() => camera?.fit())}>${Math.round(s.camera.zoom * 100)}%</button>`,
+    btn('', () => camera?.zoom(1.2), { icon: 'zoomIn', kind: square, title: tr('放大'), id: 'map-in' }),
+    btn('', () => { resetLayout(); s.render() }, { icon: 'arrange', kind: square, title: tr('自动布局'), id: 'map-layout' }),
+    btn('', () => { s.showInspector = !s.showInspector; s.render() },
+      { icon: 'details', kind: square, title: panelTitle, id: 'map-toggle' }),
+  )
+  const editing = controls || tools(add(tr('新增主题'), topic), add(tr('新增连线'), linkNext),
+    btn(tr('返回查看'), () => s.navigate('structure'), { id: 'map-done', icon: 'check', kind: 'primary small' }))
+  const locator = reading() && field(tr('定位'), {key: s.focusTopic || currentApp()?.name || ''}, 'key', {
+    local:true, choices:nodes.map(b=>b.key), onChange: v=>focusNode(v),
+  })
+  return `<section class="canvas-card">
+    <div class="canvas-tools">${zoomTools}${editing}</div>
+    <div class="viewport" id="viewport" tabindex="0" role="region" aria-label="${tr('工程结构')} · ${hint}">
+      <div class="surface" id="surface">
+        <svg id="wires" width="100%" height="100%">${wires.html}</svg>${nodes.map(block).join('')}
+      </div>
+    </div>
+    <div class="canvas-foot">${reading()
+      ? `<span title="${hint}">${esc(summary)}</span>` + locator
+      : s.wireSource
         ? `<span>${tr('已选')} <b>${esc(s.wireSource)}</b>${tr('，点击目标输入')}</span>${btn(
             tr('取消'),
-            () => {
-              s.wireSource = ''
-              s.render()
-            },
+            () => { s.wireSource = ''; s.render() },
             { kind: 'small quiet' },
           )}`
-        : `<span>${tr('拖动标题移动模块，从右侧输出拖至左侧输入。布局仅在本次编辑中保留。')}</span>`
-    }</div></section>`
-}
-function zoom(step: number) {
-  s.zoom = Math.min(1.6, Math.max(0.5, Math.round((s.zoom + step * 0.1) * 10) / 10))
-  s.render()
+        : `<span title="${hint}">${tr('从输出拖到输入，或依次点击两个端口。')}</span>`
+    }</div>
+    </section>`
 }
 function removeLink(c: Link) {
   update(() => {
@@ -421,10 +421,7 @@ function inspector() {
   const links = sys()
     .connections.map(
       (link, i) => `<button type="button" class="link-item ${c === link ? 'selected' : ''}" ${action(
-        () => {
-          s.selectedLink = i
-          s.render()
-        },
+        () => selectLink(i),
       )}>
     <b>${esc(link.from)}</b><span>${icon('arrow', 13)}${esc(link.to)}</span><small>${esc(link.channel)}</small></button>`,
     )
@@ -495,128 +492,138 @@ function inspector() {
 }
 export function graph(detail = '', controls = '', summary = '') {
   layout()
-  return `<div class="graph-grid">${canvas(controls, summary)}<aside class="inspector">${detail || inspector()}</aside></div>`
+  const panel = s.showInspector ? `<aside class="inspector">${detail || inspector()}</aside>` : ''
+  return `<div class="graph-grid ${panel ? '' : 'map-wide'}">${canvas(controls, summary)}${panel}</div>`
 }
-export function mountGraph() {
-  const viewport = $('#viewport'),
-    surface = $('#surface'),
-    wires = $<SVGElement>('#wires')
-  if (!viewport) return
-  if (reading() && s.mapFit) {
-    s.mapFit = false
-    const d = dimensions()
-    s.zoom = Math.max(.58, Math.min(1.05, (viewport.clientWidth-8) / d.x, (viewport.clientHeight-8) / d.y))
-    surface.style.transform = `scale(${s.zoom})`
-    const bounds = surface.parentElement!
-    bounds.style.width = d.x * s.zoom + 'px'
-    bounds.style.height = d.y * s.zoom + 'px'
-    $('#map-zoom').innerHTML = tag(Math.round(s.zoom * 100) + '%')
-    s.graphScroll = {x:0, y:0}
+
+function selectLink(index: number) {
+  s.selectedLink = index
+  s.wireSource = ''
+  s.focusTopic = ''
+  s.showInspector = true
+  s.render()
+}
+
+function dragNode(element: HTMLElement, down: Point, redraw: () => void): Drag {
+  const b = nodes.find(n => n.key === element.dataset.node)!
+  const initial = pos(b)
+  const autoFit = s.camera.autoFit
+  const place = (point: Point) => {
+    s.positions.set(b.key, point)
+    element.style.left = point.x + 'px'
+    element.style.top = point.y + 'px'
+    redraw()
   }
-  viewport.scrollTo(s.graphScroll.x, s.graphScroll.y)
-  viewport.onscroll = () => {
-    s.graphScroll = { x: viewport.scrollLeft, y: viewport.scrollTop }
+  return {
+    move(at) {
+      s.camera.autoFit = false
+      element.classList.add('drag')
+      place({ x: initial.x + at.x - down.x, y: initial.y + at.y - down.y })
+    },
+    end(_, moved) {
+      element.classList.remove('drag')
+      if (!moved && reading()) focusNode(b.key, false)
+    },
+    cancel() {
+      element.classList.remove('drag')
+      s.camera.autoFit = autoFit
+      place(initial)
+    },
   }
-  wires.onclick = (e) => {
-    const link = (e.target as Element).closest<SVGElement>('[data-link]')
-    if (link) {
-      s.selectedLink = Number(link.dataset.link)
-      s.render()
-    }
+}
+
+function chooseInput(key: string) {
+  if (s.wireSource) return newLink(s.wireSource, key)
+  const index = sys().connections.findIndex(c => c.to === key)
+  if (index >= 0) selectLink(index)
+  else info(tr('先选择一个输出端口。'))
+}
+
+function dragWire(pin: HTMLButtonElement): Drag {
+  const key = pin.dataset.end!
+  const input = pin.classList.contains('in')
+  const origin = anchor(key)!
+  const rubber = $<SVGElement>('#rubber')
+  const previous = pin.classList.contains('drawing')
+  if (!input) pin.classList.add('drawing')
+  const clear = () => {
+    rubber.removeAttribute('d')
+    pin.classList.toggle('drawing', previous)
   }
-  surface.onkeydown = (e) => {
-    if (reading()) {
-      const wire = (e.target as Element).closest<SVGElement>('[data-link]')
-      if (wire && !s.busy && ['Enter',' '].includes(e.key)) {
-        e.preventDefault()
-        s.selectedLink = Number(wire.dataset.link)
+  return {
+    move(at) {
+      if (!input) rubber.setAttribute('d', curve(origin, at))
+    },
+    end(e, moved) {
+      clear()
+      const dst = document.elementFromPoint(e.clientX, e.clientY)
+        ?.closest<HTMLButtonElement>('.socket.in[data-end]')
+      if (input) {
+        if (dst === pin && !moved) chooseInput(key)
+      } else if (dst && !dst.disabled) newLink(key, dst.dataset.end!)
+      else if (!moved) {
+        s.wireSource = key
         s.render()
       }
+    },
+    cancel: clear,
+  }
+}
+
+export function mountGraph() {
+  const viewport = $('#viewport'), surface = $('#surface'), wires = $<SVGElement>('#wires')
+  if (!viewport) return
+  // Keep expensive routing out of wheel and pan events. Recompute only when
+  // a node moves or a full model render produces a new set of routes.
+  let box = dimensions(lines())
+  const redraw = () => {
+    const routes = lines()
+    wires.innerHTML = routes.html
+    box = dimensions(routes)
+  }
+  camera = attachCanvas(viewport, surface, s.camera, () => box, $('#map-zoom'), (target, down) => {
+    const handle = target.closest<HTMLElement>('[data-drag]')
+    if (handle) return dragNode(handle.closest<HTMLElement>('[data-node]')!, down, redraw)
+    const pin = target.closest<HTMLButtonElement>('[data-end]')
+    if (!reading() && pin && !pin.disabled) return dragWire(pin)
+  }, () => Boolean(s.busy))
+  surface.addEventListener('focusin', e => {
+    const item = e.target as Element
+    if (!item.matches(':focus-visible')) return
+    const card = item.closest<HTMLElement>('[data-node]')
+    const b = card && nodes.find(n => n.key === card.dataset.node)
+    if (b) camera?.reveal({ ...pos(b), width: WIDTH, height: b.height })
+    else if (item.hasAttribute('data-link')) {
+      const label = item.querySelector('rect')
+      if (label) {
+        const r = label.getBoundingClientRect()
+        const v = viewport.getBoundingClientRect()
+        const k = s.camera.zoom
+        camera?.reveal({ x: (r.left - v.left - s.camera.x) / k, y: (r.top - v.top - s.camera.y) / k,
+          width: r.width / k, height: r.height / k })
+      }
+    }
+  })
+  wires.onclick = e => {
+    const link = (e.target as Element).closest<SVGElement>('[data-link]')
+    if (link && !s.busy) selectLink(Number(link.dataset.link))
+  }
+  surface.onkeydown = e => {
+    if (s.busy || !['Enter', ' '].includes(e.key)) return
+    const wire = (e.target as Element).closest<SVGElement>('[data-link]')
+    if (wire) {
+      e.preventDefault()
+      selectLink(Number(wire.dataset.link))
       return
     }
     const pin = (e.target as Element).closest<HTMLButtonElement>('[data-end]')
-    if (!pin || pin.disabled || s.busy || !['Enter', ' '].includes(e.key)) return
+    if (!pin || pin.disabled) return
     e.preventDefault()
     const key = pin.dataset.end!
     if (pin.classList.contains('out')) {
       s.wireSource = key
       s.render()
-      $<HTMLButtonElement>('.socket.in:not(:disabled)')?.focus()
-    } else if (s.wireSource) newLink(s.wireSource, key)
-  }
-  surface.onpointerdown = (e) => {
-    if (e.button !== 0 || s.busy) return
-    const target = e.target as Element
-    const handle = target.closest<HTMLElement>('[data-drag]'),
-      pin = target.closest<HTMLButtonElement>('[data-end]')
-    const rect = surface.getBoundingClientRect()
-    const local = (ev: PointerEvent) => ({
-      x: (ev.clientX - rect.left) / s.zoom,
-      y: (ev.clientY - rect.top) / s.zoom,
-    })
-    const down = local(e)
-    const start = (move: (ev: PointerEvent) => void, up: (ev: PointerEvent) => void) => {
-      e.preventDefault()
-      const finish = (ev: PointerEvent) => {
-        window.removeEventListener('pointermove', move)
-        window.removeEventListener('pointerup', finish)
-        window.removeEventListener('pointercancel', finish)
-        if (ev.type === 'pointerup' && surface.isConnected) up(ev)
-      }
-      window.addEventListener('pointermove', move)
-      window.addEventListener('pointerup', finish)
-      window.addEventListener('pointercancel', finish)
-    }
-    if (handle) {
-      const element = handle.closest<HTMLElement>('[data-node]')!
-      const block = nodes.find((n) => n.key === element.dataset.node)!
-      const initial = pos(block)
-      element.classList.add('drag')
-      start(
-        (ev) => {
-          const at = local(ev),
-            p = {
-              x: Math.max(16, initial.x + at.x - down.x),
-              y: Math.max(16, initial.y + at.y - down.y),
-            }
-          s.positions.set(block.key, p)
-          element.style.left = p.x + 'px'
-          element.style.top = p.y + 'px'
-          wires.innerHTML = lines().html
-        },
-        (ev) => {
-          element.classList.remove('drag')
-          if (reading() && Math.hypot(ev.clientX-e.clientX, ev.clientY-e.clientY)<4)
-            focusNode(block.key, false)
-          else s.render()
-        },
-      )
-    } else if (pin && !pin.disabled) {
-      const key = pin.dataset.end!
-      if (pin.classList.contains('in')) {
-        if (s.wireSource) newLink(s.wireSource, key)
-        else {
-          const index = sys().connections.findIndex((c) => c.to === key)
-          if (index >= 0) {
-            s.selectedLink = index
-            s.render()
-          } else info(tr('先选择一个输出端口。'))
-        }
-        return
-      }
-      const origin = anchor(key)!
-      s.wireSource = key
-      pin.classList.add('drawing')
-      start(
-        (ev) => $('#rubber').setAttribute('d', curve(origin, local(ev))),
-        (ev) => {
-          const dst = document
-            .elementFromPoint(ev.clientX, ev.clientY)
-            ?.closest<HTMLButtonElement>('.socket.in')
-          if (dst && !dst.disabled) newLink(key, dst.dataset.end!)
-          else s.render()
-        },
-      )
-    }
+      $<HTMLButtonElement>('.socket.in:not(:disabled)')?.focus({ preventScroll: true })
+    } else chooseInput(key)
   }
 }

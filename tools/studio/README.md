@@ -6,7 +6,7 @@ Windows x64 工程开发工具。SSStudio.exe 通过本机 WebView2 加载打包
 
 在便携版或 SDK 的 `dist` 目录用 `.\SSStudio.exe --check-project <路径>` 可不启动窗口检查工程解析。成功时返回默认页、工程、SDK 和配置摘要。交互启动仍允许打开有错误的 TOML 以便修复。
 
-打开已有工程后先看“工程 → 工程结构”。点应用查看线程、端口、连接和源码，点线看通道、容量与策略，点主题看发布者和订阅者。拖动只改变本次画布布局。需要改路由时点“编辑连接”。按 Ctrl+R 可重新载入。直接修改工程根目录的 `system.toml` 或 `hardware.toml` 后，无草稿的结构页和授权页会自动读取。其他页面、未保存草稿和磁盘冲突都先提示，保留本地内容。
+打开已有工程后先看“工程 → 工程结构”。点应用查看线程、端口、连接和源码，点线看通道、容量与策略，点主题看发布者和订阅者。看图和编辑共用同一张画布。需要改路由时点“编辑连接”，结束后点“返回查看”。切换状态保留当前视野，写回 TOML 仍需点“保存”。按 Ctrl+R 可重新载入。直接修改工程根目录的 `system.toml` 或 `hardware.toml` 后，无草稿的结构页和授权页会自动读取。其他页面、未保存草稿和磁盘冲突都先提示，保留本地内容。
 
 “工程 → 驱动与授权”把每个包声明的接口需求和宿主实际配置并排显示。相同编号对应同一条授权。能覆盖某一个接口的授权可能对其他用途也有必要。先检查其他接口，再决定是否缩减。注册包与宿主共用权限和地址空间。要单独限制驱动，请选用启用保护的独立应用，明确配置设备授权并通过端口连接业务应用。见[驱动包说明](../../docs/DRIVER_PACKAGES.md)。
 
@@ -43,12 +43,26 @@ Select **EN** or **中文** in the top right to change the interface language. T
 
 Use the menu button to collapse the sidebar or show the labels in a narrow window. Search templates by name, ID or MCU, check the selected ID and choose a parent folder. To review timing, open **Verification → Timing verification**. The declared task times come from the project. The measured maxima come from separate benchmark images. A conditional stop bound is valid only under its stated assumptions.
 
-## 五个工作区
+## 画布操作
+
+| 操作 | 鼠标和键盘 |
+| --- | --- |
+| 缩放 | 对着目标滚动滚轮。也可点 − 和 +，或让画布获得焦点后按 `-` 和 `+` |
+| 平移 | 在空白处按住左键拖动。在任意节点或连线上也可右键或中键拖动。画布获得焦点时还可用方向键 |
+| 移动节点 | 左键拖标题，按 Esc 可取消本次拖动 |
+| 显示全图 | 点缩放百分比，或在画布内按 `0`。保留手动排布 |
+| 恢复自动排布 | 点“自动布局”。布局仅保留在本次浏览期间 |
+| 扩大画布 | 点“收起详情”。再次点击或在查看状态中选择节点或连线恢复详情 |
+
+Scroll to zoom around the pointer. Drag empty space or right-drag anywhere to pan. Drag a title to move a node. Click the percentage or press `0` to fit. **Edit links** and **Back to view** use the same map. Save explicitly to write changes to TOML.
+
+## 六个工作区
 
 | 主入口 | 用途 |
 | --- | --- |
+| 工程 Project | 工程结构、连接编辑、驱动与授权 |
 | 硬件 Hardware | 芯片、平台预设、静态时钟树、板级差异、引脚、IOC 与逻辑设备 |
-| 应用 Applications | 应用与线程、连接图、权限、调度、系统服务及内核设置 |
+| 应用 Applications | 应用与线程、权限、调度、系统服务及内核设置 |
 | 代码 Code | 工程文件和 TOML 两个标签。打开、创建、编辑、改名和定位编译错误 |
 | 构建 Build | 生成、编译、仿真、工具身份、资源分析、影响和验证报告 |
 | 调试 Debug | 已有探针与串口操作、Shell、观察和快照。按板级能力显示实际可用操作 |
@@ -61,9 +75,11 @@ Use the menu button to collapse the sidebar or show the labels in a narrow windo
 
 1. 新建工程，选择模板和空的目标位置。硬件页选择精确芯片，填入板名与复位参数。在“引脚与外设”选择 IOC 文件，逐项比较上次导入、当前配置和新值。调整保留策略后点“重新比较”。核对文件摘要、时钟和冲突后，点“写入硬件配置”并确认。CLI 复核文件与工程修订，保存合并基线和配置备份，保留 system.toml。
 2. 在应用与线程页添加静态入口和端口。新应用先保存，再用“生成入口”补齐尚不存在的单文件应用。复杂多文件和私有设备初始化由开发者实现。
-3. 在连接图拖动模块标题。由输出拖至输入，或依次选择两个端口。选择输出后创建主题，在连接属性中将源切换为 @主题。布局可重新排版并缩放。表单与 TOML 共用 ss draft，语法损坏的文件可在配置源码页修复。
+3. 在工程结构点“编辑连接”。由输出拖至输入，或依次选择两个端口。选择输出后创建主题，在连接属性中将源切换为 @主题。布局可重新排版并缩放。表单与 TOML 共用 ss draft，语法损坏的文件可在配置源码页修复。
 4. 校验并保存。磁盘修订改变时保存会被拒绝，备份在 .ss/backups。Protected 的默认建议值需逐一复查，特别是分区容量和预算。选择 Protected 时自动启用强制选项。不具备所需能力的目标无法选择该模式。
 5. 检测工具链，构建或运行仿真，随后查看资源分析和验证结果。实板操作默认为预演。实际烧录、调试及串口会话需确认型号、板卡及每次操作。调试启动本地 OpenOCD 并暂停目标，结束时需停止该会话。Shell 只有在配置了控制台的工程中可用。
+
+在 SDK 根目录用 PowerShell 加载 `. .\scripts\ui-tools.ps1` 后，运行 `node tests/host/studio_viewport.cjs` 即可通过合成事件核查画布交互，无需启动窗口。
 
 测试用 --self-test 在独立缓存目录新建工程、编辑真实源码、保存、构建、检查图形化报告并复核映像。不会操作硬件。脚本另在隔离的无头 Edge 上用真实 CLI 操作桌面及窄面板布局。测试资料和截图均位于 D 盘缓存。
 
@@ -83,7 +99,7 @@ node tests/host/studio.cjs --code
 
 选择 Cortex-M 目标，在“应用与线程 → 端口”将数据类型切换为“定长消息”。填写区分大小写的类型名、消息长度（1–512 B）及格式版本（1–65535），收发端三项都要匹配。可用通道为 State、Queue、Buffer。Stream 使用 `u8`。切回标量时会移除长度和版本，并保留相容的通道。
 
-“应用连接”页选择连线可查看单次发布合计字节数。直连、经主题订阅和共享 State 的每个接收端都按一个消息计，合计上限 1024 B。类型名和版本只标识通信契约，应用仍需约定字段布局、字节序和兼容策略。可从 `protected_records` 模板开始。
+在工程结构点“编辑连接”，选择连线可查看单次发布合计字节数。直连、经主题订阅和共享 State 的每个接收端都按一个消息计，合计上限 1024 B。类型名和版本只标识通信契约，应用仍需约定字段布局、字节序和兼容策略。可从 `protected_records` 模板开始。
 
 ## 复查移植配置
 

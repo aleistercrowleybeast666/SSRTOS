@@ -221,8 +221,13 @@ async function main() {
     const idle = async () => page.locator('#busy').waitFor({ state: 'hidden', timeout: 90000 })
     const go = async (pageName) => {
       await idle()
-      const group = {drivers:'structure',kernel:'apps',connections:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',migration:'hardware',clock:'hardware',environment:'build',analysis:'build',verify:'build',toml:'code'}[pageName]
-      if (group) {
+      const group = {drivers:'structure',kernel:'apps',services:'apps',timing:'apps',permissions:'apps',pcb:'hardware',migration:'hardware',clock:'hardware',environment:'build',analysis:'build',verify:'build',toml:'code'}[pageName]
+      if (pageName === 'connections') {
+        if (!(await page.locator('.page-connections').count())) {
+          await go('structure')
+          await page.locator('[data-id="map-edit"]').click()
+        }
+      } else if (group) {
         if (!(await page.locator('[data-subpage="'+pageName+'"]').count())) {
           await page.locator('[data-page="'+group+'"]').click()
           await idle()
